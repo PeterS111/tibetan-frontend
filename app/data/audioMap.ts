@@ -24,7 +24,7 @@ export const AUDIO_MAP: Record<string, string> = {
   "I": "I ཨི.wav", "U": "U ཨུ.wav", "E": "E ཨེ.wav", "O": "o ཨོ.wav",
   "ཨི": "A Gigu I (ཨི).wav", "ཨུ": "A Zhab kyu U (ཨུ).wav", 
   "ཨེ": "A Drenbu Ae (ཨེ).wav", "ཨོ": "A Na Ro O (ཨོ).wav",
-  "gi-gu": "Gigu ( ི).wav", "shab-kyu": "Zhabkyu (  ུ. ).wav", 
+  "gi-gu": "Gigu ( ི).wav", "shab-kyu": "Zhabkyu (  ུ. ).wav", "zhab-kyu": "Zhabkyu (  ུ. ).wav", 
   "dreng-bu": "Drenbu (  ེ ).wav", "na-ro": "Naro ( ོ).wav",
   "ཇོ": "ཇོ.wav", "ཏེ": "ཏེ.wav", "ཕུ": "ཕུ.wav", "རི": "ར྄ི.wav", 
   "ཤི": "ཤི.wav", "ཤོ": "ཤོ.wav", "སེ": "སེ.wav",

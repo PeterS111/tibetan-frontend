@@ -39,7 +39,7 @@ export const GENDER_META: Record<Gender, { label: string; tib: string; color: st
 export const CONSONANTS: Consonant[] = [
   { tib: "ཀ", translit: "ka",  pron: "[ka]",    tone: "high-unasp", gender: "masculine",     note: "As in English ‘skate’ — high, clean, no puff of air." },
   { tib: "ཁ", translit: "kha", pron: "[kha]",   tone: "high-asp",   gender: "neuter",        note: "Like ‘k’ in ‘kite’ with a strong breathy release." },
-  { tib: "ག", translit: "ga",  pron: "[kha]",   tone: "low-asp",    gender: "feminine",      note: "Written ‘ga’; a low semi-aspirated sound, close to a soft ‘kha’." },
+  { tib: "ག", translit: "ga",  pron: "[ga]",    tone: "low-asp",    gender: "feminine",      note: "Low-tone ‘ga’; a soft, lightly breathy low ‘g’ sound." },
   { tib: "ང", translit: "nga", pron: "[nga]",   tone: "low-nasal",  gender: "very-feminine", note: "Nasal ‘ng’ as in ‘sing’, held at the back of the mouth." },
   { tib: "ཅ", translit: "ca",  pron: "[ca]",    tone: "high-unasp", gender: "masculine",     note: "Like ‘ch’ in ‘chip’ but crisper — no aspiration." },
   { tib: "ཆ", translit: "cha", pron: "[chha]",  tone: "high-asp",   gender: "neuter",        note: "Aspirated ‘ch’ — as in ‘cheese’ with a strong puff of air." },
@@ -57,7 +57,7 @@ export const CONSONANTS: Consonant[] = [
   { tib: "ཚ", translit: "tsha",pron: "[ts’ha]", tone: "high-asp",   gender: "neuter",        note: "Aspirated ‘ts’ — a puff of air follows the sound." },
   { tib: "ཛ", translit: "dza", pron: "[ts’ha]", tone: "low-asp",    gender: "feminine",      note: "Low ‘dza’; a semi-aspirated sound, heard close to a gentle ‘tsha’." },
   { tib: "ཝ", translit: "wa",  pron: "[wa]",    tone: "low-asp",    gender: "feminine",      note: "As in English ‘water’ — a soft, low ‘w’." },
-  { tib: "ཞ", translit: "zha", pron: "[sha]",   tone: "low-asp",    gender: "feminine",      note: "Low-tone ‘zha’, close to a soft ‘sh’ sound." },
+  { tib: "ཞ", translit: "zha", pron: "[zha]",   tone: "low-asp",    gender: "feminine",      note: "Low-tone ‘zha’; a soft, low ‘zh’ sound." },
   { tib: "ཟ", translit: "za",  pron: "[sa]",    tone: "low-asp",    gender: "feminine",      note: "Low-tone ‘za’, often realised close to a low ‘sa’." },
   { tib: "འ", translit: "'a",  pron: "[ah]",    tone: "low-asp",    gender: "feminine",      note: "A soft glottal ‘a’ — carries the vowel without a hard onset." },
   { tib: "ཡ", translit: "ya",  pron: "[ya]",    tone: "low-asp",    gender: "feminine",      note: "As in ‘yes’ — palatal glide, low pitch." },

@@ -26,7 +26,7 @@ export const POSITION_META: Record<Position, { label: string; swatch: string; ri
 
 export const VOWELS: Vowel[] = [
   { 
-    key: "i", tib: "ཨི", mark: "\u0F72", translit: "I", markTib: "གི་གུ", markTranslit: "gi-gu", markGloss: "khi khu", position: "above", english: "As in “peer”, “real”, “ear”.", examples: ["མི", "རི", "ཤི"], 
+    key: "i", tib: "ཨི", mark: "\u0F72", translit: "I", markTib: "གི་གུ", markTranslit: "gi-gu", markGloss: "gi gu", position: "above", english: "As in “peer”, “real”, “ear”.", examples: ["མི", "རི", "ཤི"], 
     spellings: [
       { word: "མི", spell: "མ་གི་གུ་མི", roman: "ma gi-gu mi", audio: "མི spelling" },
       { word: "རི", spell: "ར་གི་གུ་རི", roman: "ra gi-gu ri", audio: "རི spelling" },
@@ -35,11 +35,11 @@ export const VOWELS: Vowel[] = [
     note: "A small hook drawn above the root letter. Front, close vowel — spread the lips slightly as in English ‘ee’." 
   },
   { 
-    key: "u", tib: "ཨུ", mark: "\u0F74", translit: "U", markTib: "ཞབས་ཀྱུ", markTranslit: "shab-kyu", markGloss: "shab kyu / tyu", position: "below", english: "As in “bush”, “push”, “put”.", examples: ["སུ", "ཆུ", "ཕུ"], 
+    key: "u", tib: "ཨུ", mark: "\u0F74", translit: "U", markTib: "ཞབས་ཀྱུ", markTranslit: "zhab-kyu", markGloss: "zhab kyu", position: "below", english: "As in “bush”, “push”, “put”.", examples: ["སུ", "ཆུ", "ཕུ"], 
     spellings: [
-      { word: "སུ", spell: "ས་ཞབས་ཀྱུ་སུ", roman: "sa shab-kyu su", audio: "སུ spelling" },
-      { word: "ཆུ", spell: "ཆ་ཞབས་ཀྱུ་ཆུ", roman: "cha shab-kyu chu", audio: "ཆུ spelling" },
-      { word: "ཕུ", spell: "ཕ་ཞབས་ཀྱུ་ཕུ", roman: "pha shab-kyu phu", audio: "ཕུ spelling" }
+      { word: "སུ", spell: "ས་ཞབས་ཀྱུ་སུ", roman: "sa zhab-kyu su", audio: "སུ spelling" },
+      { word: "ཆུ", spell: "ཆ་ཞབས་ཀྱུ་ཆུ", roman: "cha zhab-kyu chu", audio: "ཆུ spelling" },
+      { word: "ཕུ", spell: "ཕ་ཞབས་ཀྱུ་ཕུ", roman: "pha zhab-kyu phu", audio: "ཕུ spelling" }
     ],
     note: "A small curl drawn beneath the root letter. Back, close-rounded vowel — round the lips as in English ‘oo’ in ‘put’." 
   },

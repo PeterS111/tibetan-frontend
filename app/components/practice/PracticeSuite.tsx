@@ -12,6 +12,7 @@ import { Button } from "@/app/components/ui/Button";
 import { usePlatform } from "@/hooks/usePlatform";
 import { Haptics, ImpactStyle } from "@capacitor/haptics";
 import { AUDIO_MAP } from "@/app/data/audioMap";
+import { ChoiceSlotPlanner, deterministicShuffle } from "@/app/lib/choiceOrder";
 
 export interface PracticeItem {
   id: string;
@@ -305,13 +306,30 @@ function ListenSelect({ items, speak, playingItem, playErrorBeep, isNative }: Li
   
   const feedbackRef = useRef<HTMLDivElement>(null);
 
-  const pool = useMemo(() => {
-    return [...items].sort(() => 0.5 - Math.random()).slice(0, 4);
-  }, [seed, items]);
+  const slotPlannerRef = useRef<ChoiceSlotPlanner | null>(null);
+  if (!slotPlannerRef.current) {
+    slotPlannerRef.current = new ChoiceSlotPlanner();
+  }
 
-  const target = useMemo(() => {
-    return pool.length > 0 ? pool[Math.floor(Math.random() * pool.length)] : null;
-  }, [pool]);
+  const { pool, target } = useMemo(() => {
+    if (items.length === 0) return { pool: [] as PracticeItem[], target: null as PracticeItem | null };
+    const orderedAll = deterministicShuffle(items, (it) => `${it.id}|${it.tibetan}`, "listen_targets");
+    const chosenTarget = orderedAll[seed % orderedAll.length];
+    const roundId = `listen_round_${seed}::${chosenTarget.id}`;
+
+    const wrongs = deterministicShuffle(
+      items.filter((it) => it.tibetan !== chosenTarget.tibetan),
+      (it) => `${it.id}|${it.tibetan}`,
+      `${roundId}::wrongs`
+    ).slice(0, 3);
+
+    const totalBoxes = wrongs.length + 1;
+    const targetSlot = slotPlannerRef.current!.nextSlot(roundId, totalBoxes);
+    const arranged = [...wrongs];
+    arranged.splice(targetSlot, 0, chosenTarget);
+
+    return { pool: arranged, target: chosenTarget };
+  }, [seed, items]);
 
   // Scroll to feedback banner
   useEffect(() => {

@@ -12,7 +12,8 @@ import { useDevBypass } from "@/hooks/useDevBypass";
 import { usePlatform } from "@/hooks/usePlatform";
 import { ProgressBar } from "@/app/components/ui/ProgressBar";
 import { Button } from "@/app/components/ui/Button";
-import { Haptics, NotificationType } from "@capacitor/haptics"; 
+import { Haptics, NotificationType } from "@capacitor/haptics";
+import { applyDeterministicChoiceOrder, deterministicShuffle } from "@/app/lib/choiceOrder"; 
 
 export interface QuizChoice {
   value: string;
@@ -36,6 +37,7 @@ export interface QuizDataRow {
 }
 
 export interface QuizQuestion {
+  id?: string;
   isAudioType?: boolean;
   type?: string;
   questionText?: string;
@@ -162,58 +164,118 @@ export default function QuizModule({
     return () => { if (stopAudio) stopAudio(); };
   }, [stopAudio]);
   
-  const generateQuestions = (srcData?: QuizDataRow[], srcQuestions?: QuizQuestion[]) => {
+  const effectiveScopeKey = (() => {
+    const match = pathname?.match(/lessons\/(\d+)/);
+    const modId = propModuleId !== undefined ? propModuleId : (match ? parseInt(match[1], 10) : 1);
+    const label = (quizTitle || title || "quiz").trim();
+    return `mod_${modId}::${label}`;
+  })();
+
+  const resumeStorageKey = `loplao_quiz_resume_v1::${effectiveScopeKey}`;
+
+  const generateQuestions = (srcData?: QuizDataRow[], srcQuestions?: QuizQuestion[], attemptSeed = 0) => {
+    const attemptScope = attemptSeed > 0 ? `${effectiveScopeKey}::attempt_${attemptSeed}` : effectiveScopeKey;
+
     if (srcQuestions && srcQuestions.length > 0) {
-      return srcQuestions.map(q => {
-        const seen = new Set<string>();
-        const uniqueChoices = q.choices.filter(c => {
-          const val = c.value?.trim() || "";
-          if (seen.has(val)) return false;
-          seen.add(val);
-          return true;
-        });
-        return { ...q, choices: uniqueChoices };
-      }).sort(() => 0.5 - Math.random());
+      const orderedQs = deterministicShuffle(
+        srcQuestions,
+        (q) =>
+          q.id ||
+          `${q.promptText || ""}|${q.promptHighlight || ""}|${q.questionText || ""}|${q.prominentTibetan || ""}|${q.answer}`,
+        `${attemptScope}::qorder`
+      );
+      return applyDeterministicChoiceOrder(orderedQs, attemptScope);
     }
-    
+
     if (!srcData || srcData.length === 0) return [];
-    
+
     const qs: QuizQuestion[] = [];
-    const shuffledData = [...srcData].sort(() => 0.5 - Math.random());
-    
+    const orderedData = deterministicShuffle(
+      srcData,
+      (d) => `${d.tib}|${d.en || ""}|${d.translit || ""}`,
+      `${attemptScope}::data`
+    );
+
     for (let i = 0; i < questionCount; i++) {
-      const isAudioType = !isVocabMatch && Math.random() > 0.5;
-      const answer = shuffledData[i % shuffledData.length];
-      const wrongs = srcData.filter((x: QuizDataRow) => x.tib !== answer.tib).sort(() => 0.5 - Math.random()).slice(0, 3);
-      const choices = [answer, ...wrongs].sort(() => 0.5 - Math.random());
-      
+      const answer = orderedData[i % orderedData.length];
+      const qId = `${attemptScope}::item_${i}::${answer.tib}`;
+      const isAudioType = !isVocabMatch && (i % 2 === 0);
+      const wrongsPool = deterministicShuffle(
+        srcData.filter((x: QuizDataRow) => x.tib !== answer.tib),
+        (d) => `${d.tib}|${d.en || ""}`,
+        `${qId}::distractors`
+      ).slice(0, 3);
+
+      const choices = [answer, ...wrongsPool];
+
       qs.push({
+        id: qId,
         isAudioType,
         answer: answer.tib,
         audioString: answer.audio || answer.tib,
         answerObj: answer,
-        choices: choices.map((c: QuizDataRow) => ({ 
-          value: c.tib, 
-          tib: c.tib, 
-          translit: c.translit, 
-          pron: c.pron, 
-          en: c.en, 
-          emoji: c.emoji, 
-          label: c.label 
-        }))
+        choices: choices.map((c: QuizDataRow) => ({
+          value: c.tib,
+          tib: c.tib,
+          translit: c.translit,
+          pron: c.pron,
+          en: c.en,
+          emoji: c.emoji,
+          label: c.label,
+        })),
       });
     }
-    return qs;
+    return applyDeterministicChoiceOrder(qs, attemptScope);
   };
 
   const [quizSeed, setQuizSeed] = useState(0);
-  const [questions, setQuestions] = useState<QuizQuestion[]>(() => generateQuestions(data, providedQuestions));
+  const [questions, setQuestions] = useState<QuizQuestion[]>(() => generateQuestions(data, providedQuestions, 0));
+
+  // Resume halfway progress if student navigated away mid-check
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      const raw = sessionStorage.getItem(resumeStorageKey);
+      if (!raw) return;
+      const saved = JSON.parse(raw);
+      if (
+        saved &&
+        Array.isArray(saved.questions) &&
+        saved.questions.length > 0 &&
+        typeof saved.step === "number" &&
+        saved.step > 0 &&
+        saved.step < saved.questions.length
+      ) {
+        setQuestions(saved.questions);
+        setStep(saved.step);
+        setScore(typeof saved.score === "number" ? saved.score : 0);
+        setHasStarted(true);
+      }
+    } catch {}
+  }, [resumeStorageKey]);
+
+  // Persist in-progress quiz state so stopping halfway resumes the exact same layout
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      if (questions.length > 0 && step > 0 && step < questions.length) {
+        sessionStorage.setItem(
+          resumeStorageKey,
+          JSON.stringify({ step, score, questions })
+        );
+      } else if (step >= questions.length && questions.length > 0) {
+        sessionStorage.removeItem(resumeStorageKey);
+      }
+    } catch {}
+  }, [step, score, questions, resumeStorageKey]);
 
   const latestProps = useRef({ data, providedQuestions });
   useEffect(() => { latestProps.current = { data, providedQuestions }; });
 
   useEffect(() => {
-    if (quizSeed > 0) setQuestions(generateQuestions(latestProps.current.data, latestProps.current.providedQuestions));
+    if (quizSeed > 0) {
+      setQuestions(generateQuestions(latestProps.current.data, latestProps.current.providedQuestions, quizSeed));
+    }
   }, [quizSeed]);
 
   const total = questions.length;
@@ -288,6 +350,7 @@ export default function QuizModule({
 
   const resetQuiz = () => {
     if (stopAudio) stopAudio();
+    if (typeof window !== "undefined") { try { sessionStorage.removeItem(resumeStorageKey); } catch {} }
     setStep(0); setScore(0); setPicked(null); 
     setHasAutoSaved(false); setHasSavedScore(false); setQuizSeed(s => s + 1); 
   };
