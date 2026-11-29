@@ -276,6 +276,84 @@ export function useAudio() {
     [safeGetToken, stopAudio]
   );
 
+  const playSoundFile = useCallback(
+    async (fileName: string, itemKey?: string) => {
+      stopAudio();
+      const normalized = fileName
+        .trim()
+        .replace(/^\/+/, "")
+        .replace(/^sounds\//, "");
+      if (!normalized) return;
+
+      const currentReqId = ++requestIdRef.current;
+      setPlayingItem(itemKey || normalized);
+
+      if (Capacitor.isNativePlatform()) {
+        try {
+          Haptics.impact({ style: ImpactStyle.Light }).catch(() => {});
+        } catch {}
+
+        const assetId = encodeURIComponent(
+          normalized.replace(/\.(wav|mp3|m4a|ogg)$/i, "")
+        ).replace(/[^a-zA-Z0-9]/g, "_");
+
+        try {
+          if (!preloadedIds.current.has(assetId)) {
+            await NativeAudio.preload({
+              assetId,
+              assetPath: `public/sounds/${normalized}`,
+            });
+            preloadedIds.current.add(assetId);
+          }
+          if (currentReqId !== requestIdRef.current) return;
+
+          currentAssetIdRef.current = assetId;
+          await NativeAudio.play({ assetId });
+
+          playbackTimerRef.current = setTimeout(() => {
+            if (currentReqId === requestIdRef.current) {
+              currentAssetIdRef.current = null;
+              setPlayingItem(null);
+            }
+          }, 3500);
+          return;
+        } catch (err) {
+          console.warn("Native sound file failed, falling back to HTML5 Audio...", err);
+        }
+      }
+
+      if (typeof window !== "undefined") {
+        try {
+          const audio = new Audio(encodeURI(`/sounds/${normalized}`));
+          currentAudioRef.current = audio;
+
+          audio.onended = () => {
+            if (currentReqId === requestIdRef.current) {
+              currentAudioRef.current = null;
+              setPlayingItem(null);
+            }
+          };
+          audio.onerror = () => {
+            if (currentReqId === requestIdRef.current) {
+              currentAudioRef.current = null;
+              setPlayingItem(null);
+            }
+          };
+
+          await audio.play();
+          return;
+        } catch (err) {
+          console.warn("Local phrase audio playback failed:", err);
+        }
+      }
+
+      if (currentReqId === requestIdRef.current) {
+        setPlayingItem(null);
+      }
+    },
+    [stopAudio]
+  );
+
   const playErrorBeep = useCallback(() => {
     if (Capacitor.isNativePlatform()) {
       try {
@@ -301,5 +379,5 @@ export function useAudio() {
     }
   }, []);
 
-  return { playAudio, stopAudio, playErrorBeep, playingItem };
+  return { playAudio, playSoundFile, stopAudio, playErrorBeep, playingItem };
 }
