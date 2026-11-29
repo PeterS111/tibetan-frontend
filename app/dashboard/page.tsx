@@ -3,6 +3,7 @@
 
 import { useUser, useAuth } from "@clerk/clerk-react";
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { usePlatform } from "@/hooks/usePlatform";
 
@@ -12,6 +13,7 @@ import { FALLBACK_MODULES, mergeWithFallbackModules } from "@/app/data/syllabus"
 import { syncLearnedWordsIfNeeded } from "@/app/data/vocabCatalog";
 
 export default function UnifiedDashboard() {
+  const router = useRouter();
   const { user, isLoaded } = useUser();
   const { getToken } = useAuth();
   const { isNative } = usePlatform();
@@ -20,6 +22,16 @@ export default function UnifiedDashboard() {
   const [modules, setModules] = useState<any[]>([]);
   const [wordsKnown, setWordsKnown] = useState<number>(0);
   const [loading, setLoading] = useState(true);
+
+  // Legacy query redirect: /dashboard?hub=beginner1|beginner2 -> /dashboard/lessons?hub=...
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const hub = params.get("hub");
+    if (hub === "beginner1" || hub === "beginner2") {
+      router.replace(`/dashboard/lessons?hub=${encodeURIComponent(hub)}`);
+    }
+  }, [router]);
 
   useEffect(() => {
     let isMounted = true;
@@ -55,7 +67,9 @@ export default function UnifiedDashboard() {
           const data = await res.json();
           if (isMounted) {
             const loadedModules =
-              data.modules && Array.isArray(data.modules) && data.modules.length > 0
+              data.modules &&
+              Array.isArray(data.modules) &&
+              data.modules.length > 0
                 ? mergeWithFallbackModules(data.modules)
                 : FALLBACK_MODULES;
 
@@ -213,6 +227,7 @@ export default function UnifiedDashboard() {
     return (
       <MobileHome
         nextModule={activeModule}
+        modules={mergedModules}
         profile={profile}
         wordsKnown={wordsKnown}
         courseProgressPercent={courseProgressPercent}
@@ -228,6 +243,7 @@ export default function UnifiedDashboard() {
       nextModule={activeModule}
       wordsKnown={wordsKnown}
       isBrandNew={isBrandNew}
+      activeStep={activeStep}
     />
   );
 }

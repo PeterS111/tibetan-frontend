@@ -1,4 +1,4 @@
-// app/dashboard/layout.tsx
+// app/dashboard/DashboardShell.tsx
 "use client";
 
 import Link from "next/link";
@@ -17,6 +17,8 @@ import {
   MessageSquarePlus,
   Home,
   BookOpen,
+  MessagesSquare,
+  BookOpenText,
   Dumbbell,
   BarChart2,
   User,
@@ -65,13 +67,18 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
             setProfile(data.profile);
 
             // Auto-sync missing email / full_name from Clerk to Supabase user_profiles
-            const clerkEmail = user.primaryEmailAddress?.emailAddress?.trim() || "";
+            const clerkEmail =
+              user.primaryEmailAddress?.emailAddress?.trim() || "";
             const clerkName = (
               user.fullName ||
               [user.firstName, user.lastName].filter(Boolean).join(" ")
             ).trim();
-            const needsEmailSync = Boolean(clerkEmail && data.profile.email !== clerkEmail);
-            const needsNameSync = Boolean(clerkName && data.profile.full_name !== clerkName);
+            const needsEmailSync = Boolean(
+              clerkEmail && data.profile.email !== clerkEmail
+            );
+            const needsNameSync = Boolean(
+              clerkName && data.profile.full_name !== clerkName
+            );
 
             if (needsEmailSync || needsNameSync) {
               fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/sync-profile`, {
@@ -87,7 +94,10 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
               }).catch(() => {});
             }
 
-            if (!data.profile.learning_goals && window.location.pathname !== "/onboarding") {
+            if (
+              !data.profile.learning_goals &&
+              window.location.pathname !== "/onboarding"
+            ) {
               router.replace("/onboarding");
             }
           }
@@ -108,7 +118,12 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
     signOut({ redirectUrl: "/" });
   };
 
-  const libraryItems = [{ name: "Dashboard", href: "/dashboard", icon: LayoutDashboard }];
+  const libraryItems = [
+    { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
+    { name: "Lessons", href: "/dashboard/lessons", icon: BookOpen },
+    { name: "Phrases", href: "/dashboard/phrases", icon: MessagesSquare },
+    { name: "Stories", href: "/dashboard/stories", icon: BookOpenText },
+  ];
   const ownerItems = isPaymentsOwner
     ? [{ name: "Payments & Orders", href: "/dashboard/payments", icon: Receipt }]
     : [];
@@ -123,12 +138,20 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
     { name: "Donate", href: "/donate", icon: Heart },
   ];
 
+  const isNavItemActive = (href: string) => {
+    if (!pathname) return false;
+    if (href === "/dashboard") return pathname === "/dashboard";
+    return pathname === href || pathname.startsWith(`${href}/`);
+  };
+
   const currentPageName =
-    [...libraryItems, ...ownerItems, ...devItems, ...moreItems].find(
-      (i) => pathname === i.href || (pathname.startsWith(i.href) && i.href !== "/dashboard")
+    [...libraryItems, ...ownerItems, ...devItems, ...moreItems].find((i) =>
+      isNavItemActive(i.href)
     )?.name || "Dashboard";
 
-  const isBeginner2Lesson = /^\/dashboard\/lessons\/([89]|\d{2,})/.test(pathname || "");
+  const isBeginner2Lesson = /^\/dashboard\/lessons\/([89]|\d{2,})/.test(
+    pathname || ""
+  );
   const isAiTutorPage = Boolean(pathname?.startsWith("/dashboard/ai-tutor"));
 
   if (!isReady) {
@@ -158,9 +181,7 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
 
         <nav className="fixed bottom-0 left-0 w-full bg-white border-t border-border-subtle pb-safe pt-3 px-4 flex justify-between shadow-[0_-5px_20px_rgba(0,0,0,0.03)] z-50 rounded-t-3xl">
           {mobileTabs.map((tab) => {
-            const isActive =
-              pathname === tab.href ||
-              (pathname.startsWith(tab.href) && tab.href !== "/dashboard");
+            const isActive = isNavItemActive(tab.href);
             return (
               <Link
                 key={tab.name}
@@ -218,9 +239,7 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
           <div className="text-eyebrow mb-3 px-6">Library</div>
           <nav className="space-y-0.5 mb-8">
             {libraryItems.map((item) => {
-              const isActive =
-                pathname === item.href ||
-                (pathname.startsWith(item.href) && item.href !== "/dashboard");
+              const isActive = isNavItemActive(item.href);
               return (
                 <Link
                   key={item.name}
@@ -239,11 +258,14 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
                     />
                     {item.name}
                   </div>
-                  {isActive && <div className="w-1.5 h-1.5 rounded-full bg-brand" />}
+                  {isActive && (
+                    <div className="w-1.5 h-1.5 rounded-full bg-brand" />
+                  )}
                 </Link>
               );
             })}
           </nav>
+
           {ownerItems.length > 0 && (
             <>
               <div className="text-eyebrow mb-3 px-6 flex items-center justify-between">
@@ -254,7 +276,7 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
               </div>
               <nav className="space-y-0.5 mb-8">
                 {ownerItems.map((item) => {
-                  const isActive = pathname.startsWith(item.href);
+                  const isActive = isNavItemActive(item.href);
                   return (
                     <Link
                       key={item.name}
@@ -269,18 +291,21 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
                         <item.icon
                           size={16}
                           strokeWidth={isActive ? 2 : 1.5}
-                          className={isActive ? "text-brand-dark" : "text-ink-muted"}
+                          className={
+                            isActive ? "text-brand-dark" : "text-ink-muted"
+                          }
                         />
                         {item.name}
                       </div>
-                      {isActive && <div className="w-1.5 h-1.5 rounded-full bg-brand" />}
+                      {isActive && (
+                        <div className="w-1.5 h-1.5 rounded-full bg-brand" />
+                      )}
                     </Link>
                   );
                 })}
               </nav>
             </>
           )}
-
 
           {devItems.length > 0 && (
             <>
@@ -292,7 +317,7 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
               </div>
               <nav className="space-y-0.5 mb-8">
                 {devItems.map((item) => {
-                  const isActive = pathname.startsWith(item.href);
+                  const isActive = isNavItemActive(item.href);
                   return (
                     <Link
                       key={item.name}
@@ -307,11 +332,15 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
                         <item.icon
                           size={16}
                           strokeWidth={isActive ? 2 : 1.5}
-                          className={isActive ? "text-brand-dark" : "text-ink-muted"}
+                          className={
+                            isActive ? "text-brand-dark" : "text-ink-muted"
+                          }
                         />
                         {item.name}
                       </div>
-                      {isActive && <div className="w-1.5 h-1.5 rounded-full bg-brand" />}
+                      {isActive && (
+                        <div className="w-1.5 h-1.5 rounded-full bg-brand" />
+                      )}
                     </Link>
                   );
                 })}
@@ -322,7 +351,7 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
           <div className="text-eyebrow mb-3 px-6">More</div>
           <nav className="space-y-0.5">
             {moreItems.map((item) => {
-              const isActive = pathname === item.href;
+              const isActive = isNavItemActive(item.href);
               return (
                 <Link
                   key={item.name}
@@ -341,7 +370,9 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
                     />
                     {item.name}
                   </div>
-                  {isActive && <div className="w-1.5 h-1.5 rounded-full bg-brand" />}
+                  {isActive && (
+                    <div className="w-1.5 h-1.5 rounded-full bg-brand" />
+                  )}
                 </Link>
               );
             })}
@@ -350,7 +381,11 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
                 onClick={handleSignOut}
                 className="flex items-center gap-3 py-2 text-sm text-ink-light hover:text-ink transition-colors w-full text-left"
               >
-                <LogOut size={16} strokeWidth={1.5} className="text-ink-muted" />
+                <LogOut
+                  size={16}
+                  strokeWidth={1.5}
+                  className="text-ink-muted"
+                />
                 Sign Out
               </button>
             </div>
@@ -360,7 +395,9 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
         <div className="p-6 border-t border-border-subtle bg-paper flex items-center gap-4 shrink-0">
           <div className="w-8 h-8 rounded-full bg-brand overflow-hidden flex items-center justify-center shrink-0">
             <UserButton
-              appearance={{ elements: { userButtonAvatarBox: "w-8 h-8 rounded-full" } }}
+              appearance={{
+                elements: { userButtonAvatarBox: "w-8 h-8 rounded-full" },
+              }}
             />
           </div>
 
@@ -369,7 +406,9 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
               {user?.firstName || "Student"} {user?.lastName || ""}
             </p>
             <div className="text-[10px] font-bold text-ink-muted tracking-wider uppercase mt-0.5">
-              {profile?.is_dev_unlocked || isDevUnlocked ? "Developer" : "Scholar"}
+              {profile?.is_dev_unlocked || isDevUnlocked
+                ? "Developer"
+                : "Scholar"}
             </div>
           </div>
         </div>
@@ -409,17 +448,19 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
               </button>
             </div>
             <div className="flex-1 overflow-y-auto pt-4">
-              {[...libraryItems, ...ownerItems, ...devItems, ...moreItems].map((item) => (
-                <Link
-                  key={item.name}
-                  href={item.href}
-                  onClick={() => setIsMobileMenuOpen(false)}
-                  className="flex items-center gap-3 px-6 py-3 text-sm text-ink-light hover:bg-surface-muted transition-colors"
-                >
-                  <item.icon size={16} className="text-ink-muted" />
-                  {item.name}
-                </Link>
-              ))}
+              {[...libraryItems, ...ownerItems, ...devItems, ...moreItems].map(
+                (item) => (
+                  <Link
+                    key={item.name}
+                    href={item.href}
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className="flex items-center gap-3 px-6 py-3 text-sm text-ink-light hover:bg-surface-muted transition-colors"
+                  >
+                    <item.icon size={16} className="text-ink-muted" />
+                    {item.name}
+                  </Link>
+                )
+              )}
               <div className="px-6 py-3 mt-4 border-t border-border-subtle">
                 <button
                   onClick={handleSignOut}
@@ -440,11 +481,15 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
               <div className="text-eyebrow text-ink-muted mb-2">
                 Welcome back, {user?.firstName?.toUpperCase() || "STUDENT"}
               </div>
-              <h2 className="text-2xl font-serif italic text-ink">{currentPageName}</h2>
+              <h2 className="text-2xl font-serif italic text-ink">
+                {currentPageName}
+              </h2>
             </div>
             <div className="flex items-center gap-4">
               <div className="hidden sm:flex flex-col items-end gap-2">
-                <div className="text-eyebrow flex items-center gap-2">Weekly Goal</div>
+                <div className="text-eyebrow flex items-center gap-2">
+                  Weekly Goal
+                </div>
                 <div className="flex items-center gap-2">
                   <div className="w-24 h-1 bg-border-subtle rounded-none">
                     <div className="h-full bg-brand w-[60%]" />
@@ -465,8 +510,10 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
           className={`flex-1 ${
             isAiTutorPage
               ? "overflow-hidden p-0 pt-3"
-              : `overflow-y-auto custom-scrollbar ${
-                  isBeginner2Lesson ? "p-4 md:p-6 xl:px-8 xl:py-6" : "p-6 md:p-12"
+              : `overflow-y-auto overflow-x-hidden custom-scrollbar ${
+                  isBeginner2Lesson
+                    ? "p-4 md:p-6 xl:px-8 xl:py-6"
+                    : "p-6 md:p-12"
                 }`
           }`}
         >
@@ -477,7 +524,11 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
   );
 }
 
-export default function DashboardLayout({ children }: { children: React.ReactNode }) {
+export default function DashboardLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   return (
     <DevBypassProvider>
       <DashboardShell>{children}</DashboardShell>

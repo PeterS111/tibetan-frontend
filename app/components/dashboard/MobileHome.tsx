@@ -1,11 +1,29 @@
 // app/components/dashboard/MobileHome.tsx
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Play } from "lucide-react";
+import {
+  Play,
+  BookOpen,
+  MessagesSquare,
+  BookOpenText,
+  Sparkles,
+  ChevronRight,
+  Clock,
+} from "lucide-react";
+import { useDevBypass } from "@/hooks/useDevBypass";
+import {
+  PHRASE_TOTAL_CATEGORIES,
+  PHRASE_TOTAL_COUNT,
+  STORY_TOTAL_COUNT,
+  computeActiveCourseSummary,
+  readLocalHubProgress,
+} from "@/app/lib/hubProgress";
 
 interface MobileHomeProps {
   nextModule: any;
+  modules?: any[];
   profile?: any;
   wordsKnown: number;
   courseProgressPercent: number;
@@ -15,55 +33,271 @@ interface MobileHomeProps {
 
 export function MobileHome({
   nextModule,
+  modules = [],
   wordsKnown,
   courseProgressPercent,
   activeStep,
   isBrandNew,
 }: MobileHomeProps) {
+  const { isDevUnlocked } = useDevBypass();
+  const [phrasesMastered, setPhrasesMastered] = useState(0);
+  const [storiesUnderstood, setStoriesUnderstood] = useState(0);
+
+  useEffect(() => {
+    const syncLocal = () => {
+      const counts = readLocalHubProgress();
+      setPhrasesMastered(counts.phrasesMastered);
+      setStoriesUnderstood(counts.storiesUnderstood);
+    };
+    syncLocal();
+    window.addEventListener("storage", syncLocal);
+    return () => window.removeEventListener("storage", syncLocal);
+  }, []);
+
   const isB2 = Number(nextModule?.module_id) >= 8;
   const courseName = isB2 ? "Beginner 2" : "Beginner 1";
-  const currentStepNumber = Math.min(activeStep + 1, nextModule.lesson_count || 1);
-  const progressPercent = Math.round((activeStep / (nextModule.lesson_count || 1)) * 100);
+  const currentStepNumber = Math.min(
+    activeStep + 1,
+    nextModule.lesson_count || 1
+  );
+  const progressPercent = Math.round(
+    (activeStep / (nextModule.lesson_count || 1)) * 100
+  );
+  const courseSummary =
+    modules.length > 0
+      ? computeActiveCourseSummary(modules, nextModule)
+      : { courseLabel: courseName, percent: courseProgressPercent };
 
   return (
-    <div className="px-5 pt-12 animate-in fade-in">
-      <div className="mb-8">
-        <div className="font-tibetan text-2xl text-brand-dark mb-2 tracking-wider opacity-90">བཀྲ་ཤིས་བདེ་ལེགས།</div>
-        <h1 className="font-serif text-[32px] text-ink leading-tight">
-          Tashi Delek,<br />welcome {isBrandNew ? "to Loplao" : "back"}
+    <div className="px-5 pt-12 pb-6 animate-in fade-in">
+      {/* Greeting */}
+      <div className="mb-7">
+        <div className="font-tibetan text-2xl text-brand-dark leading-normal pb-0.5 tracking-wider opacity-95">
+          བཀྲ་ཤིས་བདེ་ལེགས།
+        </div>
+        <h1 className="font-serif text-[30px] text-ink leading-tight">
+          Tashi Delek,
+          <br />
+          welcome {isBrandNew ? "to Loplao" : "back"}
         </h1>
       </div>
 
-      <div className="bg-brand rounded-[1.5rem] p-6 shadow-md mb-6 relative overflow-hidden">
+      {/* Primary Resume Card */}
+      <div className="bg-brand rounded-[1.5rem] p-6 shadow-md mb-5 relative overflow-hidden">
         <div className="absolute -right-10 -top-10 w-40 h-40 bg-brand-dark/10 rounded-full blur-2xl" />
         <div className="relative z-10">
-          <div className="text-[9px] font-bold uppercase tracking-widest text-ink/70 mb-3">
+          <div className="text-[9px] font-bold uppercase tracking-widest text-ink/70 mb-2.5">
             {isBrandNew ? "Start Learning" : "Continue Learning"} · {courseName}
           </div>
-          <h2 className="font-serif text-2xl text-ink mb-1">{nextModule.title}</h2>
-          <p className="text-sm text-ink/80 mb-5">
-            Step {currentStepNumber} of {nextModule.lesson_count} — {isBrandNew ? "Begin your journey" : "Jump back in"}
+          <h2 className="font-serif text-2xl text-ink mb-1">
+            {nextModule.title}
+          </h2>
+          <p className="text-sm text-ink/80 mb-4">
+            Step {currentStepNumber} of {nextModule.lesson_count} —{" "}
+            {isBrandNew ? "Begin your journey" : "Jump back in"}
           </p>
-          <div className="w-full h-1.5 bg-ink/10 rounded-full mb-6 overflow-hidden">
-            <div className="h-full bg-ink rounded-full transition-all duration-500" style={{ width: `${progressPercent}%` }} />
+          <div className="w-full h-1.5 bg-ink/10 rounded-full mb-5 overflow-hidden">
+            <div
+              className="h-full bg-ink rounded-full transition-all duration-500"
+              style={{ width: `${progressPercent}%` }}
+            />
           </div>
           <Link href={`/dashboard/lessons/${nextModule.module_id || 1}`}>
             <button className="w-full bg-ink text-white hover:bg-ink-light font-bold py-3.5 rounded-full flex items-center justify-center gap-2 shadow-sm transition-transform active:scale-95">
-              <Play size={18} fill="currentColor" /> {isBrandNew ? "Start lesson" : "Resume lesson"}
+              <Play size={18} fill="currentColor" />{" "}
+              {isBrandNew ? "Start lesson" : "Resume lesson"}
             </button>
           </Link>
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 mb-10">
-        <div className="bg-white rounded-2xl p-5 flex flex-col items-center justify-center text-center shadow-sm border border-border-subtle">
-          <div className="font-serif text-3xl text-ink mb-1">{wordsKnown}</div>
-          <div className="text-[9px] font-bold uppercase tracking-widest text-ink-muted">Words<br />Known</div>
+      {/* Compact Stats Row */}
+      <div className="grid grid-cols-2 gap-3 mb-7">
+        <div className="bg-white rounded-2xl p-4 flex flex-col items-center justify-center text-center shadow-sm border border-border-subtle">
+          <div className="font-serif text-3xl text-ink mb-0.5 tabular-nums">
+            {wordsKnown}
+          </div>
+          <div className="text-[9px] font-bold uppercase tracking-widest text-ink-muted">
+            Words Known
+          </div>
         </div>
-        <div className="bg-white rounded-2xl p-5 flex flex-col items-center justify-center text-center shadow-sm border border-border-subtle">
-          <div className="font-serif text-3xl text-ink mb-1">{courseProgressPercent}%</div>
-          <div className="text-[9px] font-bold uppercase tracking-widest text-ink-muted">Beginner<br />{isB2 ? "2" : "1"}</div>
+        <div className="bg-white rounded-2xl p-4 flex flex-col items-center justify-center text-center shadow-sm border border-border-subtle">
+          <div className="font-serif text-3xl text-ink mb-0.5 tabular-nums">
+            {courseSummary.percent}%
+          </div>
+          <div className="text-[9px] font-bold uppercase tracking-widest text-ink-muted">
+            {courseSummary.courseLabel}
+          </div>
         </div>
+      </div>
+
+      {/* 4-Card Quick Access Hub */}
+      <div className="mb-3 flex items-center justify-between px-1">
+        <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-ink-muted">
+          Explore Loplao
+        </span>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3 mb-4">
+        {/* Card I — Lessons */}
+        <Link
+          href="/dashboard/lessons"
+          className="bg-surface rounded-2xl p-4 border border-border-subtle shadow-2xs active:scale-[0.98] transition-transform flex flex-col justify-between min-h-[146px]"
+        >
+          <div>
+            <div className="flex items-center justify-between mb-2.5">
+              <div className="w-8 h-8 rounded-xl bg-brand-light text-brand-dark flex items-center justify-center">
+                <BookOpen size={16} />
+              </div>
+              <ChevronRight size={15} className="text-ink-muted" />
+            </div>
+            <div className="font-serif text-base text-ink leading-tight">
+              Lessons
+            </div>
+            <div className="font-tibetan text-sm text-ink-light leading-normal pb-0.5">
+              སློབ་ཚན།
+            </div>
+          </div>
+          <div className="mt-2">
+            <div className="flex items-center justify-between text-[10px] font-semibold text-ink-muted mb-1">
+              <span>{courseSummary.courseLabel}</span>
+              <span className="text-brand-dark">{courseSummary.percent}%</span>
+            </div>
+            <div className="h-1 bg-surface-muted rounded-full overflow-hidden">
+              <div
+                className="h-full bg-brand rounded-full"
+                style={{ width: `${courseSummary.percent}%` }}
+              />
+            </div>
+          </div>
+        </Link>
+
+        {/* Card II — Phrases */}
+        <Link
+          href="/dashboard/phrases"
+          className="bg-surface rounded-2xl p-4 border border-border-subtle shadow-2xs active:scale-[0.98] transition-transform flex flex-col justify-between min-h-[146px]"
+        >
+          <div>
+            <div className="flex items-center justify-between mb-2.5">
+              <div className="w-8 h-8 rounded-xl bg-brand-light text-brand-dark flex items-center justify-center">
+                <MessagesSquare size={16} />
+              </div>
+              <ChevronRight size={15} className="text-ink-muted" />
+            </div>
+            <div className="font-serif text-base text-ink leading-tight">
+              Phrases
+            </div>
+            <div className="font-tibetan text-sm text-ink-light leading-normal pb-0.5">
+              རྒྱུན་སྤྱོད་བརྗོད་པ།
+            </div>
+          </div>
+          <div className="mt-2">
+            <div className="flex items-center justify-between text-[10px] font-semibold text-ink-muted mb-1">
+              <span>{PHRASE_TOTAL_COUNT} phrases</span>
+              <span>
+                {phrasesMastered}/{PHRASE_TOTAL_CATEGORIES}
+              </span>
+            </div>
+            <div className="flex gap-[1.5px]">
+              {Array.from({ length: PHRASE_TOTAL_CATEGORIES }).map((_, idx) => (
+                <span
+                  key={idx}
+                  className={`h-1 flex-1 rounded-full ${
+                    idx < phrasesMastered ? "bg-brand" : "bg-surface-muted"
+                  }`}
+                />
+              ))}
+            </div>
+          </div>
+        </Link>
+
+        {/* Card III — Stories */}
+        <Link
+          href="/dashboard/stories"
+          className="bg-surface rounded-2xl p-4 border border-border-subtle shadow-2xs active:scale-[0.98] transition-transform flex flex-col justify-between min-h-[146px]"
+        >
+          <div>
+            <div className="flex items-center justify-between mb-2.5">
+              <div className="w-8 h-8 rounded-xl bg-brand-light text-brand-dark flex items-center justify-center">
+                <BookOpenText size={16} />
+              </div>
+              <ChevronRight size={15} className="text-ink-muted" />
+            </div>
+            <div className="font-serif text-base text-ink leading-tight">
+              Stories
+            </div>
+            <div className="font-tibetan text-sm text-ink-light leading-normal pb-0.5">
+              སྒྲུང་ཐུང་།
+            </div>
+          </div>
+          <div className="mt-2">
+            <div className="flex items-center justify-between text-[10px] font-semibold text-ink-muted mb-1">
+              <span>{STORY_TOTAL_COUNT} stories</span>
+              <span>
+                {storiesUnderstood}/{STORY_TOTAL_COUNT}
+              </span>
+            </div>
+            <div className="flex gap-0.5">
+              {Array.from({ length: STORY_TOTAL_COUNT }).map((_, idx) => (
+                <span
+                  key={idx}
+                  className={`h-1 flex-1 rounded-full ${
+                    idx < storiesUnderstood ? "bg-brand" : "bg-surface-muted"
+                  }`}
+                />
+              ))}
+            </div>
+          </div>
+        </Link>
+
+        {/* Card IV — AI Tutor */}
+        {isDevUnlocked ? (
+          <Link
+            href="/dashboard/ai-tutor"
+            className="bg-ink text-white rounded-2xl p-4 border border-ink shadow-sm active:scale-[0.98] transition-transform flex flex-col justify-between min-h-[146px] relative overflow-hidden"
+          >
+            <div className="relative z-10">
+              <div className="flex items-center justify-between mb-2.5">
+                <div className="w-8 h-8 rounded-xl bg-white/10 text-brand flex items-center justify-center">
+                  <Sparkles size={16} />
+                </div>
+                <ChevronRight size={15} className="text-brand" />
+              </div>
+              <div className="font-serif text-base text-white leading-tight">
+                AI Tutor
+              </div>
+              <div className="font-tibetan text-sm text-brand/95 leading-normal pb-0.5">
+                སློབ་སྟོན་པ།
+              </div>
+            </div>
+            <div className="relative z-10 text-[10px] font-bold text-brand mt-2">
+              Open chat · Gen-la
+            </div>
+          </Link>
+        ) : (
+          <div className="bg-ink text-white rounded-2xl p-4 border border-ink shadow-sm flex flex-col justify-between min-h-[146px] relative overflow-hidden select-none">
+            <div className="relative z-10">
+              <div className="flex items-center justify-between mb-2.5">
+                <div className="w-8 h-8 rounded-xl bg-white/10 text-brand flex items-center justify-center">
+                  <Sparkles size={16} />
+                </div>
+                <span className="text-[8px] font-bold uppercase tracking-widest px-1.5 py-0.5 rounded-full bg-white/10 text-brand">
+                  Soon
+                </span>
+              </div>
+              <div className="font-serif text-base text-white leading-tight">
+                AI Tutor
+              </div>
+              <div className="font-tibetan text-sm text-brand/95 leading-normal pb-0.5">
+                སློབ་སྟོན་པ།
+              </div>
+            </div>
+            <div className="relative z-10 inline-flex items-center gap-1 text-[10px] font-semibold text-white/65 mt-2">
+              <Clock size={11} className="text-brand/80" />
+              Coming Soon
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
