@@ -384,7 +384,7 @@ function StoryCard({
       <div className={reverse ? "lg:order-2" : ""}>
         <Link
           href={`/dashboard/stories/${story.slug}`}
-          className="group relative block overflow-hidden rounded-3xl shadow-md border border-border-subtle"
+          className="group relative block overflow-hidden rounded-3xl bg-[#091e36] shadow-md border border-border-subtle"
         >
           <StoryCoverImage
             src={story.image}
@@ -396,7 +396,7 @@ function StoryCard({
             className="h-64 sm:h-72 lg:h-[360px] w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
           />
           {!unlocked && (
-            <div className="absolute right-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-ink/90 border border-brand/40 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-brand shadow-sm">
+            <div className="absolute right-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-ink/90 backdrop-blur-xs border border-brand/45 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-brand shadow-md">
               <Lock className="h-3 w-3" /> Premium
             </div>
           )}

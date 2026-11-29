@@ -95,7 +95,8 @@ export function StoryWorkspace({ story }: StoryWorkspaceProps) {
             loading="eager"
             className="absolute inset-0 h-full w-full object-cover"
           />
-          <div className="absolute inset-0 bg-gradient-to-b from-[#091e36]/85 via-ink/80 to-[#091e36]/95" />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#091e36]/88 via-ink/75 to-[#091e36]/95" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#091e36]/80 via-[#091e36]/40 to-transparent" />
 
           <div className="relative z-10 px-6 pb-10 pt-8 sm:px-10 lg:px-12 lg:pb-14">
             <Link
@@ -183,7 +184,7 @@ export function StoryWorkspace({ story }: StoryWorkspaceProps) {
                   href={`/dashboard/stories/${s.slug}`}
                   className="group block overflow-hidden rounded-2xl border border-border-subtle bg-surface shadow-xs transition-all hover:-translate-y-1 hover:border-brand hover:shadow-md"
                 >
-                  <div className="relative h-44 overflow-hidden">
+                  <div className="relative h-44 overflow-hidden bg-[#091e36]">
                     <StoryCoverImage
                       src={s.image}
                       alt={s.englishTitle}

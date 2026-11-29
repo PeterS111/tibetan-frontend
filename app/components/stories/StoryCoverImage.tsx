@@ -32,8 +32,10 @@ export function StoryCoverImage({
         src={src}
         alt={alt}
         loading={loading}
+        decoding="async"
+        fetchPriority={loading === "eager" ? "high" : undefined}
         onError={() => setFailedSrc(src)}
-        className={className}
+        className={`bg-[#091e36] object-cover object-center ${className}`}
       />
     );
   }
