@@ -1,9 +1,12 @@
 // app/lib/entitlements.ts
-// Pure entitlement helpers for Loplao Phrases (and ready for Phase 4 Premium).
-// Free tier: First 5 phrases in Topic 1 (Greetings & Politeness).
+// Pure entitlement helpers for Loplao Phrases & Stories (ready for Phase 4 Premium).
+// Phrases free tier: First 5 phrases in Topic 1 (Greetings & Politeness).
+// Stories free tier: Story 1 ("stone-lion" — The Stone Lion Opens His Mouth) across all 6 tabs.
 // Full access: Approved Developers (now) + Loplao Premium subscribers (Phase 4).
 
 import type { PhraseGroup, TibetanPhrase } from "@/app/data/phrases";
+
+// ---------------- Phrases ----------------
 
 export const FREE_PHRASE_TOPIC_ID = "greetings-politeness";
 export const FREE_PHRASE_COUNT = 5;
@@ -56,4 +59,29 @@ export function countLockedPhrasesInGroup(
 ): number {
   if (hasFullAccess) return 0;
   return group.phrases.filter((p) => !isPhraseFree(p.id)).length;
+}
+
+// ---------------- Stories ----------------
+
+export const FREE_PREVIEW_STORY_SLUGS = ["stone-lion"] as const;
+
+const FREE_STORY_SLUG_SET = new Set<string>(FREE_PREVIEW_STORY_SLUGS);
+
+export function isStoryFree(slug: string): boolean {
+  return FREE_STORY_SLUG_SET.has(slug);
+}
+
+export function canAccessStory(
+  slug: string,
+  hasFullAccess: boolean
+): boolean {
+  return hasFullAccess || isStoryFree(slug);
+}
+
+export function getAccessibleStorySlugs(
+  slugs: readonly string[],
+  hasFullAccess: boolean
+): string[] {
+  if (hasFullAccess) return [...slugs];
+  return slugs.filter((s) => isStoryFree(s));
 }
