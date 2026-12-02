@@ -112,8 +112,8 @@ const TEAM_MEMBERS: TeamMember[] = [
     avatarFallback: "/peter.jpg",
     avatarMode: "cover",
     paragraphs: [
-      "Piotr holds a PhD in Artificial Intelligence from the University of Kent, where his research focuses on Computational Creativity, Large Language Models (LLMs), Natural Language Processing, and Generative AI. He also serves as an Assistant Lecturer in the School of Computing, teaching core programming in Python and Java.",
-      "Since 2023, he has worked alongside Tenzin and the Tibetan teaching and design team on AI tools, web design, platform architecture, and native mobile applications — building the digital infrastructure that brings Loplao's lessons and Tibetan language tools to learners worldwide.",
+      "Piotr holds a PhD in Artificial Intelligence from the University of Kent, where he teaches Python, Java, and web development in the School of Computing. His research focuses on Computational Creativity, Large Language Models (LLMs), Natural Language Processing, and Generative AI. He also serves as an Assistant Lecturer in the School of Computing, teaching core programming in Python and Java.",
+      "Working alongside Tenzin and the Tibetan teaching and design team, he builds the digital infrastructure behind Loplao — spanning AI learning tools, web architecture, and native mobile applications — bringing its lessons and Tibetan language tools to learners worldwide.",
     ],
     sectionLabel: "Technology & Research",
     highlights: [
