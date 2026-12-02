@@ -188,7 +188,7 @@ export function DevBypassProvider({ children }: { children: ReactNode }) {
       }
     }
 
-    if (pathname.startsWith("/dashboard/certificate")) {
+    if (pathname === "/dashboard/certificate" || pathname.startsWith("/dashboard/certificate/")) {
       if (!hasCompletedBeginner1(modules)) {
         refreshProgress().then((fresh) => {
           if (cancelled) return;

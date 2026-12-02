@@ -24,6 +24,7 @@ import {
   User,
   Sparkles,
   Receipt,
+  Award,
 } from "lucide-react";
 
 import { usePlatform } from "@/hooks/usePlatform";
@@ -123,6 +124,7 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
     { name: "Lessons", href: "/dashboard/lessons", icon: BookOpen },
     { name: "Phrases", href: "/dashboard/phrases", icon: MessagesSquare },
     { name: "Stories", href: "/dashboard/stories", icon: BookOpenText },
+    { name: "Certificates", href: "/dashboard/certificates", icon: Award },
   ];
   const ownerItems = isPaymentsOwner
     ? [{ name: "Payments & Orders", href: "/dashboard/payments", icon: Receipt }]
@@ -141,6 +143,14 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
   const isNavItemActive = (href: string) => {
     if (!pathname) return false;
     if (href === "/dashboard") return pathname === "/dashboard";
+    if (href === "/dashboard/certificates") {
+      return (
+        pathname === "/dashboard/certificates" ||
+        pathname.startsWith("/dashboard/certificates/") ||
+        pathname === "/dashboard/certificate" ||
+        pathname.startsWith("/dashboard/certificate/")
+      );
+    }
     return pathname === href || pathname.startsWith(`${href}/`);
   };
 

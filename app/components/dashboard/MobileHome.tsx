@@ -11,8 +11,10 @@ import {
   Sparkles,
   ChevronRight,
   Clock,
+  Award,
 } from "lucide-react";
 import { useDevBypass } from "@/hooks/useDevBypass";
+import { isBeginner1Module } from "@/app/data/syllabus";
 import {
   PHRASE_TOTAL_CATEGORIES,
   PHRASE_TOTAL_COUNT,
@@ -63,6 +65,10 @@ export function MobileHome({
   const progressPercent = Math.round(
     (activeStep / (nextModule.lesson_count || 1)) * 100
   );
+  const b1Mods = (modules || []).filter((m) => isBeginner1Module(m.module_id));
+  const hasB1Certificate =
+    b1Mods.length >= 7 && b1Mods.every((m) => m.status === "completed");
+
   const courseSummary =
     modules.length > 0
       ? computeActiveCourseSummary(modules, nextModule)
@@ -130,6 +136,29 @@ export function MobileHome({
           </div>
         </div>
       </div>
+
+      {/* Earned Certificate Shortcut (shown once earned) */}
+      {hasB1Certificate && (
+        <Link
+          href="/dashboard/certificates"
+          className="mb-6 bg-brand-light/80 border border-brand/50 rounded-2xl p-4 flex items-center justify-between gap-3 shadow-2xs active:scale-[0.98] transition-transform"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-brand text-ink flex items-center justify-center shrink-0">
+              <Award size={20} />
+            </div>
+            <div className="min-w-0">
+              <div className="text-[10px] font-bold uppercase tracking-widest text-brand-dark">
+                Certificate Earned
+              </div>
+              <div className="font-serif text-base text-ink truncate">
+                Beginner 1 · View &amp; Save
+              </div>
+            </div>
+          </div>
+          <ChevronRight size={18} className="text-brand-dark shrink-0" />
+        </Link>
+      )}
 
       {/* 4-Card Quick Access Hub */}
       <div className="mb-3 flex items-center justify-between px-1">

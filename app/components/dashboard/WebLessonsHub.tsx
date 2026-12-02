@@ -418,7 +418,7 @@ export function WebLessonsHub({
                             </div>
 
                             {canEnterHub && (
-                              <div className="mt-6 pt-2">
+                              <div className="mt-6 pt-2 flex flex-wrap items-center gap-3">
                                 <button
                                   type="button"
                                   onClick={(e) => {
@@ -430,6 +430,15 @@ export function WebLessonsHub({
                                   Enter {level.title} hub{" "}
                                   <ArrowRight size={15} />
                                 </button>
+                                {isCardCompleted && (
+                                  <Link
+                                    href="/dashboard/certificate"
+                                    onClick={(e) => e.stopPropagation()}
+                                    className="bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs sm:text-sm px-5 py-3 rounded-full transition-colors shadow-xs inline-flex items-center gap-2"
+                                  >
+                                    <Award size={15} /> View Certificate
+                                  </Link>
+                                )}
                               </div>
                             )}
                           </div>
@@ -499,6 +508,32 @@ export function WebLessonsHub({
                 </h2>
               </div>
             </div>
+
+            {allBeginner1Completed && (
+              <div className="mb-8 bg-emerald-50 border border-emerald-200 rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-center gap-3.5">
+                  <div className="w-11 h-11 rounded-2xl bg-emerald-100 border border-emerald-200 text-emerald-700 flex items-center justify-center shrink-0">
+                    <Award size={22} />
+                  </div>
+                  <div>
+                    <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-700">
+                      Beginner 1 Certificate Earned
+                    </div>
+                    <p className="text-sm text-ink mt-0.5">
+                      Congratulations! View, print, or save your official Beginner 1 certificate anytime.
+                    </p>
+                  </div>
+                </div>
+                <Link href="/dashboard/certificate" className="shrink-0">
+                  <button
+                    type="button"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition-colors cursor-pointer"
+                  >
+                    <Award size={14} /> View &amp; Print Certificate
+                  </button>
+                </Link>
+              </div>
+            )}
 
             <div className="space-y-4">
               {b1Modules.map((module) => {

@@ -22,7 +22,7 @@ interface CertificateRecord {
 export default function CertificatePage() {
   const { user } = useUser();
   const { getToken, isLoaded, isSignedIn } = useAuth();
-  const { isNative } = usePlatform();
+  const { isCapacitor } = usePlatform();
 
   const [cert, setCert] = useState<CertificateRecord | null>(null);
 
@@ -70,10 +70,10 @@ export default function CertificatePage() {
       {/* Top Bar (Hidden during Print) */}
       <div className="w-full max-w-5xl flex flex-wrap items-center justify-between gap-3 mb-8 no-print">
         <Link
-          href="/dashboard"
+          href="/dashboard/certificates"
           className="flex items-center gap-2 text-sm font-bold text-ink-light hover:text-ink transition-colors"
         >
-          <ChevronLeft size={16} /> Back to Dashboard
+          <ChevronLeft size={16} /> All Certificates
         </Link>
 
         <div className="flex flex-wrap items-center gap-3">
@@ -82,7 +82,7 @@ export default function CertificatePage() {
               Start Beginner 2 <ArrowRight size={15} />
             </Button>
           </Link>
-          {!isNative && (
+          {!isCapacitor && (
             <Button onClick={() => window.print()} className="gap-2 px-6 py-2.5 text-xs sm:text-sm">
               <Printer size={16} /> Print / Save as PDF
             </Button>
@@ -171,7 +171,7 @@ export default function CertificatePage() {
       </div>
 
       {/* Mobile Hint */}
-      {isNative && (
+      {isCapacitor && (
         <p className="mt-6 text-[11px] font-bold uppercase tracking-widest text-ink-muted text-center no-print">
           Rotate your phone or take a screenshot to save your certificate — or open loplao.com on desktop to print as PDF!
         </p>

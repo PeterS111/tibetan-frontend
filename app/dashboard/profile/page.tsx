@@ -21,12 +21,13 @@ import {
   Eye,
   Receipt,
   ShieldCheck,
+  Award,
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { usePlatform } from "@/hooks/usePlatform";
 import { useDevBypass } from "@/hooks/useDevBypass";
 import { DevAiTutorBanner } from "@/app/components/DevAiTutorBanner";
-import { mergeWithFallbackModules } from "@/app/data/syllabus";
+import { mergeWithFallbackModules, isBeginner1Module } from "@/app/data/syllabus";
 import { syncLearnedWordsIfNeeded } from "@/app/data/vocabCatalog";
 
 export default function ProfilePage() {
@@ -42,6 +43,7 @@ export default function ProfilePage() {
   } = useDevBypass();
 
   const [wordsKnown, setWordsKnown] = useState(0);
+  const [certCount, setCertCount] = useState(0);
   const [isTogglingPreview, setIsTogglingPreview] = useState(false);
   const [devFeedback, setDevFeedback] = useState<{
     type: "error" | "success";
@@ -65,6 +67,10 @@ export default function ProfilePage() {
             setWordsKnown(initialWords);
 
             if (Array.isArray(data?.modules)) {
+              const b1Mods = data.modules.filter((m: any) => isBeginner1Module(m.module_id));
+              if (b1Mods.length >= 7 && b1Mods.every((m: any) => m.status === "completed")) {
+                setCertCount((prev) => Math.max(prev, 1));
+              }
               const synced = await syncLearnedWordsIfNeeded({
                 userId: user.id,
                 modules: mergeWithFallbackModules(data.modules),
@@ -76,6 +82,16 @@ export default function ProfilePage() {
                 setWordsKnown(synced);
               }
             }
+            fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/certificates`, {
+              headers: { Authorization: `Bearer ${token}` },
+            })
+              .then((r) => (r.ok ? r.json() : null))
+              .then((cData) => {
+                if (isMounted && Array.isArray(cData?.certificates) && cData.certificates.length > 0) {
+                  setCertCount(cData.certificates.length);
+                }
+              })
+              .catch(() => {});
           }
         } catch {
           console.error("Failed to fetch profile stats");
@@ -285,8 +301,8 @@ export default function ProfilePage() {
         </Link>
       )}
 
-      {/* 2. Words Known Highlight Card */}
-      <div className="mb-8">
+      {/* 2. Words Known & My Certificates Highlight Cards */}
+      <div className="mb-8 space-y-3">
         <div className="bg-white rounded-[1.5rem] p-5 flex items-center justify-between shadow-sm border border-border-subtle">
           <div className="flex items-center gap-3.5">
             <div className="w-11 h-11 rounded-2xl bg-sky-50 border border-sky-100 text-sky-600 flex items-center justify-center shrink-0">
@@ -303,6 +319,31 @@ export default function ProfilePage() {
           </div>
           <div className="font-serif text-3xl text-ink pr-1">{wordsKnown}</div>
         </div>
+
+        <Link
+          href="/dashboard/certificates"
+          className="bg-white rounded-[1.5rem] p-5 flex items-center justify-between shadow-sm border border-border-subtle hover:border-brand transition-all active:scale-[0.99] group"
+        >
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div className="w-11 h-11 rounded-2xl bg-brand-light border border-brand/35 text-brand-dark flex items-center justify-center shrink-0">
+              <Award size={20} />
+            </div>
+            <div className="min-w-0">
+              <div className="text-[10px] font-bold uppercase tracking-widest text-ink-muted">
+                My Certificates
+              </div>
+              <div className="text-xs text-ink-light mt-0.5 truncate">
+                {certCount > 0
+                  ? "View, print, or save as PDF anytime"
+                  : "Complete Beginner 1 to earn your certificate"}
+              </div>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 shrink-0 pl-2">
+            <span className="font-serif text-3xl text-ink">{certCount}</span>
+            <ChevronRight size={18} className="text-ink-muted group-hover:text-ink transition-colors" />
+          </div>
+        </Link>
       </div>
 
       {/* 3. Account Actions (+ Mobile Student Preview Toggle for Pre-Approved Developers) */}

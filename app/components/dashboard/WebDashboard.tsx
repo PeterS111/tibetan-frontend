@@ -11,10 +11,11 @@ import {
   Sparkles,
   Play,
   Clock,
+  Award,
 } from "lucide-react";
 import { useDevBypass } from "@/hooks/useDevBypass";
 import { SiteFooter } from "@/app/components/ui/SiteFooter";
-import { getDisplayUnitNumber } from "@/app/data/syllabus";
+import { getDisplayUnitNumber, isBeginner1Module } from "@/app/data/syllabus";
 import {
   PHRASE_TOTAL_CATEGORIES,
   PHRASE_TOTAL_COUNT,
@@ -54,6 +55,10 @@ export function WebDashboard({
     window.addEventListener("storage", syncLocal);
     return () => window.removeEventListener("storage", syncLocal);
   }, []);
+
+  const b1Mods = (modules || []).filter((m) => isBeginner1Module(m.module_id));
+  const hasB1Certificate =
+    b1Mods.length >= 7 && b1Mods.every((m) => m.status === "completed");
 
   const courseSummary = computeActiveCourseSummary(modules, nextModule);
   const resumeModule = nextModule || modules[0] || {
@@ -169,18 +174,39 @@ export function WebDashboard({
             </p>
           </div>
 
-          <div className="inline-flex items-center gap-4 self-start md:self-auto bg-surface border border-border-subtle rounded-2xl px-5 py-3.5 shadow-2xs shrink-0">
-            <div>
-              <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-ink-muted">
-                Words Known
+          <div className="flex flex-wrap items-center gap-3 self-start md:self-auto shrink-0">
+            {hasB1Certificate && (
+              <Link
+                href="/dashboard/certificates"
+                className="group inline-flex items-center gap-3.5 bg-brand-light/70 hover:bg-brand-light border border-brand/50 hover:border-brand rounded-2xl px-4 py-3.5 shadow-2xs transition-all"
+              >
+                <div className="w-9 h-9 rounded-xl bg-brand text-ink flex items-center justify-center shrink-0">
+                  <Award size={18} />
+                </div>
+                <div>
+                  <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-brand-dark">
+                    Certificate Earned
+                  </div>
+                  <div className="text-xs font-bold text-ink mt-0.5 inline-flex items-center gap-1">
+                    Beginner 1 <ArrowRight size={12} className="transition-transform group-hover:translate-x-0.5" />
+                  </div>
+                </div>
+              </Link>
+            )}
+
+            <div className="inline-flex items-center gap-4 bg-surface border border-border-subtle rounded-2xl px-5 py-3.5 shadow-2xs shrink-0">
+              <div>
+                <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-ink-muted">
+                  Words Known
+                </div>
+                <div className="text-xs text-ink-light mt-0.5">
+                  Tibetan vocabulary
+                </div>
               </div>
-              <div className="text-xs text-ink-light mt-0.5">
-                Tibetan vocabulary
+              <div className="h-8 w-[1px] bg-border-subtle" />
+              <div className="font-serif text-3xl font-normal text-ink tabular-nums">
+                {wordsKnown}
               </div>
-            </div>
-            <div className="h-8 w-[1px] bg-border-subtle" />
-            <div className="font-serif text-3xl font-normal text-ink tabular-nums">
-              {wordsKnown}
             </div>
           </div>
         </div>
