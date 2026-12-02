@@ -19,6 +19,24 @@ interface CertificateRecord {
   issued_at: string;
 }
 
+function CornerOrnament({ className }: { className: string }) {
+  return (
+    <svg
+      viewBox="0 0 48 48"
+      fill="none"
+      aria-hidden="true"
+      className={`pointer-events-none select-none w-8 h-8 sm:w-12 sm:h-12 ${className}`}
+    >
+      <path d="M2 46V2H46" stroke="#0E2C4D" strokeWidth="2.2" />
+      <path d="M9 39V9H39" stroke="#D49700" strokeWidth="1.5" />
+      <path d="M16 32V16H32" stroke="#FFB600" strokeWidth="1.2" />
+      <rect x="2" y="2" width="7" height="7" fill="#FFB600" stroke="#0E2C4D" strokeWidth="1.2" />
+      <path d="M16 24H24V16" stroke="#D49700" strokeWidth="1.2" />
+      <circle cx="20" cy="20" r="1.8" fill="#0E2C4D" />
+    </svg>
+  );
+}
+
 export default function CertificatePage() {
   const { user } = useUser();
   const { getToken, isLoaded, isSignedIn } = useAuth();
@@ -90,79 +108,125 @@ export default function CertificatePage() {
         </div>
       </div>
 
-      {/* The Official Certificate */}
+      {/* The Official Scholar's Edition Certificate */}
       <div
         id="print-certificate"
-        className="relative bg-white w-full max-w-[1000px] aspect-[1.414/1] sm:aspect-[1.35/1] md:aspect-[1.414/1] border-[10px] sm:border-[12px] border-surface-muted shadow-2xl p-3 sm:p-8 flex items-center justify-center overflow-hidden mx-auto print:border-none print:shadow-none"
+        className="relative bg-[#F2EDE1] w-full max-w-[1040px] aspect-[1.414/1] shadow-2xl p-3 sm:p-6 flex items-center justify-center overflow-hidden mx-auto"
       >
-        {/* Inner Gold Border */}
-        <div className="w-full h-full border-[3px] border-brand p-5 sm:p-11 flex flex-col items-center text-center relative z-10">
-          {/* Faded Background Motif */}
-          <div className="absolute inset-0 flex items-center justify-center opacity-[0.03] pointer-events-none z-0">
-            <span className="font-tibetan text-[26rem] sm:text-[30rem] leading-none">ཨ</span>
-          </div>
+        {/* Outer Navy Frame */}
+        <div className="w-full h-full bg-[#FAF6EC] border-[3px] border-[#0E2C4D] p-2 sm:p-3 flex items-center justify-center relative">
+          {/* Inner Double Gold Frame */}
+          <div className="w-full h-full border-[2px] border-[#FFB600] p-1 sm:p-1.5 flex items-center justify-center relative">
+            <div className="w-full h-full border border-[#D49700]/60 px-6 sm:px-14 py-5 sm:py-9 flex flex-col items-center justify-between text-center relative overflow-hidden">
+              {/* Four Traditional Stepped-Fretwork Corner Ornaments */}
+              <CornerOrnament className="absolute top-2 left-2" />
+              <CornerOrnament className="absolute top-2 right-2 rotate-90" />
+              <CornerOrnament className="absolute bottom-2 right-2 rotate-180" />
+              <CornerOrnament className="absolute bottom-2 left-2 -rotate-90" />
 
-          <div className="relative z-10 flex flex-col items-center w-full h-full">
-            <div className="w-16 h-1 bg-brand mb-5 sm:mb-8"></div>
+              {/* Subtle Centered Gold Mandala Watermark */}
+              <img
+                src="/motif_mandala_gold.png"
+                alt=""
+                aria-hidden="true"
+                className="pointer-events-none select-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[56%] max-w-[460px] object-contain opacity-[0.065] z-0"
+              />
 
-            <h3 className="text-[10px] sm:text-[13px] font-bold uppercase tracking-[0.3em] text-ink-muted mb-2 sm:mb-3">
-              Certificate of Completion
-            </h3>
+              {/* TOP HEADER WITH OFFICIAL LOPLAO LOGO */}
+              <div className="relative z-10 flex flex-col items-center w-full">
+                <div className="flex items-center justify-center gap-3 sm:gap-5 mb-2 sm:mb-3 w-full max-w-md">
+                  <div className="h-[1px] flex-1 bg-gradient-to-r from-transparent via-[#D49700] to-[#0E2C4D]/60" />
+                  <img
+                    src="/icon.png"
+                    alt="Loplao Logo"
+                    className="w-10 h-10 sm:w-14 sm:h-14 object-contain mix-blend-multiply"
+                  />
+                  <div className="h-[1px] flex-1 bg-gradient-to-l from-transparent via-[#D49700] to-[#0E2C4D]/60" />
+                </div>
 
-            <h1 className="font-serif text-3xl sm:text-5xl md:text-6xl text-ink mb-2 sm:mb-4">
-              Learn Tibetan
-            </h1>
+                <div className="text-[9px] sm:text-[11px] font-bold uppercase tracking-[0.28em] text-[#D49700] mb-1">
+                  Loplao · Learn Tibetan UK
+                </div>
 
-            <p className="font-tibetan text-xl sm:text-3xl text-brand-dark mb-5 sm:mb-8 leading-normal">
-              བོད་སྐད་སློབ་སྦྱོང་།
-            </p>
+                <h1 className="font-serif font-normal text-2xl sm:text-5xl text-[#0E2C4D] tracking-tight leading-tight">
+                  Certificate of Completion
+                </h1>
 
-            <p className="text-[12px] sm:text-[15px] font-medium text-ink-light italic mb-2 sm:mb-3">
-              This certifies that
-            </p>
+                <p className="font-tibetan text-lg sm:text-2xl text-[#1B4571] leading-normal mt-0.5 sm:mt-1">
+                  བོད་སྐད་སློབ་སྦྱོང་ལག་ཁྱེར།
+                </p>
 
-            <h2 className="font-serif text-2xl sm:text-5xl text-ink mb-4 sm:mb-7 border-b border-border-strong pb-3 px-8 sm:px-12 inline-block">
-              {fullName}
-            </h2>
-
-            <p className="max-w-xl text-[12px] sm:text-[15px] leading-relaxed text-ink-light mb-3">
-              has successfully completed the <strong>Beginner 1: Foundations</strong> curriculum.
-              They have demonstrated mastery of the thirty consonants, four vowels, superscripts, subscripts,
-              prefixes, suffixes, and the core rules of Tibetan phonology.
-            </p>
-
-            {cert && cert.total > 0 && (
-              <p className="text-[11px] sm:text-[13px] font-bold tracking-wider uppercase text-brand-dark mb-auto">
-                Final Assessment Score: {cert.score} / {cert.total} ({cert.percentage}%)
-              </p>
-            )}
-            {(!cert || !cert.total) && <div className="mb-auto" />}
-
-            {/* Signature & Date Area */}
-            <div className="w-full flex items-end justify-between mt-6 sm:mt-4 px-2 sm:px-10">
-              <div className="flex flex-col items-center w-36 sm:w-44">
-                <span className="font-serif text-sm sm:text-xl text-ink mb-1.5">{dateStr}</span>
-                <div className="w-full border-t border-border-strong pt-1.5 text-[9px] sm:text-[10px] font-bold uppercase tracking-widest text-ink-muted">
-                  Date Issued
+                {/* Ornamental Gold Diamond Divider */}
+                <div className="flex items-center justify-center gap-2.5 mt-2 sm:mt-3 w-40 sm:w-56">
+                  <div className="h-[1px] flex-1 bg-[#D49700]/70" />
+                  <div className="w-2 h-2 rotate-45 bg-[#FFB600] border border-[#0E2C4D]/40" />
+                  <div className="h-[1px] flex-1 bg-[#D49700]/70" />
                 </div>
               </div>
 
-              {/* Gold Seal Element */}
-              <div className="flex flex-col items-center">
-                <div className="w-16 h-16 sm:w-22 sm:h-22 rounded-full bg-brand-light border-2 border-brand flex items-center justify-center shadow-sm">
-                  <span className="font-tibetan text-3xl sm:text-4xl text-brand-dark leading-none pt-1">༄༅།</span>
-                </div>
-                {cert?.certificate_code && (
-                  <span className="mt-2 font-mono text-[9px] sm:text-[10px] tracking-widest text-ink-muted">
-                    {cert.certificate_code}
-                  </span>
+              {/* MIDDLE: RECIPIENT & ACHIEVEMENT */}
+              <div className="relative z-10 flex flex-col items-center my-auto py-2 sm:py-3">
+                <p className="font-serif italic text-xs sm:text-[15px] text-[#1B4571] mb-1 sm:mb-2">
+                  This is proudly awarded to
+                </p>
+
+                <h2 className="font-serif font-normal text-2xl sm:text-5xl text-[#0E2C4D] pb-2 sm:pb-3 px-8 sm:px-14 border-b border-[#D49700]/70 leading-tight mb-3 sm:mb-4">
+                  {fullName}
+                </h2>
+
+                <p className="max-w-xl text-[11px] sm:text-[14.5px] leading-relaxed text-[#1B4571] px-2">
+                  for successfully completing the <strong className="text-[#0E2C4D]">Beginner 1: Foundations</strong> curriculum,
+                  demonstrating mastery of the thirty consonants, four vowels, superscripts, subscripts,
+                  prefixes, suffixes, and the core rules of Tibetan phonology.
+                </p>
+
+                {cert && cert.total > 0 && (
+                  <div className="mt-3 sm:mt-4 inline-flex items-center gap-2 px-4 py-1 rounded-full bg-[#FFF5D6] border border-[#FFB600]/80 text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.16em] text-[#0E2C4D]">
+                    <span>Final Assessment Score</span>
+                    <span className="text-[#D49700]">·</span>
+                    <span>
+                      {cert.score} / {cert.total} ({cert.percentage}%)
+                    </span>
+                  </div>
                 )}
               </div>
 
-              <div className="flex flex-col items-center w-36 sm:w-44">
-                <span className="font-serif text-sm sm:text-xl italic text-ink mb-1.5">Loplao</span>
-                <div className="w-full border-t border-border-strong pt-1.5 text-[9px] sm:text-[10px] font-bold uppercase tracking-widest text-ink-muted">
-                  Curriculum Team
+              {/* BOTTOM: DATE, GOLD PECHA MEDALLION SEAL & SIGNATURE */}
+              <div className="relative z-10 w-full flex items-end justify-between px-2 sm:px-8 pt-2">
+                <div className="flex flex-col items-center w-32 sm:w-52">
+                  <span className="font-serif text-xs sm:text-lg text-[#0E2C4D] mb-1.5">
+                    {dateStr}
+                  </span>
+                  <div className="w-full border-t border-[#0E2C4D]/45 pt-1.5 text-[8px] sm:text-[10px] font-bold uppercase tracking-[0.2em] text-[#6A829A]">
+                    Date Issued
+                  </div>
+                </div>
+
+                {/* Official Navy & Gold Pecha Medallion Seal */}
+                <div className="flex flex-col items-center -mb-1">
+                  <div className="w-16 h-16 sm:w-24 sm:h-24 rounded-full bg-[#0E2C4D] p-1 sm:p-1.5 shadow-md border-2 border-[#FFB600] flex items-center justify-center">
+                    <div className="w-full h-full rounded-full border border-[#FFB600]/75 flex items-center justify-center p-2 sm:p-3">
+                      <img
+                        src="/motif_pecha_gold.png"
+                        alt="Loplao Pecha Seal"
+                        className="w-full h-full object-contain"
+                      />
+                    </div>
+                  </div>
+                  {cert?.certificate_code && (
+                    <span className="mt-1.5 font-mono text-[8px] sm:text-[10px] tracking-[0.16em] text-[#6A829A]">
+                      {cert.certificate_code}
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex flex-col items-center w-36 sm:w-52">
+                  <span className="font-serif italic text-xs sm:text-lg text-[#0E2C4D] mb-1.5">
+                    Tenzin Choephel Ju
+                  </span>
+                  <div className="w-full border-t border-[#0E2C4D]/45 pt-1.5 text-[8px] sm:text-[10px] font-bold uppercase tracking-[0.2em] text-[#6A829A]">
+                    Loplao Academy
+                  </div>
                 </div>
               </div>
             </div>
@@ -170,10 +234,10 @@ export default function CertificatePage() {
         </div>
       </div>
 
-      {/* Mobile Hint */}
+      {/* Native Capacitor Hint Only */}
       {isCapacitor && (
         <p className="mt-6 text-[11px] font-bold uppercase tracking-widest text-ink-muted text-center no-print">
-          Rotate your phone or take a screenshot to save your certificate — or open loplao.com on desktop to print as PDF!
+          Rotate your phone or take a screenshot to save your certificate — or open loplao.com on a browser to save as PDF!
         </p>
       )}
     </div>
