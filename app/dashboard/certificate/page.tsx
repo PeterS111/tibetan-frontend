@@ -153,7 +153,7 @@ export default function CertificatePage() {
                 </h1>
 
                 <p className="font-tibetan text-lg sm:text-2xl text-[#1B4571] leading-normal mt-0.5 sm:mt-1">
-                  བོད་སྐད་སློབ་སྦྱོང་ལག་ཁྱེར།
+                  བོད་སྐད་སློབ་སྦྱོང་།
                 </p>
 
                 {/* Ornamental Gold Diamond Divider */}
@@ -179,16 +179,6 @@ export default function CertificatePage() {
                   demonstrating mastery of the thirty consonants, four vowels, superscripts, subscripts,
                   prefixes, suffixes, and the core rules of Tibetan phonology.
                 </p>
-
-                {cert && cert.total > 0 && (
-                  <div className="mt-2.5 sm:mt-3.5 inline-flex items-center gap-2 px-4 py-1 rounded-full bg-[#FFF5D6] border border-[#FFB600]/80 text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.16em] text-[#0E2C4D]">
-                    <span>Final Assessment Score</span>
-                    <span className="text-[#D49700]">·</span>
-                    <span>
-                      {cert.score} / {cert.total} ({cert.percentage}%)
-                    </span>
-                  </div>
-                )}
               </div>
 
               {/* BOTTOM: DATE, BLUE BUTTER LAMP IN GOLDEN MEDALLION SEAL & SIGNATURE */}
