@@ -7,6 +7,11 @@ import {
   recordLessonVocabulary,
 } from "@/app/data/vocabCatalog";
 
+export interface MarkCompleteOptions {
+  autoExpandNext?: boolean;
+  markAllUpTo?: boolean;
+}
+
 export function useLessonProgress(totalSteps: number, bypassAmount: number = 0) {
   const { isDevUnlocked } = useDevBypass();
   const [unlockedStep, setUnlockedStep] = useState<number>(0);
@@ -92,7 +97,7 @@ export function useLessonProgress(totalSteps: number, bypassAmount: number = 0) 
     setUnlockedStep(isDevUnlocked ? (bypassAmount || totalSteps) : actualProgress);
   }, [isDevUnlocked, bypassAmount, totalSteps, actualProgress]);
 
-  const progressPercent = Math.round((completed.size / totalSteps) * 100);
+  const progressPercent = Math.round((Math.min(completed.size, totalSteps) / totalSteps) * 100);
 
   const toggleStep = useCallback(
     (index: number) => {
@@ -104,20 +109,27 @@ export function useLessonProgress(totalSteps: number, bypassAmount: number = 0) 
   );
 
   const markComplete = useCallback(
-    async (index: number, recordVocabOverride?: boolean) => {
-      let updatedCount = 0;
-      setCompleted((prev) => {
-        const next = new Set(prev);
-        next.add(index);
-        updatedCount = next.size;
-        return next;
-      });
+    async (index: number, recordVocabOverride?: boolean, options?: MarkCompleteOptions) => {
+      const autoExpandNext = options?.autoExpandNext ?? true;
+      const markAllUpTo = options?.markAllUpTo ?? false;
+
+      const nextSet = new Set(completed);
+      if (markAllUpTo) {
+        for (let i = 0; i <= index; i++) {
+          nextSet.add(i);
+        }
+      } else {
+        nextSet.add(index);
+      }
+      setCompleted(nextSet);
 
       const nextIndex = index + 1;
-      const progressToSave = Math.max(nextIndex, updatedCount);
+      const progressToSave = Math.min(totalSteps, Math.max(nextIndex, nextSet.size));
 
-      if (nextIndex < totalSteps) setExpandedStep(nextIndex);
-      if (nextIndex > unlockedStep) setUnlockedStep(nextIndex);
+      if (autoExpandNext && nextIndex < totalSteps) {
+        setExpandedStep(nextIndex);
+      }
+      if (progressToSave > unlockedStep) setUnlockedStep(progressToSave);
       if (progressToSave > actualProgress) setActualProgress(progressToSave);
 
       if (typeof window !== "undefined") {
@@ -154,9 +166,17 @@ export function useLessonProgress(totalSteps: number, bypassAmount: number = 0) 
         }
       } catch (e) {
         console.warn("Failed to save progress to server, but local progress is saved.", e);
+      } finally {
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(
+            new CustomEvent("loplao:progress-updated", {
+              detail: { moduleId: lessonId, unlockedStep: progressToSave },
+            })
+          );
+        }
       }
     },
-    [unlockedStep, actualProgress, lessonId, safeGetToken, apiUrl, totalSteps]
+    [completed, unlockedStep, actualProgress, lessonId, safeGetToken, apiUrl, totalSteps]
   );
 
   const statusOf = useCallback(
@@ -171,6 +191,7 @@ export function useLessonProgress(totalSteps: number, bypassAmount: number = 0) 
   return {
     unlockedStep,
     expandedStep,
+    setExpandedStep,
     completed,
     progressPercent,
     toggleStep,

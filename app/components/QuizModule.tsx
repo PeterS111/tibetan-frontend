@@ -80,6 +80,7 @@ interface QuizModuleProps {
   statusBadge?: string;
   accentColor?: string;
   hideHeader?: boolean;
+  completeButtonLabel?: string;
 }
 
 function renderInlineTibetan(text: string) {
@@ -119,7 +120,8 @@ export default function QuizModule({
   subtitle,
   statusBadge,
   accentColor,
-  hideHeader = false
+  hideHeader = false,
+  completeButtonLabel
 }: QuizModuleProps) {
 
   const router = useRouter();
@@ -335,6 +337,9 @@ export default function QuizModule({
           await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/save-quiz-score`, {
             method: 'POST', headers: { 'Authorization': `Bearer ${token}` }, body: formData
           });
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('loplao:progress-updated', { detail: { moduleId: effectiveModuleId } }));
+          }
         } catch (e) { console.warn("QuizModule: Server sync deferred", e); }
       };
       saveScoreToDb();
@@ -705,7 +710,7 @@ export default function QuizModule({
           
           {passed && isUnlockTest && nextLessonPath && (
             <button onClick={handleUnlock} disabled={isSaving} className="w-full py-4 bg-ink text-white font-bold hover:bg-ink-light transition-colors flex items-center justify-center gap-2 shadow-sm disabled:opacity-75 rounded-full">
-              {isSaving ? <Loader2 size={18} className="animate-spin" /> : <>Unlock Next Step <ArrowRight size={18} /></>}
+              {isSaving ? <Loader2 size={18} className="animate-spin" /> : <>{completeButtonLabel || "Unlock Next Step"} <ArrowRight size={18} /></>}
             </button>
           )}
           {passed && isUnlockTest && !nextLessonPath && (

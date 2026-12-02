@@ -1,20 +1,22 @@
 // app/components/lesson/7/MobileLesson7.tsx
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { MobileStepPlayer } from "../MobileStepPlayer";
 import QuizModule from "@/app/components/QuizModule";
 import { useAudio } from "@/hooks/useAudio";
 import { useLessonProgress } from "@/hooks/useLessonProgress";
+import { useDevBypass } from "@/hooks/useDevBypass";
 import { generateCapstoneQuiz, SKILLS } from "@/app/data/lesson7";
 
 export function MobileLesson7() {
   const router = useRouter();
   const { playAudio, stopAudio, playErrorBeep, playingItem } = useAudio();
+  const { isDevUnlocked, refreshProgress } = useDevBypass();
   const { markComplete } = useLessonProgress(3);
 
-  const totalSteps = 3; 
+  const totalSteps = 3;
   const MODULE_ID = 7;
 
   const [currentStep, setCurrentStep] = useState(() => {
@@ -28,16 +30,32 @@ export function MobileLesson7() {
     return 0;
   });
 
-  const webStepMap = [0, 0, 1]; 
+  // Final mobile step (index 2) maps to web step index 2 -> unlocked_step = 3 (completed!)
+  const webStepMap = [0, 0, 2];
 
   const quizQuestions = useMemo(() => generateCapstoneQuiz(), []);
+
+  const handleCapstoneComplete = useCallback(
+    async (score: number, total: number) => {
+      const passed = (total > 0 && score / total >= 0.8) || isDevUnlocked;
+      if (passed) {
+        await markComplete(2, false, { markAllUpTo: true, autoExpandNext: false });
+        if (typeof window !== "undefined") {
+          localStorage.setItem(`tibetan_mobile_lesson_${MODULE_ID}_step`, "0");
+        }
+        setTimeout(() => {
+          refreshProgress();
+        }, 500);
+      }
+    },
+    [isDevUnlocked, markComplete, refreshProgress]
+  );
 
   const handleNext = () => {
     stopAudio();
     const currentWebStep = webStepMap[currentStep];
-    markComplete(currentWebStep); 
-    
     if (currentStep < totalSteps - 1) {
+      markComplete(currentWebStep, false, { autoExpandNext: false });
       const next = currentStep + 1;
       setCurrentStep(next);
       if (typeof window !== "undefined") {
@@ -45,6 +63,7 @@ export function MobileLesson7() {
         localStorage.setItem("tibetan_last_active_lesson", MODULE_ID.toString());
       }
     } else {
+      markComplete(2, false, { markAllUpTo: true, autoExpandNext: false });
       if (typeof window !== "undefined") {
         localStorage.setItem(`tibetan_mobile_lesson_${MODULE_ID}_step`, "0");
       }
@@ -69,37 +88,31 @@ export function MobileLesson7() {
     router.push("/dashboard/lessons");
   };
 
-  
   const stepTitles = [
     "Welcome to the Capstone",
     "What you'll be tested on",
-    "The assessment"
+    "The assessment",
   ];
 
   const stepTibetanTitles: (string | undefined)[] = [
     undefined,
     "སྤྱི་བཤད།",
-    "རྒྱུགས་སྤྲོད།"
+    "རྒྱུགས་སྤྲོད།",
   ];
 
   const renderStepContent = () => {
     switch (currentStep) {
-      // ---------------------------------------------------------
-      // STEP 0: WELCOME HERO CARD (Single-screen, normalized)
-      // ---------------------------------------------------------
       case 0:
         return (
           <div className="pb-4">
             <div className="bg-surface rounded-[1.5rem] border border-border-subtle shadow-sm overflow-hidden">
-              
-			  <div className="w-full h-40 sm:h-48 bg-surface-muted overflow-hidden relative">
-                <img 
-                  src="/07_final_assessment.jpg" 
-                  alt="Capstone Assessment Hero Scene" 
+              <div className="w-full h-40 sm:h-48 bg-surface-muted overflow-hidden relative">
+                <img
+                  src="/07_final_assessment.jpg"
+                  alt="Capstone Assessment Hero Scene"
                   className="w-full h-full object-cover object-center"
                 />
               </div>
-			  
 
               <div className="p-5 pt-5">
                 <h2 className="font-serif text-[26px] leading-tight font-bold text-ink mb-1">
@@ -132,10 +145,7 @@ export function MobileLesson7() {
             </div>
           </div>
         );
-      
-      // ---------------------------------------------------------
-      // STEP 1: SYLLABUS & FORMAT OVERVIEW
-      // ---------------------------------------------------------
+
       case 1:
         return (
           <div className="space-y-4 pb-6">
@@ -146,8 +156,8 @@ export function MobileLesson7() {
 
               <div className="space-y-4">
                 {SKILLS.map((s, idx) => (
-                  <div 
-                    key={s.num} 
+                  <div
+                    key={s.num}
                     className={`flex flex-col gap-1 ${idx !== 0 ? "pt-3.5 border-t border-border-subtle/70" : ""}`}
                   >
                     <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-ink-muted">
@@ -173,47 +183,43 @@ export function MobileLesson7() {
           </div>
         );
 
-      // ---------------------------------------------------------
-      // STEP 2: THE ASSESSMENT
-      // ---------------------------------------------------------
       case 2:
         return (
           <div className="pb-6">
-             <QuizModule 
-               moduleId={7}
-               title="Capstone Assessment" 
-               intro="Fresh questions are drawn each attempt. Take your time — accuracy matters more than speed." 
-               questions={quizQuestions} 
-               playAudio={playAudio} 
-               stopAudio={stopAudio}
-               playingItem={playingItem} 
-               playErrorBeep={playErrorBeep} 
-               isUnlockTest={true} 
-               hideHeader={true}
-               nextLessonPath="/dashboard/certificate" 
-               onPass={() => markComplete(1)} 
-               questionCount={60}
-             />
+            <QuizModule
+              moduleId={7}
+              title="Capstone Assessment"
+              intro="60 questions drawn across all six units. Take your time — accuracy matters more than speed."
+              questions={quizQuestions}
+              playAudio={playAudio}
+              stopAudio={stopAudio}
+              playingItem={playingItem}
+              playErrorBeep={playErrorBeep}
+              isUnlockTest={true}
+              hideHeader={false}
+              nextLessonPath="/dashboard/certificate"
+              completeButtonLabel="View Certificate"
+              onComplete={handleCapstoneComplete}
+              questionCount={60}
+            />
           </div>
         );
     }
   };
 
-  
   return (
     <MobileStepPlayer
-      currentStep={currentStep} 
-      totalSteps={totalSteps} 
-      onClose={handleClose} 
+      currentStep={currentStep}
+      totalSteps={totalSteps}
+      onClose={handleClose}
       onContinue={handleNext}
       onPrevious={currentStep > 0 ? handlePrevious : undefined}
-      unitContext={`Unit 7 · Step ${currentStep + 1} of ${totalSteps}`} 
+      unitContext={`Unit 7 · Step ${currentStep + 1} of ${totalSteps}`}
       title={stepTitles[currentStep]}
       tibetanTitle={stepTibetanTitles[currentStep]}
       continueText={currentStep === totalSteps - 1 ? "Finish Assessment" : "Continue"}
-      hideContinue={currentStep === totalSteps - 1} 
+      hideContinue={currentStep === totalSteps - 1}
     >
-  
       {renderStepContent()}
     </MobileStepPlayer>
   );

@@ -20,6 +20,7 @@ interface DevBypassContextValue {
   isPaymentsOwner: boolean;
   isChecking: boolean;
   setPreviewAsStudent: (preview: boolean) => Promise<{ ok: boolean; error?: string }>;
+  refreshProgress: () => Promise<any[]>;
 }
 
 const DevBypassContext = createContext<DevBypassContextValue>({
@@ -29,7 +30,17 @@ const DevBypassContext = createContext<DevBypassContextValue>({
   isPaymentsOwner: false,
   isChecking: true,
   setPreviewAsStudent: async () => ({ ok: false, error: "Not initialized" }),
+  refreshProgress: async () => [],
 });
+
+function hasCompletedBeginner1(mods: any[]): boolean {
+  if (!Array.isArray(mods) || mods.length === 0) return false;
+  for (let id = 1; id <= 7; id++) {
+    const m = mods.find((x) => Number(x.module_id) === id);
+    if (!m || m.status !== "completed") return false;
+  }
+  return true;
+}
 
 export function DevBypassProvider({ children }: { children: ReactNode }) {
   const { user, isLoaded, isSignedIn } = useUser();
@@ -49,6 +60,48 @@ export function DevBypassProvider({ children }: { children: ReactNode }) {
   const approvedKey = user?.id ? `tibetan_dev_approved_${user.id}` : null;
   const previewKey = user?.id ? `tibetan_dev_preview_${user.id}` : null;
   const ownerStorageKey = user?.id ? `tibetan_payments_owner_${user.id}` : null;
+
+  const refreshProgress = useCallback(async (): Promise<any[]> => {
+    if (!user) return [];
+    try {
+      const token = await getToken();
+      if (!token) return [];
+      const res = await fetch(
+        `${process.env.NEXT_PUBLIC_API_URL}/api/progress?user_id=${user.id}`,
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      const data = await res.json();
+
+      const approved = Boolean(
+        data?.profile?.is_dev_approved ?? data?.profile?.is_dev_unlocked
+      );
+      const previewing = Boolean(data?.profile?.dev_preview_student) && approved;
+      const owner = Boolean(data?.profile?.is_payments_owner);
+
+      setIsDevApproved(approved);
+      setIsPreviewingStudent(previewing);
+      setIsPaymentsOwner(owner);
+
+      const nextModules = Array.isArray(data?.modules) ? data.modules : [];
+      if (nextModules.length > 0) {
+        setModules(nextModules);
+      }
+      if (typeof window !== "undefined") {
+        if (approvedKey) {
+          localStorage.setItem(approvedKey, approved ? "true" : "false");
+        }
+        if (previewKey) {
+          localStorage.setItem(previewKey, previewing ? "true" : "false");
+        }
+        if (ownerStorageKey) {
+          localStorage.setItem(ownerStorageKey, owner ? "true" : "false");
+        }
+      }
+      return nextModules;
+    } catch {
+      return [];
+    }
+  }, [user, getToken, approvedKey, previewKey, ownerStorageKey]);
 
   useEffect(() => {
     if (!isLoaded) return;
@@ -73,55 +126,25 @@ export function DevBypassProvider({ children }: { children: ReactNode }) {
     }
 
     let isMounted = true;
-    const syncStatus = async () => {
-      try {
-        const token = await getToken();
-        if (!token) return;
-        const res = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}/api/progress?user_id=${user.id}`,
-          { headers: { Authorization: `Bearer ${token}` } }
-        );
-        const data = await res.json();
-        if (!isMounted) return;
+    refreshProgress().finally(() => {
+      if (isMounted) setIsChecking(false);
+    });
 
-        const approved = Boolean(
-          data?.profile?.is_dev_approved ?? data?.profile?.is_dev_unlocked
-        );
-        const previewing = Boolean(data?.profile?.dev_preview_student) && approved;
-        const owner = Boolean(data?.profile?.is_payments_owner);
-
-        setIsDevApproved(approved);
-        setIsPreviewingStudent(previewing);
-        setIsPaymentsOwner(owner);
-
-        if (Array.isArray(data?.modules)) {
-          setModules(data.modules);
-        }
-        if (typeof window !== "undefined") {
-          if (approvedKey) {
-            localStorage.setItem(approvedKey, approved ? "true" : "false");
-          }
-          if (previewKey) {
-            localStorage.setItem(previewKey, previewing ? "true" : "false");
-          }
-          if (ownerStorageKey) {
-            localStorage.setItem(ownerStorageKey, owner ? "true" : "false");
-          }
-        }
-      } catch {
-        // Keep cached state if offline
-      } finally {
-        if (isMounted) setIsChecking(false);
-      }
+    const handleProgressUpdated = () => {
+      refreshProgress();
     };
-
-    syncStatus();
+    if (typeof window !== "undefined") {
+      window.addEventListener("loplao:progress-updated", handleProgressUpdated);
+    }
     return () => {
       isMounted = false;
+      if (typeof window !== "undefined") {
+        window.removeEventListener("loplao:progress-updated", handleProgressUpdated);
+      }
     };
-  }, [user, isLoaded, isSignedIn, getToken, approvedKey, previewKey, ownerStorageKey]);
+  }, [user, isLoaded, isSignedIn, approvedKey, previewKey, ownerStorageKey, refreshProgress]);
 
-  // Global URL Route Guards
+  // Global URL Route Guards (re-verifies against fresh server data before redirecting!)
   useEffect(() => {
     if (isChecking || !pathname) return;
 
@@ -133,7 +156,7 @@ export function DevBypassProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    // 2. Developer-only AI Tutor & standard lesson locks
+    // 2. Developer-only AI Tutor & standard lesson/certificate locks
     if (isDevUnlocked) return;
 
     if (pathname.startsWith("/dashboard/ai-tutor") || pathname === "/dashboard/ai") {
@@ -143,25 +166,42 @@ export function DevBypassProvider({ children }: { children: ReactNode }) {
 
     if (modules.length === 0) return;
 
+    let cancelled = false;
+
     const lessonMatch = pathname.match(/^\/dashboard\/lessons\/(\d+)/);
     if (lessonMatch) {
       const targetId = parseInt(lessonMatch[1], 10);
       if (targetId > 1) {
         const targetMod = modules.find((m) => Number(m.module_id) === targetId);
         if (!targetMod || targetMod.status === "locked") {
-          router.replace(isNative ? "/dashboard/lessons" : "/dashboard");
-          return;
+          refreshProgress().then((fresh) => {
+            if (cancelled) return;
+            const freshMod = fresh.find((m) => Number(m.module_id) === targetId);
+            if (!freshMod || freshMod.status === "locked") {
+              router.replace(isNative ? "/dashboard/lessons" : "/dashboard");
+            }
+          });
+          return () => {
+            cancelled = true;
+          };
         }
       }
     }
 
     if (pathname.startsWith("/dashboard/certificate")) {
-      const mod7 = modules.find((m) => Number(m.module_id) === 7);
-      if (!mod7 || mod7.status !== "completed") {
-        router.replace("/dashboard");
+      if (!hasCompletedBeginner1(modules)) {
+        refreshProgress().then((fresh) => {
+          if (cancelled) return;
+          if (!hasCompletedBeginner1(fresh)) {
+            router.replace("/dashboard");
+          }
+        });
+        return () => {
+          cancelled = true;
+        };
       }
     }
-  }, [pathname, isChecking, isDevUnlocked, isPaymentsOwner, modules, router, isNative]);
+  }, [pathname, isChecking, isDevUnlocked, isPaymentsOwner, modules, router, isNative, refreshProgress]);
 
   const setPreviewAsStudent = useCallback(
     async (preview: boolean): Promise<{ ok: boolean; error?: string }> => {
@@ -208,6 +248,7 @@ export function DevBypassProvider({ children }: { children: ReactNode }) {
         isPaymentsOwner,
         isChecking,
         setPreviewAsStudent,
+        refreshProgress,
       }}
     >
       {children}
