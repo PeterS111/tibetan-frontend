@@ -117,29 +117,29 @@ export default function CertificatePage() {
         <div className="w-full h-full bg-[#FAF6EC] border-[3px] border-[#0E2C4D] p-2 sm:p-3 flex items-center justify-center relative">
           {/* Inner Double Gold Frame */}
           <div className="w-full h-full border-[2px] border-[#FFB600] p-1 sm:p-1.5 flex items-center justify-center relative">
-            <div className="w-full h-full border border-[#D49700]/60 px-6 sm:px-14 py-5 sm:py-9 flex flex-col items-center justify-between text-center relative overflow-hidden">
+            <div className="w-full h-full border border-[#D49700]/60 px-6 sm:px-14 py-4 sm:py-8 flex flex-col items-center justify-between text-center relative overflow-hidden">
               {/* Four Traditional Stepped-Fretwork Corner Ornaments */}
               <CornerOrnament className="absolute top-2 left-2" />
               <CornerOrnament className="absolute top-2 right-2 rotate-90" />
               <CornerOrnament className="absolute bottom-2 right-2 rotate-180" />
               <CornerOrnament className="absolute bottom-2 left-2 -rotate-90" />
 
-              {/* Subtle Centered Gold Mandala Watermark */}
+              {/* Subtle Centered Gold Mandala Watermark (placed first in DOM — no z-index isolation!) */}
               <img
                 src="/motif_mandala_gold.png"
                 alt=""
                 aria-hidden="true"
-                className="pointer-events-none select-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[56%] max-w-[460px] object-contain opacity-[0.065] z-0"
+                className="pointer-events-none select-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[56%] max-w-[460px] object-contain opacity-[0.065]"
               />
 
-              {/* TOP HEADER WITH OFFICIAL LOPLAO LOGO */}
-              <div className="relative z-10 flex flex-col items-center w-full">
-                <div className="flex items-center justify-center gap-3 sm:gap-5 mb-2 sm:mb-3 w-full max-w-md">
+              {/* TOP HEADER WITH BIGGER TRANSPARENT LOPLAO LOGO */}
+              <div className="relative flex flex-col items-center w-full">
+                <div className="flex items-center justify-center gap-4 sm:gap-6 mb-1.5 sm:mb-2.5 w-full max-w-lg">
                   <div className="h-[1px] flex-1 bg-gradient-to-r from-transparent via-[#D49700] to-[#0E2C4D]/60" />
                   <img
-                    src="/icon.png"
+                    src="/logo_transparent.png"
                     alt="Loplao Logo"
-                    className="w-10 h-10 sm:w-14 sm:h-14 object-contain mix-blend-multiply"
+                    className="w-12 h-12 sm:w-20 sm:h-20 object-contain mix-blend-multiply"
                   />
                   <div className="h-[1px] flex-1 bg-gradient-to-l from-transparent via-[#D49700] to-[#0E2C4D]/60" />
                 </div>
@@ -157,7 +157,7 @@ export default function CertificatePage() {
                 </p>
 
                 {/* Ornamental Gold Diamond Divider */}
-                <div className="flex items-center justify-center gap-2.5 mt-2 sm:mt-3 w-40 sm:w-56">
+                <div className="flex items-center justify-center gap-2.5 mt-2 sm:mt-2.5 w-40 sm:w-56">
                   <div className="h-[1px] flex-1 bg-[#D49700]/70" />
                   <div className="w-2 h-2 rotate-45 bg-[#FFB600] border border-[#0E2C4D]/40" />
                   <div className="h-[1px] flex-1 bg-[#D49700]/70" />
@@ -165,12 +165,12 @@ export default function CertificatePage() {
               </div>
 
               {/* MIDDLE: RECIPIENT & ACHIEVEMENT */}
-              <div className="relative z-10 flex flex-col items-center my-auto py-2 sm:py-3">
-                <p className="font-serif italic text-xs sm:text-[15px] text-[#1B4571] mb-1 sm:mb-2">
+              <div className="relative flex flex-col items-center my-auto py-1.5 sm:py-2.5">
+                <p className="font-serif italic text-xs sm:text-[15px] text-[#1B4571] mb-1 sm:mb-1.5">
                   This is proudly awarded to
                 </p>
 
-                <h2 className="font-serif font-normal text-2xl sm:text-5xl text-[#0E2C4D] pb-2 sm:pb-3 px-8 sm:px-14 border-b border-[#D49700]/70 leading-tight mb-3 sm:mb-4">
+                <h2 className="font-serif font-normal text-2xl sm:text-5xl text-[#0E2C4D] pb-2 sm:pb-2.5 px-8 sm:px-14 border-b border-[#D49700]/70 leading-tight mb-2.5 sm:mb-3.5">
                   {fullName}
                 </h2>
 
@@ -181,7 +181,7 @@ export default function CertificatePage() {
                 </p>
 
                 {cert && cert.total > 0 && (
-                  <div className="mt-3 sm:mt-4 inline-flex items-center gap-2 px-4 py-1 rounded-full bg-[#FFF5D6] border border-[#FFB600]/80 text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.16em] text-[#0E2C4D]">
+                  <div className="mt-2.5 sm:mt-3.5 inline-flex items-center gap-2 px-4 py-1 rounded-full bg-[#FFF5D6] border border-[#FFB600]/80 text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.16em] text-[#0E2C4D]">
                     <span>Final Assessment Score</span>
                     <span className="text-[#D49700]">·</span>
                     <span>
@@ -191,8 +191,8 @@ export default function CertificatePage() {
                 )}
               </div>
 
-              {/* BOTTOM: DATE, GOLD PECHA MEDALLION SEAL & SIGNATURE */}
-              <div className="relative z-10 w-full flex items-end justify-between px-2 sm:px-8 pt-2">
+              {/* BOTTOM: DATE, BLUE BUTTER LAMP IN GOLDEN MEDALLION SEAL & SIGNATURE */}
+              <div className="relative w-full flex items-end justify-between px-2 sm:px-8 pt-1">
                 <div className="flex flex-col items-center w-32 sm:w-52">
                   <span className="font-serif text-xs sm:text-lg text-[#0E2C4D] mb-1.5">
                     {dateStr}
@@ -202,13 +202,13 @@ export default function CertificatePage() {
                   </div>
                 </div>
 
-                {/* Official Navy & Gold Pecha Medallion Seal */}
+                {/* Golden Medallion Circle with Blue Butter Lamp */}
                 <div className="flex flex-col items-center -mb-1">
-                  <div className="w-16 h-16 sm:w-24 sm:h-24 rounded-full bg-[#0E2C4D] p-1 sm:p-1.5 shadow-md border-2 border-[#FFB600] flex items-center justify-center">
-                    <div className="w-full h-full rounded-full border border-[#FFB600]/75 flex items-center justify-center p-2 sm:p-3">
+                  <div className="w-16 h-16 sm:w-24 sm:h-24 rounded-full bg-gradient-to-b from-[#FFF9E3] to-[#FFE79E] p-1 sm:p-1.5 shadow-md border-2 border-[#D49700] flex items-center justify-center">
+                    <div className="w-full h-full rounded-full border border-[#FFB600] flex items-center justify-center p-2 sm:p-2.5">
                       <img
-                        src="/motif_pecha_gold.png"
-                        alt="Loplao Pecha Seal"
+                        src="/motif_butter_lamp.png"
+                        alt="Beginner 1 Butter Lamp Seal"
                         className="w-full h-full object-contain"
                       />
                     </div>
