@@ -2,7 +2,7 @@
 "use client";
 
 import { useState } from "react";
-import { Clock, BookOpen, Trophy, CheckCircle2, Lock, ChevronDown } from "lucide-react";
+import { BookOpen, Trophy, CheckCircle2, Lock, ChevronDown } from "lucide-react";
 import { StatCard } from "@/app/components/ui/StatCard";
 import { ProgressBar } from "@/app/components/ui/ProgressBar";
 import { useDevBypass } from "@/hooks/useDevBypass";
@@ -13,12 +13,6 @@ export function MobileProgress({ profile, modules }: { profile: any; modules: an
   const [expandedModule, setExpandedModule] = useState<number | null>(null);
 
   const wordsKnown = profile?.words_known || 0;
-  const timeSpentMins = profile?.time_spent_mins || 0;
-
-  const hours = Math.floor(timeSpentMins / 60);
-  const minutes = timeSpentMins % 60;
-  const formattedTime = hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`;
-
   const completedModules = modules.filter((m) => m.status === "completed").length;
 
   return (
@@ -31,11 +25,18 @@ export function MobileProgress({ profile, modules }: { profile: any; modules: an
       </div>
 
       <div className="grid grid-cols-2 gap-3 mb-10">
-        <div className="col-span-2">
-          <StatCard title="Words Known" value={wordsKnown} icon={<BookOpen size={18} />} subtitle="Unique vocab mastered" />
-        </div>
-        <StatCard title="Time Spent" value={formattedTime} icon={<Clock size={18} />} subtitle="Total study time" />
-        <StatCard title="Completed" value={completedModules} icon={<Trophy size={18} />} subtitle="Units finished" />
+        <StatCard
+          title="Words Known"
+          value={wordsKnown}
+          icon={<BookOpen size={18} />}
+          subtitle="Unique vocab mastered"
+        />
+        <StatCard
+          title="Completed"
+          value={completedModules}
+          icon={<Trophy size={18} />}
+          subtitle="Units finished"
+        />
       </div>
 
       <div className="mb-6">
@@ -47,7 +48,11 @@ export function MobileProgress({ profile, modules }: { profile: any; modules: an
         {modules.map((module) => {
           const isLocked = module.status === "locked" && !isDevUnlocked;
           const isCompleted = module.status === "completed";
-          const percent = Math.round((module.progress / module.lesson_count) * 100);
+          const safeTotal = Math.max(1, Number(module.lesson_count) || 1);
+          const clampedProgress = isCompleted
+            ? safeTotal
+            : Math.min(Math.max(0, Number(module.progress) || 0), safeTotal);
+          const percent = Math.min(100, Math.round((clampedProgress / safeTotal) * 100));
           const isExpanded = expandedModule === module.module_id;
 
           let scores: Record<string, any> = {};
@@ -78,7 +83,9 @@ export function MobileProgress({ profile, modules }: { profile: any; modules: an
                   <div className="flex items-center gap-3">
                     <div
                       className={`w-10 h-10 rounded-full flex items-center justify-center font-serif border shrink-0 ${
-                        isCompleted ? "bg-emerald-50 text-emerald-600 border-emerald-200" : "bg-surface-muted border-border-strong text-ink"
+                        isCompleted
+                          ? "bg-emerald-50 text-emerald-600 border-emerald-200"
+                          : "bg-surface-muted border-border-strong text-ink"
                       }`}
                     >
                       {isCompleted ? <CheckCircle2 size={20} /> : getDisplayUnitNumber(module.module_id)}
@@ -89,18 +96,22 @@ export function MobileProgress({ profile, modules }: { profile: any; modules: an
                     <Lock size={16} className="text-ink-muted shrink-0" />
                   ) : (
                     <div className="flex items-center gap-2">
-                      <span className="text-[11px] font-bold text-ink-muted uppercase tracking-widest">{percent}%</span>
+                      <span className="text-[11px] font-bold text-ink-muted uppercase tracking-widest">
+                        {percent}%
+                      </span>
                       <ChevronDown
                         size={18}
-                        className={`text-ink-muted transition-transform duration-300 ${isExpanded ? "rotate-180" : ""}`}
+                        className={`text-ink-muted transition-transform duration-300 ${
+                          isExpanded ? "rotate-180" : ""
+                        }`}
                       />
                     </div>
                   )}
                 </div>
 
                 <ProgressBar
-                  progress={module.progress}
-                  total={module.lesson_count}
+                  progress={clampedProgress}
+                  total={safeTotal}
                   colorClass={isCompleted ? "bg-emerald-500" : "bg-brand"}
                 />
               </button>
