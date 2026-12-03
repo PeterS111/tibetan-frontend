@@ -6,6 +6,35 @@ import { NativeAudio } from "@capacitor-community/native-audio";
 import { Haptics, ImpactStyle, NotificationType } from "@capacitor/haptics";
 import { AUDIO_MAP } from "@/app/data/audioMap";
 
+// Shared singleton stopper so overlapping buttons/players across a page
+// cleanly stop any previously playing clip and reset its UI state.
+let activeGlobalStopper: (() => void) | null = null;
+
+export function registerGlobalAudioStop(stopper: () => void) {
+  if (activeGlobalStopper && activeGlobalStopper !== stopper) {
+    try {
+      activeGlobalStopper();
+    } catch {}
+  }
+  activeGlobalStopper = stopper;
+}
+
+export function clearGlobalAudioStop(stopper: () => void) {
+  if (activeGlobalStopper === stopper) {
+    activeGlobalStopper = null;
+  }
+}
+
+export function stopAllGlobalAudio() {
+  if (activeGlobalStopper) {
+    const fn = activeGlobalStopper;
+    activeGlobalStopper = null;
+    try {
+      fn();
+    } catch {}
+  }
+}
+
 export function useAudio() {
   const { getToken } = useAuth();
   const [playingItem, setPlayingItem] = useState<string | null>(null);
@@ -15,7 +44,7 @@ export function useAudio() {
   const currentAssetIdRef = useRef<string | null>(null);
   const playbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Desktop & Mobile Web refs
+  // Desktop & Mobile Web / HTML5 Audio refs
   const currentAudioRef = useRef<HTMLAudioElement | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
   const audioCacheRef = useRef<Map<string, string>>(new Map());
@@ -71,6 +100,7 @@ export function useAudio() {
     }
 
     setPlayingItem(null);
+    clearGlobalAudioStop(stopAudio);
   }, []);
 
   // Clean up any active audio if the component using this hook unmounts
@@ -82,8 +112,9 @@ export function useAudio() {
 
   const playAudio = useCallback(
     async (text: string) => {
-      // Synchronously interrupt any currently playing audio
+      // Synchronously interrupt any currently playing audio across the page
       stopAudio();
+      registerGlobalAudioStop(stopAudio);
 
       const currentReqId = ++requestIdRef.current;
       setPlayingItem(text);
@@ -123,15 +154,15 @@ export function useAudio() {
       }
 
       // ==========================================
-      // 1. NATIVE APP (iOS / Android Capacitor)
+      // 1. NATIVE APP (iOS / Android Capacitor) — Local .wav syllables
       // ==========================================
       if (Capacitor.isNativePlatform()) {
         try {
           Haptics.impact({ style: ImpactStyle.Light }).catch(() => {});
         } catch {}
 
-        if (fileName) {
-          const assetId = encodeURIComponent(fileName.replace(".wav", "")).replace(
+        if (fileName && /\.wav$/i.test(fileName)) {
+          const assetId = encodeURIComponent(fileName.replace(/\.wav$/i, "")).replace(
             /[^a-zA-Z0-9]/g,
             "_"
           );
@@ -164,12 +195,14 @@ export function useAudio() {
       }
 
       // ==========================================
-      // 2. WEB BROWSERS (MOBILE PHONE WEB & DESKTOP WEB)
-      // Uses the EXACT same `new Audio(encodeURI(...))` pattern as the Hero phrases!
+      // 2. HTML5 AUDIO (Web + Capacitor MP3/fallback)
       // ==========================================
       if (fileName && typeof window !== "undefined") {
         try {
-          const audio = new Audio(encodeURI(`/sounds/${fileName}`));
+          const src = /^https?:\/\//i.test(fileName)
+            ? fileName
+            : encodeURI(`/sounds/${fileName.replace(/^\/+/, "").replace(/^sounds\//, "")}`);
+          const audio = new Audio(src);
           currentAudioRef.current = audio;
 
           audio.onended = () => {
@@ -279,11 +312,15 @@ export function useAudio() {
   const playSoundFile = useCallback(
     async (fileName: string, itemKey?: string) => {
       stopAudio();
-      const normalized = fileName
-        .trim()
-        .replace(/^\/+/, "")
-        .replace(/^sounds\//, "");
-      if (!normalized) return;
+      registerGlobalAudioStop(stopAudio);
+
+      const raw = fileName.trim();
+      if (!raw) return;
+
+      const isRemote = /^https?:\/\//i.test(raw);
+      const normalized = isRemote
+        ? raw
+        : raw.replace(/^\/+/, "").replace(/^sounds\//, "");
 
       const currentReqId = ++requestIdRef.current;
       setPlayingItem(itemKey || normalized);
@@ -293,38 +330,43 @@ export function useAudio() {
           Haptics.impact({ style: ImpactStyle.Light }).catch(() => {});
         } catch {}
 
-        const assetId = encodeURIComponent(
-          normalized.replace(/\.(wav|mp3|m4a|ogg)$/i, "")
-        ).replace(/[^a-zA-Z0-9]/g, "_");
+        // Use NativeAudio ONLY for short local .wav clips; use HTML5 Audio for
+        // .mp3 phrases/vocab & remote CDN URLs so playback never hits a 3.5s cutoff.
+        if (!isRemote && /\.wav$/i.test(normalized)) {
+          const assetId = encodeURIComponent(
+            normalized.replace(/\.wav$/i, "")
+          ).replace(/[^a-zA-Z0-9]/g, "_");
 
-        try {
-          if (!preloadedIds.current.has(assetId)) {
-            await NativeAudio.preload({
-              assetId,
-              assetPath: `public/sounds/${normalized}`,
-            });
-            preloadedIds.current.add(assetId);
-          }
-          if (currentReqId !== requestIdRef.current) return;
-
-          currentAssetIdRef.current = assetId;
-          await NativeAudio.play({ assetId });
-
-          playbackTimerRef.current = setTimeout(() => {
-            if (currentReqId === requestIdRef.current) {
-              currentAssetIdRef.current = null;
-              setPlayingItem(null);
+          try {
+            if (!preloadedIds.current.has(assetId)) {
+              await NativeAudio.preload({
+                assetId,
+                assetPath: `public/sounds/${normalized}`,
+              });
+              preloadedIds.current.add(assetId);
             }
-          }, 3500);
-          return;
-        } catch (err) {
-          console.warn("Native sound file failed, falling back to HTML5 Audio...", err);
+            if (currentReqId !== requestIdRef.current) return;
+
+            currentAssetIdRef.current = assetId;
+            await NativeAudio.play({ assetId });
+
+            playbackTimerRef.current = setTimeout(() => {
+              if (currentReqId === requestIdRef.current) {
+                currentAssetIdRef.current = null;
+                setPlayingItem(null);
+              }
+            }, 3500);
+            return;
+          } catch (err) {
+            console.warn("Native sound file failed, falling back to HTML5 Audio...", err);
+          }
         }
       }
 
       if (typeof window !== "undefined") {
         try {
-          const audio = new Audio(encodeURI(`/sounds/${normalized}`));
+          const audioUrl = isRemote ? normalized : encodeURI(`/sounds/${normalized}`);
+          const audio = new Audio(audioUrl);
           currentAudioRef.current = audio;
 
           audio.onended = () => {
@@ -343,7 +385,7 @@ export function useAudio() {
           await audio.play();
           return;
         } catch (err) {
-          console.warn("Local phrase audio playback failed:", err);
+          console.warn("Sound file playback failed:", err);
         }
       }
 

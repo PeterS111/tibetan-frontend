@@ -1,7 +1,7 @@
 // app/components/stories/StoryLessonTabs.tsx
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   Award,
   BookMarked,
@@ -17,6 +17,7 @@ import {
 import { getStoryAudio, type Story } from "@/app/data/stories";
 import {
   getLesson,
+  getStoryVocabAudio,
   vocabKey,
   type GrammarPoint,
   type VocabItem,
@@ -46,6 +47,11 @@ import { STORY_PASS_PERCENT, saveStoryResult } from "@/app/lib/storyQuiz";
 import { useAudio } from "@/hooks/useAudio";
 import { useEntitlements } from "@/hooks/useEntitlements";
 import { StoryExerciseRunner } from "./StoryExerciseRunner";
+import {
+  InlineAudioButton,
+  StoryAudioPlayer,
+  type StorySeekRequest,
+} from "./StoryAudioPlayer";
 
 export type StoryLang = "bo" | "en" | "both";
 
@@ -380,10 +386,17 @@ function ReadPanel({
   const vocab = getLesson(story.slug).vocab;
   const audio = getStoryAudio(story.slug);
   const [activeGloss, setActiveGloss] = useState<VocabItem | null>(null);
+  const [seekRequest, setSeekRequest] = useState<StorySeekRequest | null>(null);
+  const [activeParagraph, setActiveParagraph] = useState<number | null>(null);
+  const [storyPlaying, setStoryPlaying] = useState(false);
   const glossCardRef = useRef<HTMLDivElement | null>(null);
+  const seekSeqRef = useRef(0);
 
   useEffect(() => {
     setActiveGloss(null);
+    setSeekRequest(null);
+    setActiveParagraph(null);
+    setStoryPlaying(false);
   }, [story.slug, lang]);
 
   useEffect(() => {
@@ -408,10 +421,23 @@ function ReadPanel({
     };
   }, [activeGloss]);
 
+  const handlePlayParagraph = useCallback(
+    (paraIdx: number) => {
+      const starts = audio.paragraphStarts;
+      if (!starts || paraIdx < 0 || paraIdx >= starts.length) return;
+      seekSeqRef.current += 1;
+      setSeekRequest({ time: starts[paraIdx], seq: seekSeqRef.current });
+    },
+    [audio.paragraphStarts]
+  );
+
   const activeWordKey = activeGloss
     ? vocabKey(story.slug, activeGloss.bo)
     : null;
   const activeWordRec = activeWordKey ? words[activeWordKey] : undefined;
+  const activeWordSound = activeGloss
+    ? getStoryVocabAudio(story.slug, activeGloss.bo)
+    : null;
 
   return (
     <section>
@@ -424,17 +450,37 @@ function ReadPanel({
         </p>
       </div>
 
-      <div className="mt-5 flex flex-wrap items-center gap-2.5">
-        <StoryNarrationPill
-          label="Tibetan narration"
-          soundFile={audio.tibetan}
-          itemKey={`story-bo-${story.slug}`}
-        />
-        <StoryNarrationPill
-          label="English narration"
-          soundFile={audio.english}
-          itemKey={`story-en-${story.slug}`}
-        />
+      {/* Full Tibetan Story Audio Player (Supabase CDN + Paragraph Seeking) */}
+      <div className="mt-5 space-y-2.5">
+        {audio.tibetan ? (
+          <StoryAudioPlayer
+            src={audio.tibetan}
+            title={story.englishTitle}
+            initialDuration={audio.tibetanDuration}
+            paragraphStarts={audio.paragraphStarts}
+            seekRequest={seekRequest}
+            onActiveParagraphChange={setActiveParagraph}
+            onPlayingChange={setStoryPlaying}
+          />
+        ) : (
+          <div className="flex flex-wrap items-center gap-2.5">
+            <StoryNarrationPill
+              label="Tibetan narration"
+              soundFile={audio.tibetan}
+              itemKey={`story-bo-${story.slug}`}
+            />
+          </div>
+        )}
+
+        {audio.english && (
+          <div className="flex flex-wrap items-center gap-2.5">
+            <StoryNarrationPill
+              label="English narration"
+              soundFile={audio.english}
+              itemKey={`story-en-${story.slug}`}
+            />
+          </div>
+        )}
       </div>
 
       <div
@@ -478,7 +524,7 @@ function ReadPanel({
       {lang !== "en" && vocab.length > 0 && (
         <p className="mt-4 text-center text-xs sm:text-sm text-ink-muted">
           Underlined words are this story&apos;s key vocabulary — tap one to see
-          its meaning.
+          its meaning and hear it spoken.
         </p>
       )}
 
@@ -493,6 +539,10 @@ function ReadPanel({
               onSelectGloss={(v) =>
                 setActiveGloss((prev) => (prev?.bo === v.bo ? null : v))
               }
+              paragraphStarts={audio.paragraphStarts}
+              activeParagraph={activeParagraph}
+              storyPlaying={storyPlaying}
+              onPlayParagraph={audio.tibetan ? handlePlayParagraph : undefined}
             />
             <TextPanel story={story} lang="en" vocab={vocab} />
           </div>
@@ -504,6 +554,12 @@ function ReadPanel({
             activeBo={activeGloss?.bo ?? null}
             onSelectGloss={(v) =>
               setActiveGloss((prev) => (prev?.bo === v.bo ? null : v))
+            }
+            paragraphStarts={lang === "bo" ? audio.paragraphStarts : undefined}
+            activeParagraph={lang === "bo" ? activeParagraph : null}
+            storyPlaying={lang === "bo" ? storyPlaying : false}
+            onPlayParagraph={
+              lang === "bo" && audio.tibetan ? handlePlayParagraph : undefined
             }
           />
         )}
@@ -519,12 +575,19 @@ function ReadPanel({
         >
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <p
-                lang="bo"
-                className="font-tibetan text-3xl leading-[1.6] text-ink"
-              >
-                {activeGloss.bo}
-              </p>
+              <div className="flex items-center gap-2.5">
+                <p
+                  lang="bo"
+                  className="font-tibetan text-3xl leading-[1.6] text-ink"
+                >
+                  {activeGloss.bo}
+                </p>
+                <InlineAudioButton
+                  soundFile={activeWordSound}
+                  itemKey={`gloss-${activeWordKey}`}
+                  label={`Listen to ${activeGloss.bo}`}
+                />
+              </div>
               <p className="mt-1 text-base font-bold text-ink">
                 {activeGloss.en}
               </p>
@@ -654,14 +717,27 @@ function TextPanel({
   vocab,
   activeBo = null,
   onSelectGloss,
+  paragraphStarts,
+  activeParagraph = null,
+  storyPlaying = false,
+  onPlayParagraph,
 }: {
   story: Story;
   lang: "bo" | "en";
   vocab: VocabItem[];
   activeBo?: string | null;
   onSelectGloss?: (v: VocabItem) => void;
+  paragraphStarts?: number[];
+  activeParagraph?: number | null;
+  storyPlaying?: boolean;
+  onPlayParagraph?: (idx: number) => void;
 }) {
   const paragraphs = lang === "bo" ? story.tibetanText : story.englishText;
+  const canJumpParagraphs =
+    lang === "bo" &&
+    Boolean(onPlayParagraph) &&
+    Boolean(paragraphStarts && paragraphStarts.length === paragraphs.length);
+
   return (
     <div className="rounded-2xl border border-border-subtle bg-surface p-6 shadow-sm lg:p-10">
       <div className="flex items-center gap-2.5">
@@ -671,28 +747,58 @@ function TextPanel({
         </p>
       </div>
       <div className="mt-7 space-y-6">
-        {paragraphs.map((para, i) => (
-          <p
-            key={i}
-            lang={lang}
-            className={
-              lang === "bo"
-                ? "whitespace-pre-line font-tibetan text-xl sm:text-2xl leading-[2.3] text-ink"
-                : "whitespace-pre-line text-base sm:text-[17px] leading-[1.85] text-ink-light"
-            }
-          >
-            {lang === "bo" ? (
-              <HighlightedText
-                text={para}
-                vocab={vocab}
-                activeBo={activeBo}
-                onSelectGloss={onSelectGloss}
-              />
-            ) : (
-              para
-            )}
-          </p>
-        ))}
+        {paragraphs.map((para, i) => {
+          const isActivePara = lang === "bo" && activeParagraph === i;
+          return (
+            <div
+              key={i}
+              className={`flex items-start gap-3 transition-colors rounded-r-xl ${
+                isActivePara
+                  ? "border-l-[3px] border-brand bg-brand-light/35 pl-3 -ml-3 py-1.5 pr-2"
+                  : ""
+              }`}
+            >
+              {canJumpParagraphs && (
+                <button
+                  type="button"
+                  onClick={() => onPlayParagraph?.(i)}
+                  aria-label={`Listen to paragraph ${i + 1}`}
+                  title={`Play from paragraph ${i + 1}`}
+                  className={`mt-2 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border transition-all active:scale-95 cursor-pointer ${
+                    isActivePara && storyPlaying
+                      ? "border-brand bg-brand text-ink shadow-2xs"
+                      : "border-border-subtle bg-paper text-ink-muted hover:border-brand hover:text-ink hover:bg-brand-light"
+                  }`}
+                >
+                  <Volume2
+                    size={13}
+                    className={isActivePara && storyPlaying ? "animate-pulse" : ""}
+                  />
+                </button>
+              )}
+
+              <p
+                lang={lang}
+                className={
+                  lang === "bo"
+                    ? "flex-1 whitespace-pre-line font-tibetan text-xl sm:text-2xl leading-[2.3] text-ink"
+                    : "flex-1 whitespace-pre-line text-base sm:text-[17px] leading-[1.85] text-ink-light"
+                }
+              >
+                {lang === "bo" ? (
+                  <HighlightedText
+                    text={para}
+                    vocab={vocab}
+                    activeBo={activeBo}
+                    onSelectGloss={onSelectGloss}
+                  />
+                ) : (
+                  para
+                )}
+              </p>
+            </div>
+          );
+        })}
       </div>
     </div>
   );
@@ -779,6 +885,7 @@ function WordsPanel({
         {vocab.map((v) => (
           <WordCard
             key={v.bo}
+            slug={slug}
             item={v}
             wordKey={vocabKey(slug, v.bo)}
             rec={words[vocabKey(slug, v.bo)]}
@@ -793,12 +900,14 @@ function WordsPanel({
 }
 
 function WordCard({
+  slug,
   item,
   wordKey,
   rec,
   cover,
   compact,
 }: {
+  slug: string;
   item: VocabItem;
   wordKey: string;
   rec: WordRecord | undefined;
@@ -808,6 +917,7 @@ function WordCard({
   const [reveal, setReveal] = useState(false);
   useEffect(() => setReveal(false), [cover]);
   const hidden = cover && !reveal;
+  const soundFile = getStoryVocabAudio(slug, item.bo);
 
   const flags = (
     <div className="flex flex-wrap gap-2">
@@ -859,10 +969,17 @@ function WordCard({
 
   if (compact) {
     return (
-      <div className="grid gap-3 p-4 sm:grid-cols-[10rem_minmax(0,1fr)_auto] sm:items-center">
-        <p lang="bo" className="font-tibetan text-2xl leading-[1.7] text-ink">
-          {item.bo}
-        </p>
+      <div className="grid gap-3 p-4 sm:grid-cols-[12rem_minmax(0,1fr)_auto] sm:items-center">
+        <div className="flex items-center gap-2.5">
+          <InlineAudioButton
+            soundFile={soundFile}
+            itemKey={`word-${wordKey}`}
+            label={`Listen to ${item.bo}`}
+          />
+          <p lang="bo" className="font-tibetan text-2xl leading-[1.7] text-ink">
+            {item.bo}
+          </p>
+        </div>
         <div className="min-w-0">{meaning}</div>
         {flags}
       </div>
@@ -871,9 +988,16 @@ function WordCard({
 
   return (
     <div className="flex flex-col rounded-2xl border border-border-subtle bg-surface p-5 shadow-2xs">
-      <p lang="bo" className="font-tibetan text-3xl leading-[1.7] text-ink">
-        {item.bo}
-      </p>
+      <div className="flex items-start justify-between gap-2">
+        <p lang="bo" className="font-tibetan text-3xl leading-[1.7] text-ink">
+          {item.bo}
+        </p>
+        <InlineAudioButton
+          soundFile={soundFile}
+          itemKey={`word-${wordKey}`}
+          label={`Listen to ${item.bo}`}
+        />
+      </div>
       <div className="mt-2 min-h-11">{meaning}</div>
       <div className="mt-3 rounded-xl bg-paper border border-border-subtle/80 p-3">
         <p lang="bo" className="font-tibetan text-lg leading-[1.9] text-ink">

@@ -857,15 +857,25 @@ export function OwnerAiUsageTab({
                     </div>
                   </div>
 
-                  {diagResult.inferred_usd_per_1k_chars != null && (
+                  {diagResult.inferred_usd_per_1k_chars != null &&
+                    diagResult.inferred_usd_per_1k_chars > 0 && (
+                      <div className="bg-surface border border-emerald-200 rounded-xl px-3 py-2 text-[11px] text-ink">
+                        <strong>Tip:</strong> Set{" "}
+                        <code className="bg-paper px-1.5 py-0.5 rounded font-mono">
+                          MONLAM_TTS_COST_PER_1K_CHARS_USD={diagResult.inferred_usd_per_1k_chars.toFixed(6)}
+                        </code>{" "}
+                        in Render (or set{" "}
+                        <code className="bg-paper px-1.5 py-0.5 rounded font-mono">MONLAM_TTS_PREFER_SYNC=true</code>
+                        ) so every future &amp; historical live TTS call meters to the exact cent.
+                      </div>
+                    )}
+
+                  {diagResult.reported_cost_usd === 0 && (
                     <div className="bg-surface border border-emerald-200 rounded-xl px-3 py-2 text-[11px] text-ink">
-                      <strong>Tip:</strong> Set{" "}
-                      <code className="bg-paper px-1.5 py-0.5 rounded font-mono">
-                        MONLAM_TTS_COST_PER_1K_CHARS_USD={diagResult.inferred_usd_per_1k_chars.toFixed(6)}
-                      </code>{" "}
-                      in Render (or set{" "}
-                      <code className="bg-paper px-1.5 py-0.5 rounded font-mono">MONLAM_TTS_PREFER_SYNC=true</code>
-                      ) so every future &amp; historical live TTS call meters to the exact cent.
+                      <strong>Free Allowance Active:</strong> Monlam reported{" "}
+                      <code className="bg-paper px-1.5 py-0.5 rounded font-mono">$0.00</code> (covered by
+                      your monthly free allowance). Once paid wallet credits are drawn, re-run Sync JSON to
+                      inspect your exact <code className="bg-paper px-1 py-0.5 rounded font-mono">$/1K chars</code> rate.
                     </div>
                   )}
                 </>

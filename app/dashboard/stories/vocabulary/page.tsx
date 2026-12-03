@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Check, RotateCcw, Star } from "lucide-react";
 import { STORIES } from "@/app/data/stories";
+import { getStoryVocabAudioByKey } from "@/app/data/storyLessons";
 import {
   STORY_LEARNING_EVENT,
   allStoryWords,
@@ -20,6 +21,7 @@ import { usePlatform } from "@/hooks/usePlatform";
 import { Button } from "@/app/components/ui/Button";
 import { SiteFooter } from "@/app/components/ui/SiteFooter";
 import { StoryPremiumLock } from "@/app/components/stories/StoryPremiumLock";
+import { InlineAudioButton } from "@/app/components/stories/StoryAudioPlayer";
 
 type Filter = "all" | "learned" | "difficult" | "new";
 
@@ -181,17 +183,25 @@ export default function StoryVocabularyPage() {
             )}
             {shown.map((w) => {
               const r = words[w.key];
+              const soundFile = getStoryVocabAudioByKey(w.key);
               return (
                 <div
                   key={w.key}
-                  className="grid gap-2.5 p-4 sm:grid-cols-[10rem_minmax(0,1fr)_auto] sm:items-center"
+                  className="grid gap-2.5 p-4 sm:grid-cols-[12rem_minmax(0,1fr)_auto] sm:items-center"
                 >
-                  <p
-                    lang="bo"
-                    className="font-tibetan text-2xl leading-[1.7] text-ink"
-                  >
-                    {w.bo}
-                  </p>
+                  <div className="flex items-center gap-2.5">
+                    <InlineAudioButton
+                      soundFile={soundFile}
+                      itemKey={`vocab-${w.key}`}
+                      label={`Listen to ${w.bo}`}
+                    />
+                    <p
+                      lang="bo"
+                      className="font-tibetan text-2xl leading-[1.7] text-ink"
+                    >
+                      {w.bo}
+                    </p>
+                  </div>
                   <div className="min-w-0">
                     <p className="font-semibold text-sm sm:text-base text-ink">
                       {w.en}
@@ -293,6 +303,8 @@ function Review({
     );
   }
 
+  const soundFile = getStoryVocabAudioByKey(w.key);
+
   const answer = (ok: boolean) => {
     recordWordAnswer(w.key, ok);
     if (ok) setRight(right + 1);
@@ -305,12 +317,20 @@ function Review({
       <p className="text-xs font-bold uppercase tracking-[0.18em] text-ink-muted">
         Word {i + 1} of {words.length}
       </p>
-      <p
-        lang="bo"
-        className="mt-5 font-tibetan text-4xl sm:text-5xl leading-[1.7] text-ink"
-      >
-        {w.bo}
-      </p>
+      <div className="mt-5 flex items-center justify-center gap-3">
+        <p
+          lang="bo"
+          className="font-tibetan text-4xl sm:text-5xl leading-[1.7] text-ink"
+        >
+          {w.bo}
+        </p>
+        <InlineAudioButton
+          soundFile={soundFile}
+          itemKey={`review-${w.key}`}
+          label={`Listen to ${w.bo}`}
+          size="md"
+        />
+      </div>
 
       {shown ? (
         <>

@@ -16,26 +16,65 @@ export type Story = {
 };
 
 export type StoryAudioEntry = {
-  /** Path relative to /public/sounds/ (e.g. "stories/stone-lion-bo.mp3") */
+  /** Full HTTPS CDN URL or path relative to /public/sounds/ */
   tibetan?: string;
-  /** Path relative to /public/sounds/ (e.g. "stories/stone-lion-en.mp3") */
+  /** Total duration of Tibetan narration in seconds */
+  tibetanDuration?: number;
+  /** Sample-accurate start timestamps (seconds) for each Tibetan paragraph */
+  paragraphStarts?: number[];
+  /** Full HTTPS CDN URL or path relative to /public/sounds/ */
   english?: string;
 };
 
 /**
- * Audio-ready registry for native story narration under /public/sounds/stories/.
- * Leave entries empty until native recordings are added — never use AI TTS.
+ * Audio registry for story narrations (Tibetan hosted on Supabase Storage CDN).
  */
 export const STORY_AUDIO_MAP: Record<string, StoryAudioEntry> = {
-  "stone-lion": {},
-  "potala-palace": {},
-  "wealth-of-nor": {},
-  "audacious-uncle": {},
-  "sunday-pondering": {},
-  "foolish-householder": {},
-  "porky-business": {},
-  "cat-master": {},
-  "nomad-jargon": {},
+  "stone-lion": {
+    tibetan: "https://baujbbespfesfarwmdfr.supabase.co/storage/v1/object/public/loplao-audio/stories/stone-lion-bo.mp3",
+    tibetanDuration: 408.59,
+    paragraphStarts: [3.02, 24.07, 46.2, 66.13, 93.58, 124.59, 139.44, 156.93, 171.42, 189.27, 213.32, 228.41, 253.06, 267.51, 284.4, 305.09, 321.34, 338.59, 358.88, 381.09, 392.5, 397.19],
+  },
+  "potala-palace": {
+    tibetan: "https://baujbbespfesfarwmdfr.supabase.co/storage/v1/object/public/loplao-audio/stories/potala-palace-bo.mp3",
+    tibetanDuration: 268.89,
+    paragraphStarts: [2.66, 27.43, 68.96, 128.21, 188.14, 197.75, 201.76, 208.37, 235.1, 257.31, 259.48, 264.33],
+  },
+  "wealth-of-nor": {
+    tibetan: "https://baujbbespfesfarwmdfr.supabase.co/storage/v1/object/public/loplao-audio/stories/wealth-of-nor-bo.mp3",
+    tibetanDuration: 159.05,
+    paragraphStarts: [2.14, 20.51, 92.72, 155.09],
+  },
+  "audacious-uncle": {
+    tibetan: "https://baujbbespfesfarwmdfr.supabase.co/storage/v1/object/public/loplao-audio/stories/audacious-uncle-bo.mp3",
+    tibetanDuration: 158.46,
+    paragraphStarts: [2.7, 56.91, 84.64, 146.77, 149.02],
+  },
+  "sunday-pondering": {
+    tibetan: "https://baujbbespfesfarwmdfr.supabase.co/storage/v1/object/public/loplao-audio/stories/sunday-pondering-bo.mp3",
+    tibetanDuration: 132.69,
+    paragraphStarts: [2.98, 42.19, 71.2, 106.61],
+  },
+  "foolish-householder": {
+    tibetan: "https://baujbbespfesfarwmdfr.supabase.co/storage/v1/object/public/loplao-audio/stories/foolish-householder-bo.mp3",
+    tibetanDuration: 105.42,
+    paragraphStarts: [2.78, 23.07, 45.72, 63.21, 83.74],
+  },
+  "porky-business": {
+    tibetan: "https://baujbbespfesfarwmdfr.supabase.co/storage/v1/object/public/loplao-audio/stories/porky-business-bo.mp3",
+    tibetanDuration: 132.6,
+    paragraphStarts: [2.7, 39.03, 66.16, 106.85, 125.66, 127.91, 130.72],
+  },
+  "cat-master": {
+    tibetan: "https://baujbbespfesfarwmdfr.supabase.co/storage/v1/object/public/loplao-audio/stories/cat-master-bo.mp3",
+    tibetanDuration: 156.89,
+    paragraphStarts: [2.7, 5.51, 8.44, 11.21, 13.94, 42.63, 77.28, 120.17],
+  },
+  "nomad-jargon": {
+    tibetan: "https://baujbbespfesfarwmdfr.supabase.co/storage/v1/object/public/loplao-audio/stories/nomad-jargon-bo.mp3",
+    tibetanDuration: 39.25,
+    paragraphStarts: [2.78, 12.75, 25.12, 34.97],
+  },
 };
 
 export function getStoryAudio(slug: string): StoryAudioEntry {
