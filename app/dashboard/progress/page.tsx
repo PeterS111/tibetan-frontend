@@ -2,7 +2,7 @@
 "use client";
 
 import { useUser, useAuth } from "@clerk/clerk-react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { Loader2 } from "lucide-react";
 import { usePlatform } from "@/hooks/usePlatform";
 
@@ -10,6 +10,10 @@ import { WebProgress } from "@/app/components/dashboard/WebProgress";
 import { MobileProgress } from "@/app/components/dashboard/MobileProgress";
 import { FALLBACK_MODULES, mergeWithFallbackModules } from "@/app/data/syllabus";
 import { syncLearnedWordsIfNeeded } from "@/app/data/vocabCatalog";
+import {
+  CertificateRecord,
+  LearnedWordRecord,
+} from "@/app/lib/progressSummary";
 
 export default function ProgressHubRouter() {
   const { user, isLoaded } = useUser();
@@ -18,27 +22,19 @@ export default function ProgressHubRouter() {
 
   const [profile, setProfile] = useState<any>({});
   const [modules, setModules] = useState<any[]>([]);
+  const [certificates, setCertificates] = useState<CertificateRecord[]>([]);
+  const [learnedWords, setLearnedWords] = useState<LearnedWordRecord[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    let isMounted = true;
-    const safetyTimer = setTimeout(() => {
-      if (isMounted) {
+  const loadAll = useCallback(
+    async (isInitial: boolean) => {
+      if (!isLoaded) return;
+      if (!user) {
         setModules(FALLBACK_MODULES);
         setLoading(false);
-      }
-    }, 5000);
-
-    const fetchData = async () => {
-      if (!isLoaded) return;
-      if (isLoaded && !user) {
-        if (isMounted) {
-          setModules(FALLBACK_MODULES);
-          setLoading(false);
-        }
-        clearTimeout(safetyTimer);
         return;
       }
+
       try {
         const token = await Promise.race([
           getToken(),
@@ -46,49 +42,114 @@ export default function ProgressHubRouter() {
             setTimeout(() => reject(new Error("Token timeout")), 4500)
           ),
         ]);
-        const res = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}/api/progress?user_id=${user.id}`,
-          { headers: { Authorization: `Bearer ${token}` } }
-        );
-        const data = await res.json();
+        if (!token) {
+          if (isInitial) {
+            setModules(FALLBACK_MODULES);
+            setLoading(false);
+          }
+          return;
+        }
 
-        if (isMounted) {
-          const loadedModules =
+        const headers = { Authorization: `Bearer ${token}` };
+        const [progRes, certRes, wordsRes] = await Promise.all([
+          fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/progress?user_id=${user.id}`, {
+            headers,
+          }).catch(() => null),
+          fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/certificates`, {
+            headers,
+          }).catch(() => null),
+          fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/learned-words`, {
+            headers,
+          }).catch(() => null),
+        ]);
+
+        let loadedModules = FALLBACK_MODULES;
+        let loadedProfile: any = {};
+        let learnedWordModules: number[] | undefined;
+
+        if (progRes && progRes.ok) {
+          const data = await progRes.json();
+          loadedModules =
             data.modules && data.modules.length > 0
               ? mergeWithFallbackModules(data.modules)
               : FALLBACK_MODULES;
-          const loadedProfile = data.profile || {};
-
-          setProfile(loadedProfile);
-          setModules(loadedModules);
-
-          const initialWords = Number(loadedProfile.words_known) || 0;
-          syncLearnedWordsIfNeeded({
-            userId: user.id,
-            modules: loadedModules,
-            learnedWordModules: data?.learned_word_modules,
-            currentWordsKnown: initialWords,
-            token,
-          }).then((syncedCount) => {
-            if (isMounted && syncedCount !== initialWords) {
-              setProfile((prev: any) => ({ ...prev, words_known: syncedCount }));
-            }
-          });
+          loadedProfile = data.profile || {};
+          learnedWordModules = data?.learned_word_modules;
         }
+
+        setProfile(loadedProfile);
+        setModules(loadedModules);
+
+        if (certRes && certRes.ok) {
+          const cData = await certRes.json();
+          if (Array.isArray(cData?.certificates)) {
+            setCertificates(cData.certificates);
+          }
+        }
+
+        if (wordsRes && wordsRes.ok) {
+          const wData = await wordsRes.json();
+          if (Array.isArray(wData?.words)) {
+            setLearnedWords(wData.words);
+          }
+        }
+
+        const initialWords = Number(loadedProfile.words_known) || 0;
+        syncLearnedWordsIfNeeded({
+          userId: user.id,
+          modules: loadedModules,
+          learnedWordModules,
+          currentWordsKnown: initialWords,
+          token,
+        }).then((syncedCount) => {
+          if (syncedCount !== initialWords) {
+            setProfile((prev: any) => ({ ...prev, words_known: syncedCount }));
+            fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/learned-words`, {
+              headers,
+            })
+              .then((r) => (r.ok ? r.json() : null))
+              .then((wData) => {
+                if (wData && Array.isArray(wData.words)) {
+                  setLearnedWords(wData.words);
+                }
+              })
+              .catch(() => {});
+          }
+        });
       } catch {
-        if (isMounted) setModules(FALLBACK_MODULES);
+        if (isInitial) setModules(FALLBACK_MODULES);
       } finally {
-        if (isMounted) setLoading(false);
-        clearTimeout(safetyTimer);
+        setLoading(false);
+      }
+    },
+    [user, isLoaded, getToken]
+  );
+
+  useEffect(() => {
+    const safetyTimer = setTimeout(() => {
+      setLoading((curr) => {
+        if (curr) {
+          setModules((prev) => (prev.length > 0 ? prev : FALLBACK_MODULES));
+        }
+        return false;
+      });
+    }, 5500);
+
+    loadAll(true).finally(() => clearTimeout(safetyTimer));
+
+    const onUpdated = () => {
+      loadAll(false);
+    };
+    if (typeof window !== "undefined") {
+      window.addEventListener("loplao:progress-updated", onUpdated);
+    }
+    return () => {
+      clearTimeout(safetyTimer);
+      if (typeof window !== "undefined") {
+        window.removeEventListener("loplao:progress-updated", onUpdated);
       }
     };
-
-    fetchData();
-    return () => {
-      isMounted = false;
-      clearTimeout(safetyTimer);
-    };
-  }, [user, isLoaded, getToken]);
+  }, [loadAll]);
 
   if (loading) {
     return (
@@ -147,8 +208,22 @@ export default function ProgressHubRouter() {
   });
 
   if (isNative) {
-    return <MobileProgress profile={profile} modules={mergedModules} />;
+    return (
+      <MobileProgress
+        profile={profile}
+        modules={mergedModules}
+        certificates={certificates}
+        learnedWords={learnedWords}
+      />
+    );
   }
 
-  return <WebProgress profile={profile} modules={mergedModules} />;
+  return (
+    <WebProgress
+      profile={profile}
+      modules={mergedModules}
+      certificates={certificates}
+      learnedWords={learnedWords}
+    />
+  );
 }

@@ -16,8 +16,12 @@ export function ProgressBar({
   colorClass = "bg-brand", 
   trackClass = "bg-ink/10" 
 }: ProgressBarProps) {
-  // Ensure the progress is between 0 and 100, with a 4% minimum so the bar is always visible
-  const percentage = Math.min(Math.max((progress / total) * 100, 4), 100); 
+  const safeTotal = total > 0 ? total : 100;
+  // Show 0% when unstarted, otherwise enforce a 4% minimum so non-zero progress is always visible
+  const percentage =
+    progress <= 0
+      ? 0
+      : Math.min(Math.max((progress / safeTotal) * 100, 4), 100);
 
   return (
     <div className={twMerge("h-2 w-full rounded-full overflow-hidden", trackClass, className)}>
