@@ -11,7 +11,6 @@ import {
   Play,
   Volume2,
   Loader2,
-  RotateCcw,
   Settings,
   X,
   AlertCircle,
@@ -32,6 +31,11 @@ import {
   Turtle,
   FileText,
   Award,
+  History,
+  Plus,
+  Pencil,
+  Trash2,
+  Clock,
 } from "lucide-react";
 import { useDevBypass } from "@/hooks/useDevBypass";
 import { usePlatform } from "@/hooks/usePlatform";
@@ -102,6 +106,23 @@ interface ChatMessage {
   isVoice?: boolean;
   inputKind?: InputKind | "speech";
   needsTapToPlay?: boolean;
+}
+
+interface ConversationSummary {
+  id: string;
+  mode: ModeId | string;
+  level: string;
+  dialect: string;
+  title: string;
+  message_count: number;
+  created_at: string;
+  last_message_at: string;
+}
+
+interface VoiceOption {
+  id: string;
+  label: string;
+  dialect: string;
 }
 
 type MessagesByMode = Record<ModeId, ChatMessage[]>;
@@ -296,7 +317,6 @@ const INPUT_KIND_CYCLE: { id: InputKind; label: string; placeholder: string }[] 
   { id: "english", label: "English", placeholder: "Tap the mic, or type in English…" },
 ];
 
-// Natural, Tenzin-aligned Lhasa starter cards
 const STARTER_CARDS: Record<ModeId, [StarterCard[], StarterCard[], StarterCard[]]> = {
   converse: [
     [
@@ -531,9 +551,13 @@ const STARTER_CARDS: Record<ModeId, [StarterCard[], StarterCard[], StarterCard[]
 
 const SESSION_THREADS_KEY = "loplao_ai_tutor_v5_threads";
 const SESSION_CONV_IDS_KEY = "loplao_ai_tutor_v5_conv_ids";
+const PREFS_KEY = "loplao_ai_tutor_v5_prefs";
 
 const makeConversationId = (m: ModeId) =>
   `conv_${m}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+
+const makeMessageId = (prefix: "u" | "a" | "c") =>
+  `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
 
 const createInitialConvIds = (): Record<ModeId, string> => ({
   converse: makeConversationId("converse"),
@@ -542,7 +566,6 @@ const createInitialConvIds = (): Record<ModeId, string> => ({
   read: makeConversationId("read"),
   ask: makeConversationId("ask"),
 });
-const PREFS_KEY = "loplao_ai_tutor_v5_prefs";
 
 function normalizeWordKey(tib: string): string {
   return (tib || "").trim().replace(/[\s་།༎༏༐༑]+$/g, "");
@@ -551,6 +574,28 @@ function normalizeWordKey(tib: string): string {
 function isTibetanBoundaryChar(ch: string | undefined): boolean {
   if (!ch) return true;
   return /[\s་།༎༏༐༑༔,.!?;:()"'\[\]—–-]/.test(ch);
+}
+
+function formatConvDate(iso: string): string {
+  if (!iso) return "";
+  try {
+    const d = new Date(iso);
+    const diffMs = Date.now() - d.getTime();
+    const diffMins = Math.floor(diffMs / 60000);
+    if (diffMins < 1) return "Just now";
+    if (diffMins < 60) return `${diffMins}m ago`;
+    const diffHours = Math.floor(diffMins / 60);
+    if (diffHours < 24) return `${diffHours}h ago`;
+    return d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  } catch {
+    return "";
+  }
+}
+
+function dialectGroupOf(dialect: DialectId): "lhasa" | "amdo" | "kham" {
+  if (dialect === "amdo") return "amdo";
+  if (dialect === "kham") return "kham";
+  return "lhasa";
 }
 
 function renderModeIcon(id: ModeId) {
@@ -667,8 +712,10 @@ export default function AiTutorPage() {
   const [mode, setMode] = useState<ModeId>("converse");
   const [dialect, setDialect] = useState<DialectId>("lhasa_colloquial");
   const [voiceGender, setVoiceGender] = useState<"female" | "male">("female");
+  const [voiceName, setVoiceName] = useState<string>("");
+  const [availableVoices, setAvailableVoices] = useState<VoiceOption[]>([]);
 
-  // Settings (level sets defaults, learner can override anytime)
+  // Settings (level sets defaults, learner can override anytime; synced to Supabase)
   const [showGloss, setShowGloss] = useState<boolean>(true);
   const [showPhonetics, setShowPhonetics] = useState<boolean>(true);
   const [speed, setSpeed] = useState<SpeedId>("slow");
@@ -678,13 +725,21 @@ export default function AiTutorPage() {
   // Popovers & Drawers
   const [settingsOpen, setSettingsOpen] = useState<boolean>(false);
   const [savedDrawerOpen, setSavedDrawerOpen] = useState<boolean>(false);
+  const [historyDrawerOpen, setHistoryDrawerOpen] = useState<boolean>(false);
+  const [historyFilterMode, setHistoryFilterMode] = useState<"all" | ModeId>("all");
   const [deeperExpanded, setDeeperExpanded] = useState<boolean>(false);
   const [customReadOpen, setCustomReadOpen] = useState<boolean>(false);
   const [customReadText, setCustomReadText] = useState<string>("");
 
-  // Independent conversation threads per mode
+  // Independent conversation threads per mode + DB conversation history
   const [messagesByMode, setMessagesByMode] = useState<MessagesByMode>(createEmptyThreads);
   const [convIdsByMode, setConvIdsByMode] = useState<Record<ModeId, string>>(createInitialConvIds);
+  const [savedConversations, setSavedConversations] = useState<ConversationSummary[]>([]);
+  const [loadingConvId, setLoadingConvId] = useState<string | null>(null);
+  const [editingConvId, setEditingConvId] = useState<string | null>(null);
+  const [editingConvTitle, setEditingConvTitle] = useState<string>("");
+  const [deletingConvId, setDeletingConvId] = useState<string | null>(null);
+
   const [inputText, setInputText] = useState<string>("");
   const [inputKind, setInputKind] = useState<InputKind>("tibetan");
   const [activeGloss, setActiveGloss] = useState<{ msgId: string; word: GlossWord } | null>(null);
@@ -698,6 +753,7 @@ export default function AiTutorPage() {
 
   // Audio & Recording state
   const [healthReady, setHealthReady] = useState<boolean | null>(null);
+  const [ttsReady, setTtsReady] = useState<boolean | null>(null);
   const [audioDevices, setAudioDevices] = useState<AudioInputDevice[]>([]);
   const [selectedMicId, setSelectedMicId] = useState<string>("");
   const [micLevel, setMicLevel] = useState<number>(0);
@@ -719,6 +775,10 @@ export default function AiTutorPage() {
   const chatEndRef = useRef<HTMLDivElement | null>(null);
   const threadsRef = useRef<MessagesByMode>(createEmptyThreads());
   const convIdsRef = useRef<Record<ModeId, string>>(createInitialConvIds());
+  const prefsSyncedFromDbRef = useRef<boolean>(false);
+  const prefsSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const autoResumedRef = useRef<boolean>(false);
+
   const persistentAudioRef = useRef<HTMLAudioElement | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const ttsCacheRef = useRef<Map<string, string>>(new Map());
@@ -761,7 +821,7 @@ export default function AiTutorPage() {
     []
   );
 
-  // Restore saved preferences & per-mode threads
+  // Restore local session cache & preferences immediately for instant paint
   useEffect(() => {
     if (typeof window === "undefined") return;
     try {
@@ -798,6 +858,7 @@ export default function AiTutorPage() {
         if (p.mode && MODE_MAP[p.mode as ModeId]) setMode(p.mode);
         if (p.dialect && DIALECT_OPTIONS.some((d) => d.id === p.dialect)) setDialect(p.dialect);
         if (p.voiceGender === "male" || p.voiceGender === "female") setVoiceGender(p.voiceGender);
+        if (typeof p.voiceName === "string") setVoiceName(p.voiceName);
         if (typeof p.showGloss === "boolean") setShowGloss(p.showGloss);
         if (typeof p.showPhonetics === "boolean") setShowPhonetics(p.showPhonetics);
         if (p.speed && SPEED_OPTIONS.some((s) => s.id === p.speed)) setSpeed(p.speed);
@@ -814,46 +875,74 @@ export default function AiTutorPage() {
     if (typeof window === "undefined") return;
     try {
       const trimmed: MessagesByMode = {
-        converse: messagesByMode.converse.slice(-30),
-        situations: messagesByMode.situations.slice(-30),
-        pronounce: messagesByMode.pronounce.slice(-30),
-        read: messagesByMode.read.slice(-30),
-        ask: messagesByMode.ask.slice(-30),
+        converse: messagesByMode.converse.slice(-40),
+        situations: messagesByMode.situations.slice(-40),
+        pronounce: messagesByMode.pronounce.slice(-40),
+        read: messagesByMode.read.slice(-40),
+        ask: messagesByMode.ask.slice(-40),
       };
       sessionStorage.setItem(SESSION_THREADS_KEY, JSON.stringify(trimmed));
     } catch {}
   }, [messagesByMode]);
 
+  // Persist preferences locally AND debounced to Supabase user_profiles.ai_tutor_prefs
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    try {
-      localStorage.setItem(
-        PREFS_KEY,
-        JSON.stringify({
-          level,
-          mode,
-          dialect,
-          voiceGender,
-          showGloss,
-          showPhonetics,
-          speed,
-          autoPlayTts,
-          autoSendVoice,
-          inputKind,
-        })
-      );
-    } catch {}
+    const prefsPayload = {
+      level,
+      mode,
+      dialect,
+      voiceGender,
+      voiceName,
+      showGloss,
+      showPhonetics,
+      speed,
+      autoPlayTts,
+      autoSendVoice,
+      inputKind,
+    };
+
+    if (typeof window !== "undefined") {
+      try {
+        localStorage.setItem(PREFS_KEY, JSON.stringify(prefsPayload));
+      } catch {}
+    }
+
+    if (!prefsSyncedFromDbRef.current || !isDevUnlocked || !user) return;
+
+    if (prefsSaveTimerRef.current) clearTimeout(prefsSaveTimerRef.current);
+    prefsSaveTimerRef.current = setTimeout(async () => {
+      try {
+        const token = await getToken();
+        if (!token) return;
+        await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/ai/preferences`, {
+          method: "PUT",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(prefsPayload),
+        });
+      } catch {}
+    }, 650);
+
+    return () => {
+      if (prefsSaveTimerRef.current) clearTimeout(prefsSaveTimerRef.current);
+    };
   }, [
     level,
     mode,
     dialect,
     voiceGender,
+    voiceName,
     showGloss,
     showPhonetics,
     speed,
     autoPlayTts,
     autoSendVoice,
     inputKind,
+    isDevUnlocked,
+    user,
+    getToken,
   ]);
 
   // Close settings popover on outside click
@@ -951,7 +1040,133 @@ export default function AiTutorPage() {
     chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [activeMessages, isSending, isTranscribing, evaluatingMsgId]);
 
-  // Bootstrap AI health + user's saved words from Supabase
+  // ============================================================================
+  // CONVERSATION HISTORY API HELPERS
+  // ============================================================================
+  const refreshConversations = useCallback(async () => {
+    try {
+      const token = await getToken();
+      if (!token) return;
+      const res = await fetch(
+        `${process.env.NEXT_PUBLIC_API_URL}/api/ai/conversations?limit=60`,
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data?.conversations)) {
+          setSavedConversations(data.conversations);
+        }
+      }
+    } catch {}
+  }, [getToken]);
+
+  const loadConversationById = useCallback(
+    async (convId: string, opts?: { closeDrawer?: boolean; silent?: boolean }) => {
+      if (!convId) return;
+      if (!opts?.silent) setLoadingConvId(convId);
+      setErrorBanner(null);
+
+      try {
+        const token = await getToken();
+        if (!token) throw new Error("Authentication unavailable.");
+
+        const res = await fetch(
+          `${process.env.NEXT_PUBLIC_API_URL}/api/ai/conversations/${encodeURIComponent(convId)}`,
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
+        const data = await res.json();
+        if (!res.ok) throw new Error(data?.error || "Could not load conversation.");
+
+        const conv = data?.conversation;
+        const msgs: ChatMessage[] = Array.isArray(data?.messages) ? data.messages : [];
+        const convModeRaw = (conv?.mode || "converse") as ModeId;
+        const targetMode: ModeId = MODE_MAP[convModeRaw] ? convModeRaw : "converse";
+
+        stopPlayback();
+        updateModeMessages(targetMode, () => msgs);
+        setConvIdsByMode((prev) => ({ ...prev, [targetMode]: convId }));
+        setMode(targetMode);
+        if (conv?.level && LEVEL_MAP[conv.level as LevelId]) {
+          setLevel(conv.level as LevelId);
+        }
+        if (conv?.dialect && DIALECT_OPTIONS.some((d) => d.id === conv.dialect)) {
+          setDialect(conv.dialect as DialectId);
+        }
+        setActiveGloss(null);
+        setExpandedEvalMsgIds({});
+        if (opts?.closeDrawer) setHistoryDrawerOpen(false);
+      } catch (err: unknown) {
+        if (!opts?.silent) {
+          setErrorBanner(
+            err instanceof Error ? err.message : "Could not load saved conversation."
+          );
+        }
+      } finally {
+        setLoadingConvId(null);
+      }
+    },
+    [getToken, stopPlayback, updateModeMessages]
+  );
+
+  const handleRenameConversation = async (convId: string) => {
+    const clean = editingConvTitle.trim();
+    if (!clean) {
+      setEditingConvId(null);
+      return;
+    }
+    try {
+      const token = await getToken();
+      if (!token) return;
+      const res = await fetch(
+        `${process.env.NEXT_PUBLIC_API_URL}/api/ai/conversations/${encodeURIComponent(convId)}`,
+        {
+          method: "PATCH",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ title: clean }),
+        }
+      );
+      if (res.ok) {
+        setSavedConversations((prev) =>
+          prev.map((c) => (c.id === convId ? { ...c, title: clean } : c))
+        );
+      }
+    } catch {}
+    setEditingConvId(null);
+  };
+
+  const handleDeleteConversation = async (conv: ConversationSummary) => {
+    if (deletingConvId) return;
+    setDeletingConvId(conv.id);
+    try {
+      const token = await getToken();
+      if (!token) return;
+      const res = await fetch(
+        `${process.env.NEXT_PUBLIC_API_URL}/api/ai/conversations/${encodeURIComponent(conv.id)}`,
+        {
+          method: "DELETE",
+          headers: { Authorization: `Bearer ${token}` },
+        }
+      );
+      if (res.ok) {
+        setSavedConversations((prev) => prev.filter((c) => c.id !== conv.id));
+        const convMode = conv.mode as ModeId;
+        if (MODE_MAP[convMode] && convIdsRef.current[convMode] === conv.id) {
+          updateModeMessages(convMode, () => []);
+          setConvIdsByMode((prev) => ({
+            ...prev,
+            [convMode]: makeConversationId(convMode),
+          }));
+        }
+      }
+    } catch {} finally {
+      setDeletingConvId(null);
+    }
+  };
+
+  // Bootstrap AI health + saved words + synced DB preferences + saved conversations
   useEffect(() => {
     if (isChecking || !isDevUnlocked || !user) return;
     let active = true;
@@ -960,20 +1175,30 @@ export default function AiTutorPage() {
         const token = await getToken();
         if (!token) return;
 
-        const [healthRes, wordsRes] = await Promise.all([
+        const [healthRes, wordsRes, prefsRes, convsRes] = await Promise.all([
           fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/ai/health`, {
             headers: { Authorization: `Bearer ${token}` },
           }),
           fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/learned-words`, {
             headers: { Authorization: `Bearer ${token}` },
           }),
+          fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/ai/preferences`, {
+            headers: { Authorization: `Bearer ${token}` },
+          }),
+          fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/ai/conversations?limit=60`, {
+            headers: { Authorization: `Bearer ${token}` },
+          }),
         ]);
 
-        if (active && healthRes.ok) {
+        if (!active) return;
+
+        if (healthRes.ok) {
           const hd = await healthRes.json();
           setHealthReady(Boolean(hd?.ready));
+          if (typeof hd?.tts_ready === "boolean") setTtsReady(hd.tts_ready);
         }
-        if (active && wordsRes.ok) {
+
+        if (wordsRes.ok) {
           const wd = await wordsRes.json();
           if (Array.isArray(wd?.words)) {
             setSavedWordItems(wd.words);
@@ -985,16 +1210,73 @@ export default function AiTutorPage() {
             setSavedWordKeys(keys);
           }
         }
-      } catch {}
+
+        let resolvedMode: ModeId = mode;
+        if (prefsRes.ok) {
+          const pd = await prefsRes.json();
+          if (Array.isArray(pd?.available_voices)) {
+            setAvailableVoices(pd.available_voices);
+          }
+          const sp = pd?.preferences;
+          if (sp && typeof sp === "object" && Object.keys(sp).length > 0) {
+            if (sp.level && LEVEL_MAP[sp.level as LevelId]) setLevel(sp.level);
+            if (sp.mode && MODE_MAP[sp.mode as ModeId]) {
+              setMode(sp.mode);
+              resolvedMode = sp.mode;
+            }
+            if (sp.dialect && DIALECT_OPTIONS.some((d) => d.id === sp.dialect)) {
+              setDialect(sp.dialect);
+            }
+            if (sp.voiceGender === "male" || sp.voiceGender === "female") {
+              setVoiceGender(sp.voiceGender);
+            }
+            if (typeof sp.voiceName === "string") setVoiceName(sp.voiceName);
+            if (typeof sp.showGloss === "boolean") setShowGloss(sp.showGloss);
+            if (typeof sp.showPhonetics === "boolean") setShowPhonetics(sp.showPhonetics);
+            if (sp.speed && SPEED_OPTIONS.some((s) => s.id === sp.speed)) setSpeed(sp.speed);
+            if (typeof sp.autoPlayTts === "boolean") setAutoPlayTts(sp.autoPlayTts);
+            if (typeof sp.autoSendVoice === "boolean") setAutoSendVoice(sp.autoSendVoice);
+            if (sp.inputKind && INPUT_KIND_CYCLE.some((k) => k.id === sp.inputKind)) {
+              setInputKind(sp.inputKind);
+            }
+          }
+          prefsSyncedFromDbRef.current = true;
+        } else {
+          prefsSyncedFromDbRef.current = true;
+        }
+
+        if (convsRes.ok) {
+          const cd = await convsRes.json();
+          const list: ConversationSummary[] = Array.isArray(cd?.conversations)
+            ? cd.conversations
+            : [];
+          setSavedConversations(list);
+
+          // Auto-resume most recent conversation for the active mode if sessionStorage was empty
+          if (
+            !autoResumedRef.current &&
+            (threadsRef.current[resolvedMode]?.length ?? 0) === 0
+          ) {
+            const latestForMode = list.find((c) => c.mode === resolvedMode);
+            if (latestForMode) {
+              autoResumedRef.current = true;
+              loadConversationById(latestForMode.id, { silent: true });
+            }
+          }
+        }
+      } catch {
+        prefsSyncedFromDbRef.current = true;
+      }
     };
     bootstrap();
     return () => {
       active = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isChecking, isDevUnlocked, user, getToken]);
 
   // ============================================================================
-  // LEVEL & MODE SWITCHERS
+  // LEVEL, DIALECT, MODE & NEW-CHAT HANDLERS
   // ============================================================================
   const handleLevelChange = (nextLevel: LevelId) => {
     const cfg = LEVEL_MAP[nextLevel];
@@ -1002,6 +1284,18 @@ export default function AiTutorPage() {
     setShowGloss(cfg.defaultGloss);
     setShowPhonetics(cfg.defaultPhonetics);
     setSpeed(cfg.defaultSpeed);
+  };
+
+  const handleDialectChange = (nextDialect: DialectId) => {
+    setDialect(nextDialect);
+    // Reset specific speaker if it belongs to a different dialect group
+    if (voiceName) {
+      const targetGroup = dialectGroupOf(nextDialect);
+      const matched = availableVoices.find((v) => v.id === voiceName);
+      if (matched && matched.dialect !== targetGroup) {
+        setVoiceName("");
+      }
+    }
   };
 
   const handleModeChange = (nextMode: ModeId) => {
@@ -1018,7 +1312,8 @@ export default function AiTutorPage() {
     }
   };
 
-  const handleResetActiveMode = () => {
+  const handleStartNewChat = (targetModeOverride?: ModeId) => {
+    const targetMode = targetModeOverride ?? mode;
     chatReqIdRef.current += 1;
     if (chatAbortRef.current) {
       chatAbortRef.current.abort();
@@ -1027,12 +1322,14 @@ export default function AiTutorPage() {
     stopPlayback();
     setIsSending(false);
     setEvaluatingMsgId(null);
-    updateModeMessages(mode, () => []);
-    setConvIdsByMode((prev) => ({ ...prev, [mode]: makeConversationId(mode) }));
+    updateModeMessages(targetMode, () => []);
+    setConvIdsByMode((prev) => ({ ...prev, [targetMode]: makeConversationId(targetMode) }));
+    if (targetMode !== mode) setMode(targetMode);
     setActiveGloss(null);
     setExpandedEvalMsgIds({});
     setErrorBanner(null);
     setInfoNotice(null);
+    setHistoryDrawerOpen(false);
   };
 
   // ============================================================================
@@ -1055,7 +1352,7 @@ export default function AiTutorPage() {
 
       stopPlayback();
       const myReqId = ++ttsReqIdRef.current;
-      const cacheKey = `${dialect}:${voiceGender}:${clean}`;
+      const cacheKey = `${dialect}:${voiceGender}:${voiceName}:${clean}`;
       const cachedUrl = ttsCacheRef.current.get(cacheKey);
       const activeSpeedRate =
         SPEED_OPTIONS.find((s) => s.id === speed)?.rate ?? 1.0;
@@ -1138,6 +1435,8 @@ export default function AiTutorPage() {
       const controller = new AbortController();
       ttsAbortRef.current = controller;
 
+      const resolvedMode = opts?.targetMode ?? mode;
+
       try {
         const token = await getToken();
         if (!token) throw new Error("Authentication unavailable.");
@@ -1153,8 +1452,9 @@ export default function AiTutorPage() {
             text: clean,
             dialect,
             voice_gender: voiceGender,
-            conversation_id: convIdsRef.current[opts?.targetMode ?? mode] || "",
-            mode: opts?.targetMode ?? mode,
+            voice_name: voiceName || undefined,
+            conversation_id: convIdsRef.current[resolvedMode] || "",
+            mode: resolvedMode,
           }),
           signal: controller.signal,
         });
@@ -1195,7 +1495,7 @@ export default function AiTutorPage() {
         }
       }
     },
-    [getToken, playingKey, dialect, voiceGender, speed, stopPlayback, updateModeMessages]
+    [getToken, playingKey, mode, dialect, voiceGender, voiceName, speed, stopPlayback, updateModeMessages]
   );
 
   // ============================================================================
@@ -1277,7 +1577,7 @@ export default function AiTutorPage() {
   );
 
   // ============================================================================
-  // SEND CHAT TURN (V5 SPEC PAYLOAD)
+  // SEND CHAT TURN (PERSISTED TO SUPABASE VIA /api/ai/chat)
   // ============================================================================
   const sendTurn = useCallback(
     async (
@@ -1296,7 +1596,6 @@ export default function AiTutorPage() {
       const targetMode = mode;
       const modeHistory = threadsRef.current[targetMode] || [];
 
-      // Local shortcut for "Say it slower"
       if (content.toLowerCase() === "say it slower") {
         const lastAssistant = [...modeHistory]
           .reverse()
@@ -1317,7 +1616,6 @@ export default function AiTutorPage() {
         setInputText("");
       }
 
-      // Smart input-kind detection for typed text
       let resolvedKind: InputKind | "speech" = kindOverride ?? inputKind;
       if (resolvedKind !== "speech") {
         const hasTib = /[\u0F00-\u0FFF]/.test(content);
@@ -1334,16 +1632,19 @@ export default function AiTutorPage() {
       const controller = new AbortController();
       chatAbortRef.current = controller;
 
+      const leadMsgId = makeMessageId(options?.contextBanner ? "c" : "u");
+      const plannedAssistantId = makeMessageId("a");
+
       const leadMsg: ChatMessage = options?.contextBanner
         ? {
-            id: `c_${Date.now()}`,
+            id: leadMsgId,
             role: "context",
             msgMode: targetMode,
             tibetan: options.contextBanner.tibetan,
             english: options.contextBanner.english,
           }
         : {
-            id: `u_${Date.now()}`,
+            id: leadMsgId,
             role: "user",
             msgMode: targetMode,
             tibetan: content,
@@ -1371,6 +1672,8 @@ export default function AiTutorPage() {
         const token = await getToken();
         if (!token) throw new Error("Authentication unavailable.");
 
+        const activeConvId = convIdsRef.current[targetMode] || makeConversationId(targetMode);
+
         const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/ai/chat`, {
           method: "POST",
           headers: {
@@ -1378,7 +1681,12 @@ export default function AiTutorPage() {
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            conversation_id: convIdsRef.current[targetMode] || "",
+            conversation_id: activeConvId,
+            lead_message_id: leadMsgId,
+            assistant_message_id: plannedAssistantId,
+            context_banner: options?.contextBanner || undefined,
+            user_phonetic: options?.phonetic || "",
+            user_english: options?.english || "",
             level,
             mode: targetMode,
             dialect,
@@ -1418,7 +1726,7 @@ export default function AiTutorPage() {
         }
 
         const reply = data.reply;
-        const assistantId = `a_${Date.now()}`;
+        const assistantId = reply.id || plannedAssistantId;
         const assistantMessage: ChatMessage = {
           id: assistantId,
           role: "assistant",
@@ -1436,6 +1744,7 @@ export default function AiTutorPage() {
 
         updateModeMessages(targetMode, (prev) => [...prev, assistantMessage]);
         setIsSending(false);
+        refreshConversations();
 
         if (autoPlayTts && assistantMessage.tibetan && targetMode !== "ask") {
           speakTibetan(assistantId, assistantMessage.tibetan, {
@@ -1470,10 +1779,10 @@ export default function AiTutorPage() {
       autoPlayTts,
       speakTibetan,
       updateModeMessages,
+      refreshConversations,
     ]
   );
 
-  // Load & gloss custom Tibetan passage inside Read mode
   const handleStartCustomRead = () => {
     const clean = customReadText.trim();
     if (!clean || isSending) return;
@@ -1601,6 +1910,7 @@ export default function AiTutorPage() {
         formData.append("dialect", dialect);
         formData.append("mode", targetMode);
         formData.append("conversation_id", convIdsRef.current[targetMode] || "");
+        formData.append("message_id", msgId);
 
         const res = await fetch(
           `${process.env.NEXT_PUBLIC_API_URL}/api/ai/evaluate-reading`,
@@ -1661,7 +1971,6 @@ export default function AiTutorPage() {
       return;
     }
 
-    // In Pronounce mode, tapping the main gold Mic evaluates raw audio against the latest target phrase!
     let resolvedTarget = repeatTarget
       ? { ...repeatTarget, targetMode: mode }
       : null;
@@ -1815,6 +2124,14 @@ export default function AiTutorPage() {
   const hasActiveConversation = activeMessages.length > 0;
   const showFullDeeperGrid = (!isNative && !hasActiveConversation) || deeperExpanded;
 
+  const activeDialectGroup = dialectGroupOf(dialect);
+  const dialectVoices = availableVoices.filter((v) => v.dialect === activeDialectGroup);
+
+  const filteredHistory =
+    historyFilterMode === "all"
+      ? savedConversations
+      : savedConversations.filter((c) => c.mode === historyFilterMode);
+
   const latestPronounceTarget =
     mode === "pronounce"
       ? [...activeMessages]
@@ -1894,7 +2211,7 @@ export default function AiTutorPage() {
       }`}
     >
       {/* ====================================================================
-          1. TOP HEADER BAR (TITLE + SAVED WORDS + LEVEL PILL + SETTINGS)
+          1. TOP HEADER BAR (TITLE + HISTORY + SAVED + LEVEL PILL + SETTINGS)
       ==================================================================== */}
       <div className="shrink-0 relative z-20 px-4 sm:px-6 pb-2.5 border-b border-border-subtle">
         <div className="max-w-4xl mx-auto flex items-center justify-between gap-2">
@@ -1905,8 +2222,14 @@ export default function AiTutorPage() {
             </h1>
             {healthReady === true && (
               <span
-                className="w-2 h-2 rounded-full bg-emerald-500 shrink-0"
-                title="AI Tutor Ready"
+                className={`w-2 h-2 rounded-full shrink-0 ${
+                  ttsReady === false ? "bg-amber-400" : "bg-emerald-500"
+                }`}
+                title={
+                  ttsReady === false
+                    ? "AI Tutor Ready (Voice synthesis key not configured)"
+                    : "AI Tutor & Voice Ready"
+                }
               />
             )}
             {healthReady === false && (
@@ -1917,8 +2240,27 @@ export default function AiTutorPage() {
             )}
           </div>
 
-          {/* Right: Saved Words + Level Pill + Reset + Settings Gear */}
-          <div className="flex items-center gap-2 shrink-0">
+          {/* Right: History + Saved Words + Level Pill + New Chat + Settings Gear */}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            {/* History Drawer Button */}
+            <button
+              type="button"
+              onClick={() => {
+                refreshConversations();
+                setHistoryDrawerOpen(true);
+              }}
+              title="Past conversations"
+              className="inline-flex items-center gap-1.5 bg-surface border border-border-subtle hover:border-brand rounded-full px-2.5 sm:px-3 py-1.5 text-xs font-semibold text-ink shadow-2xs transition-colors cursor-pointer"
+            >
+              <History size={13} className="text-brand-dark" />
+              <span className="hidden sm:inline">History</span>
+              {savedConversations.length > 0 && (
+                <span className="bg-paper border border-border-subtle text-ink-muted font-bold text-[10px] rounded-full px-1.5 py-0.5 leading-none">
+                  {savedConversations.length}
+                </span>
+              )}
+            </button>
+
             {/* Saved Words Drawer Button */}
             <button
               type="button"
@@ -1934,7 +2276,7 @@ export default function AiTutorPage() {
             </button>
 
             {/* Level Selector Pill (B1 / B2 / PI / I) */}
-            <div className="inline-flex items-center gap-1.5 bg-surface border border-border-subtle rounded-full pl-1 pr-2.5 py-1 shadow-2xs">
+            <div className="inline-flex items-center gap-1.5 bg-surface border border-border-subtle rounded-full pl-1 pr-2 py-1 shadow-2xs">
               <span className="bg-brand text-ink font-bold text-[11px] rounded-full px-2 py-0.5 leading-none">
                 {currentLevel.badge}
               </span>
@@ -1942,7 +2284,7 @@ export default function AiTutorPage() {
                 value={level}
                 onChange={(e) => handleLevelChange(e.target.value as LevelId)}
                 aria-label="Select Tibetan proficiency level"
-                className="bg-transparent text-xs sm:text-sm font-semibold text-ink focus:outline-none cursor-pointer pr-1"
+                className="bg-transparent text-xs sm:text-sm font-semibold text-ink focus:outline-none cursor-pointer pr-0.5 max-w-[96px] sm:max-w-none"
               >
                 {LEVELS.map((lv) => (
                   <option key={lv.id} value={lv.id}>
@@ -1952,15 +2294,15 @@ export default function AiTutorPage() {
               </select>
             </div>
 
-            {/* Reset Active Mode Button */}
+            {/* New Chat Button (starts fresh conversation while keeping previous in History) */}
             {hasActiveConversation && (
               <button
                 type="button"
-                onClick={handleResetActiveMode}
-                title={`Reset ${currentMode.label}`}
+                onClick={() => handleStartNewChat()}
+                title={`New ${currentMode.label} conversation (current chat stays saved in History)`}
                 className="w-9 h-9 rounded-full bg-surface border border-border-subtle hover:border-ink text-ink-light hover:text-ink flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
               >
-                <RotateCcw size={15} />
+                <Plus size={16} />
               </button>
             )}
 
@@ -1984,9 +2326,9 @@ export default function AiTutorPage() {
               </button>
 
               {settingsOpen && (
-                <div className="absolute right-0 top-11 w-[290px] sm:w-[310px] max-h-[70vh] overflow-y-auto custom-scrollbar bg-surface border border-border-strong rounded-2xl shadow-xl p-4 z-40 animate-in fade-in duration-150">
+                <div className="absolute right-0 top-11 w-[295px] sm:w-[320px] max-h-[72vh] overflow-y-auto custom-scrollbar bg-surface border border-border-strong rounded-2xl shadow-xl p-4 z-40 animate-in fade-in duration-150">
                   <div className="text-[11px] font-bold uppercase tracking-widest text-ink-muted mb-2">
-                    Tutor settings
+                    Tutor settings (synced)
                   </div>
 
                   {/* Gloss toggle */}
@@ -2050,7 +2392,7 @@ export default function AiTutorPage() {
                     <span className="text-ink">Dialect</span>
                     <select
                       value={dialect}
-                      onChange={(e) => setDialect(e.target.value as DialectId)}
+                      onChange={(e) => handleDialectChange(e.target.value as DialectId)}
                       className="bg-paper border border-border-subtle rounded-lg px-2 py-1 text-xs font-semibold text-ink focus:outline-none focus:border-brand cursor-pointer"
                     >
                       {DIALECT_OPTIONS.map((d) => (
@@ -2061,20 +2403,42 @@ export default function AiTutorPage() {
                     </select>
                   </div>
 
-                  {/* Voice preference */}
+                  {/* Voice gender preference */}
                   <div className="flex items-center justify-between py-2.5 border-b border-border-subtle text-sm">
                     <span className="text-ink">Tutor voice</span>
                     <select
                       value={voiceGender}
-                      onChange={(e) =>
-                        setVoiceGender(e.target.value === "male" ? "male" : "female")
-                      }
+                      onChange={(e) => {
+                        setVoiceGender(e.target.value === "male" ? "male" : "female");
+                        setVoiceName("");
+                      }}
                       className="bg-paper border border-border-subtle rounded-lg px-2 py-1 text-xs font-semibold text-ink focus:outline-none focus:border-brand cursor-pointer"
                     >
                       <option value="female">Female</option>
                       <option value="male">Male</option>
                     </select>
                   </div>
+
+                  {/* Optional Specific Tibetan Speaker */}
+                  {dialectVoices.length > 0 && (
+                    <div className="py-2.5 border-b border-border-subtle">
+                      <label className="block text-[11px] font-semibold text-ink-muted mb-1">
+                        Speaker ({activeDialectGroup.toUpperCase()})
+                      </label>
+                      <select
+                        value={voiceName}
+                        onChange={(e) => setVoiceName(e.target.value)}
+                        className="w-full bg-paper border border-border-subtle rounded-lg px-2.5 py-1.5 text-xs font-semibold text-ink focus:outline-none focus:border-brand cursor-pointer"
+                      >
+                        <option value="">Auto ({voiceGender === "male" ? "Male" : "Female"} Default)</option>
+                        {dialectVoices.map((v) => (
+                          <option key={v.id} value={v.id}>
+                            {v.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
 
                   {/* Auto-speak replies */}
                   <div className="flex items-center justify-between py-2.5 border-b border-border-subtle text-sm">
@@ -2279,7 +2643,12 @@ export default function AiTutorPage() {
       ==================================================================== */}
       <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar px-4 sm:px-6 py-3">
         <div className="max-w-4xl mx-auto">
-          {activeMessages.length === 0 ? (
+          {loadingConvId ? (
+            <div className="py-16 flex flex-col items-center justify-center text-ink-muted">
+              <Loader2 size={26} className="animate-spin text-brand mb-3" />
+              <p className="text-xs font-semibold">Loading conversation...</p>
+            </div>
+          ) : activeMessages.length === 0 ? (
             <div className="py-3 sm:py-5 animate-in fade-in">
               {/* Greeting Hero */}
               <div className="mb-6">
@@ -2330,6 +2699,7 @@ export default function AiTutorPage() {
                             e.stopPropagation();
                             speakTibetan(cardPlayKey, card.tibetan, {
                               slow: false,
+                              targetMode: mode,
                             });
                           }}
                           title={isCardPlaying ? "Stop audio" : "Listen to phrase"}
@@ -2383,7 +2753,6 @@ export default function AiTutorPage() {
                 const isLatestAssistant =
                   msg.role === "assistant" && idx === activeMessages.length - 1;
 
-                // ---------------- CONTEXT BANNER (SCENE / READING / DRILL) ----------------
                 if (msg.role === "context") {
                   return (
                     <div key={msg.id} className="flex justify-center">
@@ -2403,7 +2772,6 @@ export default function AiTutorPage() {
                   );
                 }
 
-                // ---------------- USER BUBBLE ----------------
                 if (msg.role === "user") {
                   const hasTib = /[\u0F00-\u0FFF]/.test(msg.tibetan);
                   const hasLat = /[A-Za-z]/.test(msg.tibetan);
@@ -2440,7 +2808,6 @@ export default function AiTutorPage() {
                   );
                 }
 
-                // ---------------- ASSISTANT BUBBLE ----------------
                 const normKey = `${msg.id}:norm`;
                 const slowKey = `${msg.id}:slow`;
                 const isPlayingNorm = playingKey === normKey;
@@ -2492,7 +2859,8 @@ export default function AiTutorPage() {
                           onClick={() =>
                             speakTibetan(
                               `word_${msg.id}_${selectedWordNorm}`,
-                              selectedWordForThisMsg.tibetan
+                              selectedWordForThisMsg.tibetan,
+                              { targetMode: msg.msgMode ?? mode }
                             )
                           }
                           className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface border border-border-subtle hover:border-ink text-[11px] font-bold text-ink cursor-pointer"
@@ -2657,7 +3025,6 @@ export default function AiTutorPage() {
 
                 return (
                   <div key={msg.id} className="flex items-start gap-3">
-                    {/* Navy L Avatar */}
                     <div className="w-9 h-9 rounded-full bg-ink text-paper font-serif font-bold text-sm flex items-center justify-center shrink-0 mt-0.5 shadow-2xs">
                       L
                     </div>
@@ -2665,7 +3032,6 @@ export default function AiTutorPage() {
                     <div className="flex-1 min-w-0 max-w-[660px]">
                       <div className="bg-surface border border-border-subtle rounded-[20px] rounded-tl-[4px] p-4 sm:p-5 shadow-sm">
                         {isAskReply ? (
-                          /* ASK MODE HIERARCHY: Clear Answer First, Boxed Tibetan Example Underneath */
                           <>
                             {msg.english && (
                               <div className="text-sm sm:text-[15px] text-ink leading-relaxed whitespace-pre-line">
@@ -2705,7 +3071,6 @@ export default function AiTutorPage() {
                             )}
                           </>
                         ) : (
-                          /* CONVERSE / SITUATIONS / PRONOUNCE / READ HIERARCHY */
                           <>
                             {msg.tibetan && (
                               <div className="font-tibetan text-[25px] sm:text-[27px] leading-[1.9] text-ink">
@@ -2750,7 +3115,6 @@ export default function AiTutorPage() {
                           </div>
                         )}
 
-                        {/* Speech Feedback Box (shown ONLY after learner speaks / Repeat after me) */}
                         {msg.feedback && msg.feedback.message && (
                           <div
                             className={`mt-3 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm border ${
@@ -2815,7 +3179,8 @@ export default function AiTutorPage() {
                                           onClick={() =>
                                             speakTibetan(
                                               `eval_${msg.id}_${wIdx}`,
-                                              w.target
+                                              w.target,
+                                              { targetMode: msg.msgMode ?? mode }
                                             )
                                           }
                                           title={`${w.expected_phonetic} · ${w.tip}`}
@@ -2847,7 +3212,6 @@ export default function AiTutorPage() {
                           </div>
                         )}
 
-                        {/* Tasteful Lesson Suggestion Card (Max 2/session) */}
                         {msg.lessonSuggestion && (
                           <div className="mt-3 flex flex-wrap sm:flex-nowrap items-center gap-2.5 bg-brand-light rounded-xl px-3.5 py-2.5 text-xs sm:text-[13px] text-ink">
                             <GraduationCap
@@ -2869,7 +3233,6 @@ export default function AiTutorPage() {
                         )}
                       </div>
 
-                      {/* Follow-up Suggested Reply Chips */}
                       {isLatestAssistant &&
                         msg.suggestedReplies &&
                         msg.suggestedReplies.length > 0 &&
@@ -3030,7 +3393,7 @@ export default function AiTutorPage() {
             {currentMode.hint}
           </div>
 
-          {/* Fixed "Go deeper with Loplao" Row (auto-collapses to compact bar once chat starts) */}
+          {/* Fixed "Go deeper with Loplao" Row */}
           <div className="mt-2 pt-2 border-t border-border-subtle">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
@@ -3142,7 +3505,204 @@ export default function AiTutorPage() {
       </footer>
 
       {/* ====================================================================
-          4. SAVED VOCABULARY SLIDE-OVER DRAWER (SYNCED WITH user_learned_words)
+          4. CONVERSATION HISTORY SLIDE-OVER DRAWER (SYNCED WITH SUPABASE)
+      ==================================================================== */}
+      {historyDrawerOpen && (
+        <div
+          className="fixed inset-0 z-50 flex justify-end bg-ink/40 backdrop-blur-xs animate-in fade-in duration-150"
+          onClick={() => setHistoryDrawerOpen(false)}
+        >
+          <aside
+            className="w-full max-w-md bg-paper h-full shadow-2xl border-l border-border-subtle flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-4 bg-surface border-b border-border-subtle flex items-center justify-between gap-2">
+              <div>
+                <h2 className="font-serif text-xl text-ink">Conversation History</h2>
+                <p className="text-xs text-ink-muted">
+                  Synced across Desktop &amp; Mobile ({savedConversations.length} saved)
+                </p>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => handleStartNewChat()}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-ink hover:bg-ink-light text-white text-xs font-bold cursor-pointer"
+                >
+                  <Plus size={13} /> New Chat
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setHistoryDrawerOpen(false)}
+                  aria-label="Close conversation history"
+                  className="w-8 h-8 rounded-full bg-paper border border-border-subtle flex items-center justify-center text-ink-muted hover:text-ink cursor-pointer"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+            </div>
+
+            {/* Mode Filter Pills */}
+            <div className="px-4 py-2.5 bg-surface/70 border-b border-border-subtle flex items-center gap-1.5 overflow-x-auto custom-scrollbar">
+              {(["all", "converse", "situations", "pronounce", "read", "ask"] as const).map(
+                (fm) => (
+                  <button
+                    key={fm}
+                    type="button"
+                    onClick={() => setHistoryFilterMode(fm)}
+                    className={`px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap transition-colors cursor-pointer ${
+                      historyFilterMode === fm
+                        ? "bg-ink text-white"
+                        : "bg-paper border border-border-subtle text-ink-muted hover:text-ink"
+                    }`}
+                  >
+                    {fm === "all" ? "All" : MODE_MAP[fm].label}
+                  </button>
+                )
+              )}
+            </div>
+
+            <div className="flex-1 overflow-y-auto custom-scrollbar p-4 space-y-2.5">
+              {filteredHistory.length === 0 ? (
+                <div className="py-12 text-center">
+                  <History size={28} className="text-ink-muted/50 mx-auto mb-3" />
+                  <p className="font-serif text-lg text-ink mb-1">
+                    No saved conversations yet
+                  </p>
+                  <p className="text-xs text-ink-muted max-w-xs mx-auto leading-relaxed">
+                    Every conversation with Gen-la is automatically saved here so you can resume
+                    anytime across devices.
+                  </p>
+                </div>
+              ) : (
+                filteredHistory.map((conv) => {
+                  const isActiveConv =
+                    convIdsByMode[(conv.mode as ModeId) || "converse"] === conv.id &&
+                    mode === conv.mode;
+                  const isEditing = editingConvId === conv.id;
+                  const isLoadingThis = loadingConvId === conv.id;
+                  const modeLabel =
+                    MODE_MAP[conv.mode as ModeId]?.label || conv.mode || "Chat";
+                  const levelBadge =
+                    LEVEL_MAP[conv.level as LevelId]?.badge || "";
+
+                  return (
+                    <div
+                      key={conv.id}
+                      className={`bg-surface rounded-2xl p-3.5 border transition-colors shadow-2xs ${
+                        isActiveConv
+                          ? "border-brand bg-brand-light/30"
+                          : "border-border-subtle hover:border-brand/60"
+                      }`}
+                    >
+                      {isEditing ? (
+                        <form
+                          onSubmit={(e) => {
+                            e.preventDefault();
+                            handleRenameConversation(conv.id);
+                          }}
+                          className="flex items-center gap-2"
+                        >
+                          <input
+                            type="text"
+                            autoFocus
+                            maxLength={120}
+                            value={editingConvTitle}
+                            onChange={(e) => setEditingConvTitle(e.target.value)}
+                            className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-paper border border-ink text-xs text-ink focus:outline-none"
+                          />
+                          <button
+                            type="submit"
+                            className="px-2.5 py-1.5 rounded-lg bg-ink text-white text-[11px] font-bold cursor-pointer"
+                          >
+                            Save
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setEditingConvId(null)}
+                            className="p-1 text-ink-muted hover:text-ink cursor-pointer"
+                          >
+                            <X size={14} />
+                          </button>
+                        </form>
+                      ) : (
+                        <div className="flex items-start justify-between gap-2">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              loadConversationById(conv.id, { closeDrawer: true })
+                            }
+                            className="flex-1 min-w-0 text-left cursor-pointer"
+                          >
+                            <div className="flex items-center gap-1.5 flex-wrap mb-1">
+                              <span className="px-2 py-0.5 rounded-full bg-brand-light text-ink text-[10px] font-bold uppercase tracking-wider">
+                                {modeLabel}
+                              </span>
+                              {levelBadge && (
+                                <span className="px-1.5 py-0.5 rounded-full bg-paper border border-border-subtle text-ink-muted text-[9px] font-bold">
+                                  {levelBadge}
+                                </span>
+                              )}
+                              <span className="inline-flex items-center gap-1 text-[10px] text-ink-muted">
+                                <Clock size={10} />
+                                {formatConvDate(conv.last_message_at)}
+                              </span>
+                            </div>
+
+                            <div className="text-sm font-medium text-ink leading-snug line-clamp-2">
+                              {conv.title || `${modeLabel} Session`}
+                            </div>
+
+                            <div className="text-[11px] text-ink-muted mt-1 flex items-center gap-2">
+                              <span>{conv.message_count} msgs</span>
+                              {isActiveConv && (
+                                <span className="text-brand-dark font-bold">● Open</span>
+                              )}
+                              {isLoadingThis && (
+                                <Loader2 size={11} className="animate-spin text-brand-dark" />
+                              )}
+                            </div>
+                          </button>
+
+                          <div className="flex items-center gap-1 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingConvId(conv.id);
+                                setEditingConvTitle(conv.title || "");
+                              }}
+                              title="Rename conversation"
+                              className="p-1.5 rounded-lg text-ink-muted hover:text-ink hover:bg-paper cursor-pointer"
+                            >
+                              <Pencil size={13} />
+                            </button>
+                            <button
+                              type="button"
+                              disabled={deletingConvId === conv.id}
+                              onClick={() => handleDeleteConversation(conv)}
+                              title="Delete conversation"
+                              className="p-1.5 rounded-lg text-ink-muted hover:text-rose-700 hover:bg-rose-50 cursor-pointer disabled:opacity-40"
+                            >
+                              {deletingConvId === conv.id ? (
+                                <Loader2 size={13} className="animate-spin" />
+                              ) : (
+                                <Trash2 size={13} />
+                              )}
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </aside>
+        </div>
+      )}
+
+      {/* ====================================================================
+          5. SAVED VOCABULARY SLIDE-OVER DRAWER (SYNCED WITH user_learned_words)
       ==================================================================== */}
       {savedDrawerOpen && (
         <div

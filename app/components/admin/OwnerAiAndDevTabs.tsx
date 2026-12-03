@@ -1,7 +1,7 @@
 // app/components/admin/OwnerAiAndDevTabs.tsx
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useAuth } from "@clerk/clerk-react";
 import {
   RefreshCw,
@@ -20,13 +20,20 @@ import {
   CheckCircle2,
   Clock,
   Users,
+  Play,
+  Square,
+  Wrench,
+  ChevronDown,
+  ChevronUp,
 } from "lucide-react";
 
 interface AiPricingRates {
   gemini_input_per_1m_usd: number;
+  gemini_audio_input_per_1m_usd?: number;
   gemini_cached_per_1m_usd: number;
   gemini_output_per_1m_usd: number;
   monlam_tts_per_1k_chars_usd: number;
+  monlam_tts_per_min_usd?: number;
   usd_to_gbp: number;
 }
 
@@ -41,21 +48,32 @@ interface AiUsageSummary {
   tts_cache_hits: number;
   tts_local_hits: number;
   tts_error_requests: number;
+  tts_rate_limited_requests?: number;
   tts_live_chars: number;
   tts_total_chars: number;
   tts_cache_hit_rate_pct: number;
   input_tokens: number;
+  text_input_tokens?: number;
+  audio_input_tokens?: number;
   cached_input_tokens: number;
   output_tokens: number;
   thought_tokens: number;
   total_tokens: number;
   audio_seconds: number;
+  stt_eval_audio_seconds?: number;
+  tts_audio_seconds?: number;
   total_cost_usd: number;
   total_cost_gbp: number;
   gemini_cost_usd: number;
+  gemini_cost_gbp?: number;
   tts_cost_usd: number;
+  tts_cost_gbp?: number;
   unique_users: number;
   unique_conversations: number;
+  gemini_configured?: boolean;
+  monlam_configured?: boolean;
+  tts_mode?: string;
+  daily_token_limit?: number;
 }
 
 interface DailyUserRow {
@@ -69,11 +87,13 @@ interface DailyUserRow {
   tts_live_count: number;
   tts_cache_hits: number;
   input_tokens: number;
+  audio_input_tokens?: number;
   cached_input_tokens: number;
   output_tokens: number;
   thought_tokens: number;
   total_tokens: number;
   audio_seconds: number;
+  tts_audio_seconds?: number;
   tts_live_chars: number;
   cost_usd: number;
   cost_gbp: number;
@@ -93,11 +113,13 @@ interface ConversationRow {
   tts_live_count: number;
   tts_cache_hits: number;
   input_tokens: number;
+  audio_input_tokens?: number;
   cached_input_tokens: number;
   output_tokens: number;
   thought_tokens: number;
   total_tokens: number;
   tts_live_chars: number;
+  tts_audio_seconds?: number;
   cost_usd: number;
   cost_gbp: number;
 }
@@ -112,6 +134,7 @@ interface RequestRow {
   level: string;
   dialect: string;
   input_tokens: number;
+  audio_input_tokens?: number;
   cached_input_tokens: number;
   output_tokens: number;
   thought_tokens: number;
@@ -122,6 +145,9 @@ interface RequestRow {
   latency_ms: number;
   status: string;
   error_code: string;
+  finish_reason?: string;
+  model_version?: string;
+  upstream_request_id?: string;
   cost_usd: number;
   cost_gbp: number;
 }
@@ -130,6 +156,13 @@ interface TtsCacheStats {
   cached_clips: number;
   total_hits: number;
   total_kb: number;
+  total_audio_seconds?: number;
+}
+
+interface VoiceOption {
+  id: string;
+  label: string;
+  dialect: string;
 }
 
 interface AiUsagePayload {
@@ -139,6 +172,32 @@ interface AiUsagePayload {
   by_conversation: ConversationRow[];
   recent_requests: RequestRow[];
   tts_cache_stats: TtsCacheStats;
+  available_voices?: VoiceOption[];
+}
+
+interface TtsTestResult {
+  ok: boolean;
+  source?: string;
+  endpoint_used?: string;
+  http_status?: number;
+  voice_name?: string;
+  char_count?: number;
+  latency_ms?: number;
+  upstream_latency_ms?: number | null;
+  monlam_latency_ms?: number | null;
+  byte_size?: number;
+  audio_seconds?: number;
+  mime_type?: string;
+  reported_cost_usd?: number | null;
+  effective_cost_usd?: number;
+  inferred_usd_per_1k_chars?: number | null;
+  inferred_usd_per_min?: number | null;
+  service_request_id?: string;
+  raw_json_keys?: string[];
+  response_headers?: Record<string, string>;
+  audio_base64?: string;
+  error_code?: string;
+  error_detail?: string;
 }
 
 interface AllowlistRow {
@@ -148,6 +207,15 @@ interface AllowlistRow {
   added_by: string;
   created_at: string;
 }
+
+const FALLBACK_VOICES: VoiceOption[] = [
+  { id: "lhasa_female", label: "Lhasa Female (Default)", dialect: "lhasa" },
+  { id: "lhasa_male", label: "Lhasa Male (Default)", dialect: "lhasa" },
+  { id: "amdo_female", label: "Amdo Female (Default)", dialect: "amdo" },
+  { id: "amdo_male", label: "Amdo Male (Default)", dialect: "amdo" },
+  { id: "kham_female", label: "Kham Female (Default)", dialect: "kham" },
+  { id: "kham_male", label: "Kham Male (Default)", dialect: "kham" },
+];
 
 function fmtUsd(val: number): string {
   const n = Number(val) || 0;
@@ -163,6 +231,15 @@ function fmtGbp(val: number): string {
 
 function fmtInt(val: number): string {
   return (Number(val) || 0).toLocaleString("en-GB");
+}
+
+function fmtSecs(val: number | undefined): string {
+  const n = Number(val) || 0;
+  if (n <= 0) return "0s";
+  if (n < 60) return `${n.toFixed(n < 10 ? 1 : 0)}s`;
+  const m = Math.floor(n / 60);
+  const s = Math.round(n % 60);
+  return `${m}m ${s}s`;
 }
 
 function fmtTimeShort(iso: string): string {
@@ -187,7 +264,7 @@ function csvCell(v: unknown): string {
 }
 
 // ============================================================================
-// TAB 2: AI USAGE & COST METERING
+// TAB 2: AI USAGE, COST METERING & LIVE MONLAM DIAGNOSTICS
 // ============================================================================
 export function OwnerAiUsageTab({
   vaultToken,
@@ -205,6 +282,35 @@ export function OwnerAiUsageTab({
   const [loading, setLoading] = useState<boolean>(true);
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  // Live Monlam TTS Diagnostic state
+  const [diagOpen, setDiagOpen] = useState<boolean>(false);
+  const [diagText, setDiagText] = useState<string>("བཀྲ་ཤིས་བདེ་ལེགས།");
+  const [diagVoice, setDiagVoice] = useState<string>("lhasa_female");
+  const [diagMode, setDiagMode] = useState<"sync" | "stream">("sync");
+  const [diagBypassCache, setDiagBypassCache] = useState<boolean>(true);
+  const [diagRunning, setDiagRunning] = useState<boolean>(false);
+  const [diagResult, setDiagResult] = useState<TtsTestResult | null>(null);
+  const [diagShowDetails, setDiagShowDetails] = useState<boolean>(false);
+  const [diagPlaying, setDiagPlaying] = useState<boolean>(false);
+  const diagAudioRef = useRef<HTMLAudioElement | null>(null);
+
+  const stopDiagAudio = useCallback(() => {
+    if (diagAudioRef.current) {
+      diagAudioRef.current.onended = null;
+      diagAudioRef.current.onerror = null;
+      try {
+        diagAudioRef.current.pause();
+        diagAudioRef.current.currentTime = 0;
+      } catch {}
+      diagAudioRef.current = null;
+    }
+    setDiagPlaying(false);
+  }, []);
+
+  useEffect(() => {
+    return () => stopDiagAudio();
+  }, [stopDiagAudio]);
 
   const loadUsage = useCallback(
     async (isRefresh = false) => {
@@ -252,11 +358,76 @@ export function OwnerAiUsageTab({
     loadUsage(false);
   }, [loadUsage]);
 
+  const handleRunMonlamTest = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!vaultToken || diagRunning) return;
+    stopDiagAudio();
+    setDiagRunning(true);
+    setDiagResult(null);
+
+    try {
+      const clerkToken = await getToken();
+      if (!clerkToken) throw new Error("Authentication unavailable.");
+
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/admin/ai/test-tts`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${clerkToken}`,
+          "X-Payments-Token": vaultToken,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          text: diagText.trim() || "བཀྲ་ཤིས་བདེ་ལེགས།",
+          voice_name: diagVoice,
+          mode: diagMode,
+          bypass_cache: diagBypassCache,
+        }),
+      });
+
+      if (res.status === 401) {
+        onUnauthorized("Your Owner Vault session expired. Please unlock again.");
+        return;
+      }
+
+      const json: TtsTestResult = await res.json();
+      setDiagResult(json);
+      loadUsage(true);
+    } catch (err: unknown) {
+      setDiagResult({
+        ok: false,
+        error_code: "network_error",
+        error_detail: err instanceof Error ? err.message : "Request failed.",
+      });
+    } finally {
+      setDiagRunning(false);
+    }
+  };
+
+  const handlePlayDiagAudio = async () => {
+    if (!diagResult?.audio_base64) return;
+    if (diagPlaying) {
+      stopDiagAudio();
+      return;
+    }
+    stopDiagAudio();
+    const mime = diagResult.mime_type || "audio/mpeg";
+    const audio = new Audio(`data:${mime};base64,${diagResult.audio_base64}`);
+    diagAudioRef.current = audio;
+    audio.onended = () => setDiagPlaying(false);
+    audio.onerror = () => setDiagPlaying(false);
+    try {
+      setDiagPlaying(true);
+      await audio.play();
+    } catch {
+      setDiagPlaying(false);
+    }
+  };
+
   const handleExportCsv = () => {
     if (!data) return;
     let headers: string[] = [];
     let rows: unknown[][] = [];
-    let filename = `loplao-ai-usage-${activeSubView}-${days}d.csv`;
+    const filename = `loplao-ai-usage-${activeSubView}-${days}d.csv`;
 
     if (activeSubView === "daily") {
       headers = [
@@ -269,12 +440,14 @@ export function OwnerAiUsageTab({
         "TTS Live Calls",
         "TTS Cache/Local Hits",
         "TTS Live Chars",
-        "Input Tokens",
+        "TTS Audio Seconds",
+        "Input Tokens (Total Non-Cached)",
+        "Audio Input Tokens",
         "Cached Tokens",
         "Output Tokens",
         "Thought Tokens",
         "Total Tokens",
-        "Audio Seconds",
+        "Total Audio Seconds",
         "Cost (USD)",
         "Cost (GBP)",
       ];
@@ -288,7 +461,9 @@ export function OwnerAiUsageTab({
         d.tts_live_count,
         d.tts_cache_hits,
         d.tts_live_chars,
+        d.tts_audio_seconds ?? 0,
         d.input_tokens,
+        d.audio_input_tokens ?? 0,
         d.cached_input_tokens,
         d.output_tokens,
         d.thought_tokens,
@@ -311,6 +486,8 @@ export function OwnerAiUsageTab({
         "TTS Live",
         "TTS Cache Hits",
         "TTS Live Chars",
+        "TTS Audio Seconds",
+        "Audio Input Tokens",
         "Total Tokens",
         "Cost (USD)",
         "Cost (GBP)",
@@ -328,6 +505,8 @@ export function OwnerAiUsageTab({
         c.tts_live_count,
         c.tts_cache_hits,
         c.tts_live_chars,
+        c.tts_audio_seconds ?? 0,
+        c.audio_input_tokens ?? 0,
         c.total_tokens,
         c.cost_usd.toFixed(6),
         c.cost_gbp.toFixed(6),
@@ -342,6 +521,7 @@ export function OwnerAiUsageTab({
         "Level",
         "Dialect",
         "Input Tokens",
+        "Audio Input Tokens",
         "Cached Tokens",
         "Output Tokens",
         "Thought Tokens",
@@ -352,6 +532,9 @@ export function OwnerAiUsageTab({
         "Latency (ms)",
         "Status",
         "Error Code",
+        "Finish Reason",
+        "Model Version",
+        "Upstream Request ID",
         "Cost (USD)",
         "Cost (GBP)",
       ];
@@ -364,6 +547,7 @@ export function OwnerAiUsageTab({
         r.level,
         r.dialect,
         r.input_tokens,
+        r.audio_input_tokens ?? 0,
         r.cached_input_tokens,
         r.output_tokens,
         r.thought_tokens,
@@ -374,6 +558,9 @@ export function OwnerAiUsageTab({
         r.latency_ms,
         r.status,
         r.error_code,
+        r.finish_reason ?? "",
+        r.model_version ?? "",
+        r.upstream_request_id ?? "",
         r.cost_usd.toFixed(6),
         r.cost_gbp.toFixed(6),
       ]);
@@ -403,6 +590,15 @@ export function OwnerAiUsageTab({
   const s = data?.summary;
   const p = data?.pricing;
   const cacheStats = data?.tts_cache_stats;
+  const voices =
+    data?.available_voices && data.available_voices.length > 0
+      ? data.available_voices
+      : FALLBACK_VOICES;
+  const fx = p?.usd_to_gbp ?? 0.79;
+  const geminiGbp = s?.gemini_cost_gbp ?? (s?.gemini_cost_usd ?? 0) * fx;
+  const ttsGbp = s?.tts_cost_gbp ?? (s?.tts_cost_usd ?? 0) * fx;
+  const textInTok = s?.text_input_tokens ?? Math.max(0, (s?.input_tokens ?? 0) - (s?.audio_input_tokens ?? 0));
+  const audioInTok = s?.audio_input_tokens ?? 0;
 
   return (
     <div className="space-y-6 animate-in fade-in duration-200">
@@ -433,7 +629,20 @@ export function OwnerAiUsageTab({
           </select>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => setDiagOpen((v) => !v)}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border text-xs font-bold transition-colors cursor-pointer ${
+              diagOpen
+                ? "bg-brand text-ink border-brand"
+                : "bg-brand-light/70 border-brand/40 text-ink hover:border-ink"
+            }`}
+          >
+            <Wrench size={13} />
+            Test Monlam TTS
+          </button>
+
           <button
             type="button"
             onClick={() => loadUsage(true)}
@@ -443,6 +652,7 @@ export function OwnerAiUsageTab({
             <RefreshCw size={13} className={refreshing ? "animate-spin" : ""} />
             Refresh
           </button>
+
           <button
             type="button"
             onClick={handleExportCsv}
@@ -454,6 +664,242 @@ export function OwnerAiUsageTab({
           </button>
         </div>
       </div>
+
+      {/* LIVE MONLAM TTS DIAGNOSTIC PANEL */}
+      {diagOpen && (
+        <div className="bg-surface border-2 border-brand/50 rounded-2xl p-5 shadow-sm space-y-4 animate-in fade-in duration-150">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <div className="text-[10px] font-bold uppercase tracking-widest text-brand-dark mb-0.5">
+                Owner Live Diagnostic
+              </div>
+              <h3 className="font-serif text-xl text-ink">Test Monlam Tibetan TTS &amp; Verify Real Cost</h3>
+              <p className="text-xs text-ink-muted mt-0.5">
+                Use <strong>Sync JSON</strong> to see Monlam&apos;s exact reported USD cost and auto-computed{" "}
+                <code>$/1K chars</code> rate, or test <strong>WAV Stream</strong> for low-latency production playback.
+              </p>
+            </div>
+            <div className="flex items-center gap-2 text-[11px] font-bold">
+              <span
+                className={`px-2.5 py-1 rounded-full border ${
+                  s?.monlam_configured
+                    ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+                    : "bg-rose-50 border-rose-200 text-rose-800"
+                }`}
+              >
+                {s?.monlam_configured ? "MONLAM_API_KEY Set" : "MONLAM_API_KEY Missing"}
+              </span>
+              <span className="px-2.5 py-1 rounded-full bg-paper border border-border-subtle text-ink-muted">
+                Live Mode: {s?.tts_mode === "sync_json" ? "Sync JSON" : "WAV Stream"}
+              </span>
+            </div>
+          </div>
+
+          <form onSubmit={handleRunMonlamTest} className="grid grid-cols-1 md:grid-cols-12 gap-3">
+            <div className="md:col-span-5">
+              <label className="block text-[10px] font-bold uppercase tracking-widest text-ink-muted mb-1">
+                Tibetan Phrase
+              </label>
+              <input
+                type="text"
+                value={diagText}
+                maxLength={500}
+                onChange={(e) => setDiagText(e.target.value)}
+                placeholder="བཀྲ་ཤིས་བདེ་ལེགས།"
+                className="w-full px-3.5 py-2 rounded-xl bg-paper/70 border border-border-strong focus:border-ink font-tibetan text-xl leading-[1.6] text-ink focus:outline-none"
+              />
+            </div>
+
+            <div className="md:col-span-4">
+              <label className="block text-[10px] font-bold uppercase tracking-widest text-ink-muted mb-1">
+                Tibetan Voice ({voices.length} Official Voices)
+              </label>
+              <select
+                value={diagVoice}
+                onChange={(e) => setDiagVoice(e.target.value)}
+                className="w-full px-3 py-2.5 rounded-xl bg-paper/70 border border-border-subtle focus:border-ink text-xs font-semibold text-ink focus:outline-none cursor-pointer"
+              >
+                {voices.map((v) => (
+                  <option key={v.id} value={v.id}>
+                    {v.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="md:col-span-3">
+              <label className="block text-[10px] font-bold uppercase tracking-widest text-ink-muted mb-1">
+                Endpoint Mode
+              </label>
+              <select
+                value={diagMode}
+                onChange={(e) => setDiagMode(e.target.value === "stream" ? "stream" : "sync")}
+                className="w-full px-3 py-2.5 rounded-xl bg-paper/70 border border-border-subtle focus:border-ink text-xs font-semibold text-ink focus:outline-none cursor-pointer"
+              >
+                <option value="sync">Sync JSON (Shows Exact Cost)</option>
+                <option value="stream">WAV Stream (Production)</option>
+              </select>
+            </div>
+
+            <div className="md:col-span-12 flex flex-wrap items-center justify-between gap-3 pt-1">
+              <label className="inline-flex items-center gap-2 text-xs text-ink-light cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={diagBypassCache}
+                  onChange={(e) => setDiagBypassCache(e.target.checked)}
+                  className="accent-ink"
+                />
+                <span>Bypass local &amp; Supabase cache (force 1 live Monlam API call)</span>
+              </label>
+
+              <button
+                type="submit"
+                disabled={diagRunning || !diagText.trim()}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-ink hover:bg-ink-light text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+              >
+                {diagRunning ? <Loader2 size={14} className="animate-spin" /> : <Volume2 size={14} />}
+                {diagRunning ? "Testing Monlam..." : "Run Live TTS Test"}
+              </button>
+            </div>
+          </form>
+
+          {diagResult && (
+            <div
+              className={`rounded-2xl p-4 border text-xs space-y-3 ${
+                diagResult.ok
+                  ? "bg-emerald-50/70 border-emerald-200 text-ink"
+                  : "bg-rose-50 border-rose-200 text-rose-900"
+              }`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 font-bold">
+                  {diagResult.ok ? (
+                    <CheckCircle2 size={16} className="text-emerald-600 shrink-0" />
+                  ) : (
+                    <AlertCircle size={16} className="text-rose-600 shrink-0" />
+                  )}
+                  <span>
+                    {diagResult.ok
+                      ? `Success · HTTP ${diagResult.http_status ?? 200} (${diagResult.endpoint_used})`
+                      : `Failed · ${diagResult.error_code || "error"} (HTTP ${diagResult.http_status ?? "—"})`}
+                  </span>
+                </div>
+
+                {diagResult.ok && diagResult.audio_base64 && (
+                  <button
+                    type="button"
+                    onClick={handlePlayDiagAudio}
+                    className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold cursor-pointer ${
+                      diagPlaying
+                        ? "bg-brand text-ink"
+                        : "bg-ink text-white hover:bg-ink-light"
+                    }`}
+                  >
+                    {diagPlaying ? <Square size={11} fill="currentColor" /> : <Play size={11} fill="currentColor" />}
+                    {diagPlaying ? "Stop Audio" : "Play Synthesized Audio"}
+                  </button>
+                )}
+              </div>
+
+              {diagResult.ok ? (
+                <>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    <div className="bg-surface rounded-xl p-2.5 border border-border-subtle">
+                      <div className="text-[10px] uppercase tracking-wider text-ink-muted font-bold">
+                        Latency &amp; Clip
+                      </div>
+                      <div className="font-mono font-bold text-ink mt-0.5">
+                        {diagResult.latency_ms}ms · {fmtSecs(diagResult.audio_seconds)}
+                      </div>
+                      <div className="text-[10px] text-ink-muted">
+                        {Math.round((diagResult.byte_size ?? 0) / 1024)} KB ({diagResult.mime_type})
+                      </div>
+                    </div>
+
+                    <div className="bg-surface rounded-xl p-2.5 border border-border-subtle">
+                      <div className="text-[10px] uppercase tracking-wider text-ink-muted font-bold">
+                        Monlam Reported Cost
+                      </div>
+                      <div className="font-mono font-bold text-ink mt-0.5">
+                        {diagResult.reported_cost_usd != null
+                          ? `$${diagResult.reported_cost_usd.toFixed(6)}`
+                          : "Not returned (stream)"}
+                      </div>
+                      <div className="text-[10px] text-ink-muted">
+                        {diagResult.char_count} chars · {diagResult.voice_name}
+                      </div>
+                    </div>
+
+                    <div className="bg-surface rounded-xl p-2.5 border border-border-subtle">
+                      <div className="text-[10px] uppercase tracking-wider text-ink-muted font-bold">
+                        Inferred Rate / 1K Chars
+                      </div>
+                      <div className="font-mono font-bold text-emerald-700 mt-0.5">
+                        {diagResult.inferred_usd_per_1k_chars != null
+                          ? `$${diagResult.inferred_usd_per_1k_chars.toFixed(4)} / 1K`
+                          : "Run Sync JSON mode"}
+                      </div>
+                      {diagResult.inferred_usd_per_min != null && (
+                        <div className="text-[10px] text-ink-muted">
+                          ~${diagResult.inferred_usd_per_min.toFixed(4)} / min
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="bg-surface rounded-xl p-2.5 border border-border-subtle">
+                      <div className="text-[10px] uppercase tracking-wider text-ink-muted font-bold">
+                        Monlam Request ID
+                      </div>
+                      <div className="font-mono text-[11px] font-bold text-ink mt-0.5 truncate" title={diagResult.service_request_id || ""}>
+                        {diagResult.service_request_id || "—"}
+                      </div>
+                      <div className="text-[10px] text-ink-muted">Source: {diagResult.source}</div>
+                    </div>
+                  </div>
+
+                  {diagResult.inferred_usd_per_1k_chars != null && (
+                    <div className="bg-surface border border-emerald-200 rounded-xl px-3 py-2 text-[11px] text-ink">
+                      <strong>Tip:</strong> Set{" "}
+                      <code className="bg-paper px-1.5 py-0.5 rounded font-mono">
+                        MONLAM_TTS_COST_PER_1K_CHARS_USD={diagResult.inferred_usd_per_1k_chars.toFixed(6)}
+                      </code>{" "}
+                      in Render (or set{" "}
+                      <code className="bg-paper px-1.5 py-0.5 rounded font-mono">MONLAM_TTS_PREFER_SYNC=true</code>
+                      ) so every future &amp; historical live TTS call meters to the exact cent.
+                    </div>
+                  )}
+                </>
+              ) : (
+                <div className="font-mono text-[11px] bg-white/80 rounded-xl p-3 border border-rose-200 break-words">
+                  {diagResult.error_detail || "No error detail returned."}
+                </div>
+              )}
+
+              <button
+                type="button"
+                onClick={() => setDiagShowDetails((v) => !v)}
+                className="inline-flex items-center gap-1 text-[11px] font-bold text-ink-muted hover:text-ink cursor-pointer"
+              >
+                {diagShowDetails ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+                {diagShowDetails ? "Hide raw headers & JSON keys" : "Show raw headers & JSON keys"}
+              </button>
+
+              {diagShowDetails && (
+                <pre className="bg-ink text-paper rounded-xl p-3 text-[10px] font-mono overflow-x-auto max-h-44">
+                  {JSON.stringify(
+                    {
+                      raw_json_keys: diagResult.raw_json_keys,
+                      response_headers: diagResult.response_headers,
+                    },
+                    null,
+                    2
+                  )}
+                </pre>
+              )}
+            </div>
+          )}
+        </div>
+      )}
 
       {errorMsg && (
         <div className="bg-rose-50 border border-rose-200 rounded-2xl p-4 flex items-center gap-2.5 text-sm text-rose-800">
@@ -473,8 +919,9 @@ export function OwnerAiUsageTab({
               <Coins size={16} className="text-brand" />
             </div>
             <div className="font-serif text-3xl mb-1">{fmtGbp(s.total_cost_gbp)}</div>
-            <div className="text-xs text-white/75">
-              {fmtUsd(s.total_cost_usd)} · Voice: {fmtUsd(s.tts_cost_usd)}
+            <div className="text-[11px] text-white/80 leading-snug">
+              {fmtUsd(s.total_cost_usd)} · Gemini {fmtGbp(geminiGbp)} ({fmtUsd(s.gemini_cost_usd)}) ·
+              Voice {fmtGbp(ttsGbp)} ({fmtUsd(s.tts_cost_usd)})
             </div>
           </div>
 
@@ -489,8 +936,8 @@ export function OwnerAiUsageTab({
               {fmtInt(s.total_tokens)}
             </div>
             <div className="text-[11px] text-ink-muted leading-snug">
-              In: {fmtInt(s.input_tokens)} · Cached: {fmtInt(s.cached_input_tokens)} · Out+Think:{" "}
-              {fmtInt(s.output_tokens + s.thought_tokens)}
+              Text: {fmtInt(textInTok)} · Audio: {fmtInt(audioInTok)} · Cached:{" "}
+              {fmtInt(s.cached_input_tokens)} · Out+Think: {fmtInt(s.output_tokens + s.thought_tokens)}
             </div>
           </div>
 
@@ -501,12 +948,22 @@ export function OwnerAiUsageTab({
               </span>
               <Volume2 size={16} className="text-emerald-600" />
             </div>
-            <div className="font-serif text-2xl sm:text-3xl text-ink mb-1">
-              {s.tts_cache_hit_rate_pct}%
+            <div className="flex items-baseline gap-2 mb-1">
+              <span className="font-serif text-2xl sm:text-3xl text-ink">
+                {s.tts_cache_hit_rate_pct}%
+              </span>
+              {s.tts_error_requests > 0 && (
+                <span className="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-200 text-[10px] font-bold">
+                  {s.tts_error_requests} err
+                  {(s.tts_rate_limited_requests ?? 0) > 0
+                    ? ` (${s.tts_rate_limited_requests} 429)`
+                    : ""}
+                </span>
+              )}
             </div>
             <div className="text-[11px] text-ink-muted leading-snug">
-              Live: {fmtInt(s.tts_live_requests)} ({fmtInt(s.tts_live_chars)} chars) · Free cache:{" "}
-              {fmtInt(s.tts_cache_hits + s.tts_local_hits)}
+              Live: {fmtInt(s.tts_live_requests)} ({fmtInt(s.tts_live_chars)} ch) · Free:{" "}
+              {fmtInt(s.tts_cache_hits + s.tts_local_hits)} · Audio: {fmtSecs(s.tts_audio_seconds)}
             </div>
           </div>
 
@@ -521,8 +978,9 @@ export function OwnerAiUsageTab({
               {fmtInt(s.total_requests)}
             </div>
             <div className="text-[11px] text-ink-muted leading-snug">
-              {s.unique_users} user(s) · {s.unique_conversations} conv(s) ·{" "}
-              {Math.round(s.audio_seconds)}s audio
+              {s.unique_users} user(s) · {s.unique_conversations} conv(s) · Mic{" "}
+              {fmtSecs(s.stt_eval_audio_seconds ?? s.audio_seconds)} · TTS{" "}
+              {fmtSecs(s.tts_audio_seconds)}
             </div>
           </div>
         </div>
@@ -531,26 +989,32 @@ export function OwnerAiUsageTab({
       {/* Pricing Basis & Cache Health Banner */}
       {p && cacheStats && (
         <div className="bg-brand-light/55 border border-brand/35 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-ink">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
             <strong className="uppercase tracking-wider text-[10px] text-brand-dark">
               Active Cost Formula:
             </strong>
-            <span>Input ${p.gemini_input_per_1m_usd}/1M</span>
+            <span>Text In ${p.gemini_input_per_1m_usd}/1M</span>
+            <span>·</span>
+            <span>Audio In ${p.gemini_audio_input_per_1m_usd ?? p.gemini_input_per_1m_usd}/1M</span>
             <span>·</span>
             <span>Cached ${p.gemini_cached_per_1m_usd}/1M</span>
             <span>·</span>
-            <span>Output+Thinking ${p.gemini_output_per_1m_usd}/1M</span>
+            <span>Out+Think ${p.gemini_output_per_1m_usd}/1M</span>
             <span>·</span>
             <span>
-              TTS ${p.monlam_tts_per_1k_chars_usd}/1K chars{" "}
-              {p.monlam_tts_per_1k_chars_usd === 0 ? "(set Render env once rate confirmed)" : ""}
+              Monlam{" "}
+              {p.monlam_tts_per_1k_chars_usd > 0
+                ? `$${p.monlam_tts_per_1k_chars_usd}/1K ch`
+                : (p.monlam_tts_per_min_usd ?? 0) > 0
+                ? `$${p.monlam_tts_per_min_usd}/min`
+                : "$0 fallback (click Test Monlam TTS to inspect exact rate)"}
             </span>
           </div>
           <div className="inline-flex items-center gap-1.5 font-semibold text-ink-light">
             <Database size={13} className="text-brand-dark" />
             <span>
               Global TTS Cache: {fmtInt(cacheStats.cached_clips)} clips ({cacheStats.total_kb} KB ·{" "}
-              {fmtInt(cacheStats.total_hits)} total saves)
+              {fmtSecs(cacheStats.total_audio_seconds)} · {fmtInt(cacheStats.total_hits)} saves)
             </span>
           </div>
         </div>
@@ -590,8 +1054,8 @@ export function OwnerAiUsageTab({
                   <th className="px-4 py-3">Date (UTC)</th>
                   <th className="px-4 py-3">Developer</th>
                   <th className="px-4 py-3">Calls (Chat / STT / Eval)</th>
-                  <th className="px-4 py-3">TTS (Live / Cache / Chars)</th>
-                  <th className="px-4 py-3">Tokens (In / Cached / Out+Think)</th>
+                  <th className="px-4 py-3">TTS (Live / Free / Chars / Audio)</th>
+                  <th className="px-4 py-3">Tokens (In / Audio / Cached / Out+Think)</th>
                   <th className="px-4 py-3 text-right">Daily Cost</th>
                 </tr>
               </thead>
@@ -613,7 +1077,7 @@ export function OwnerAiUsageTab({
                       {row.chat_count} / {row.stt_count} / {row.eval_count}
                       {row.audio_seconds > 0 && (
                         <span className="text-[11px] text-ink-muted ml-1">
-                          ({Math.round(row.audio_seconds)}s)
+                          ({fmtSecs(row.audio_seconds)})
                         </span>
                       )}
                     </td>
@@ -621,10 +1085,13 @@ export function OwnerAiUsageTab({
                       <span className="font-semibold text-ink">{row.tts_live_count}</span> live ·{" "}
                       <span className="text-emerald-700 font-semibold">{row.tts_cache_hits}</span> free ·{" "}
                       {fmtInt(row.tts_live_chars)} ch
+                      {(row.tts_audio_seconds ?? 0) > 0 && (
+                        <span className="text-ink-muted"> · {fmtSecs(row.tts_audio_seconds)}</span>
+                      )}
                     </td>
                     <td className="px-4 py-3 text-ink-light whitespace-nowrap font-mono text-[11px]">
-                      {fmtInt(row.input_tokens)} / {fmtInt(row.cached_input_tokens)} /{" "}
-                      {fmtInt(row.output_tokens + row.thought_tokens)}
+                      {fmtInt(row.input_tokens)} / {fmtInt(row.audio_input_tokens ?? 0)} /{" "}
+                      {fmtInt(row.cached_input_tokens)} / {fmtInt(row.output_tokens + row.thought_tokens)}
                     </td>
                     <td className="px-4 py-3 text-right whitespace-nowrap">
                       <div className="font-bold text-ink">{fmtGbp(row.cost_gbp)}</div>
@@ -649,7 +1116,7 @@ export function OwnerAiUsageTab({
                   <th className="px-4 py-3">Developer</th>
                   <th className="px-4 py-3">Mode &amp; Conv ID</th>
                   <th className="px-4 py-3">Turns (Chat / STT / Eval)</th>
-                  <th className="px-4 py-3">TTS (Live / Cache)</th>
+                  <th className="px-4 py-3">TTS (Live / Free / Audio)</th>
                   <th className="px-4 py-3">Total Tokens</th>
                   <th className="px-4 py-3 text-right">Conversation Cost</th>
                 </tr>
@@ -682,9 +1149,17 @@ export function OwnerAiUsageTab({
                     <td className="px-4 py-3 text-ink-light whitespace-nowrap">
                       {c.tts_live_count} live ({fmtInt(c.tts_live_chars)} ch) ·{" "}
                       <span className="text-emerald-700 font-semibold">{c.tts_cache_hits}</span> free
+                      {(c.tts_audio_seconds ?? 0) > 0 && (
+                        <span className="text-ink-muted"> · {fmtSecs(c.tts_audio_seconds)}</span>
+                      )}
                     </td>
                     <td className="px-4 py-3 font-mono text-[11px] text-ink">
                       {fmtInt(c.total_tokens)}
+                      {(c.audio_input_tokens ?? 0) > 0 && (
+                        <span className="text-[10px] text-ink-muted ml-1">
+                          ({fmtInt(c.audio_input_tokens ?? 0)} aud)
+                        </span>
+                      )}
                     </td>
                     <td className="px-4 py-3 text-right whitespace-nowrap">
                       <div className="font-bold text-ink">{fmtGbp(c.cost_gbp)}</div>
@@ -708,7 +1183,7 @@ export function OwnerAiUsageTab({
                   <th className="px-4 py-3">Time</th>
                   <th className="px-4 py-3">Developer</th>
                   <th className="px-4 py-3">Endpoint &amp; Mode</th>
-                  <th className="px-4 py-3">Tokens / Chars</th>
+                  <th className="px-4 py-3">Tokens / Chars &amp; Audio</th>
                   <th className="px-4 py-3">Latency &amp; Status</th>
                   <th className="px-4 py-3 text-right">Request Cost</th>
                 </tr>
@@ -722,7 +1197,18 @@ export function OwnerAiUsageTab({
                   </tr>
                 )}
                 {data?.recent_requests.map((r) => (
-                  <tr key={r.id} className="hover:bg-paper/50">
+                  <tr
+                    key={r.id}
+                    className="hover:bg-paper/50"
+                    title={
+                      [
+                        r.model_version ? `Model: ${r.model_version}` : "",
+                        r.upstream_request_id ? `Req ID: ${r.upstream_request_id}` : "",
+                      ]
+                        .filter(Boolean)
+                        .join(" · ") || undefined
+                    }
+                  >
                     <td className="px-4 py-2.5 text-ink-muted whitespace-nowrap">
                       {fmtTimeShort(r.created_at)}
                     </td>
@@ -746,7 +1232,8 @@ export function OwnerAiUsageTab({
                     <td className="px-4 py-2.5 font-mono text-[11px] text-ink-light whitespace-nowrap">
                       {r.endpoint === "tts" ? (
                         <span>
-                          {fmtInt(r.tts_chars)} chars ·{" "}
+                          {fmtInt(r.tts_chars)} ch
+                          {r.audio_seconds > 0 ? ` · ${fmtSecs(r.audio_seconds)}` : ""} ·{" "}
                           <strong
                             className={
                               r.tts_source === "monlam_live" ? "text-amber-700" : "text-emerald-700"
@@ -761,9 +1248,13 @@ export function OwnerAiUsageTab({
                         </span>
                       ) : (
                         <span>
-                          In {fmtInt(r.input_tokens)} · Ca {fmtInt(r.cached_input_tokens)} · Out{" "}
+                          In {fmtInt(r.input_tokens)}
+                          {(r.audio_input_tokens ?? 0) > 0
+                            ? ` (${fmtInt(r.audio_input_tokens ?? 0)} aud)`
+                            : ""}{" "}
+                          · Ca {fmtInt(r.cached_input_tokens)} · Out{" "}
                           {fmtInt(r.output_tokens + r.thought_tokens)}
-                          {r.audio_seconds > 0 ? ` · ${r.audio_seconds}s` : ""}
+                          {r.audio_seconds > 0 ? ` · ${fmtSecs(r.audio_seconds)}` : ""}
                         </span>
                       )}
                     </td>
@@ -776,6 +1267,11 @@ export function OwnerAiUsageTab({
                       ) : (
                         <span className="text-[10px] font-bold text-rose-700">
                           {r.status} {r.error_code ? `(${r.error_code})` : ""}
+                        </span>
+                      )}
+                      {r.finish_reason && r.finish_reason !== "STOP" && (
+                        <span className="ml-1.5 px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[9px] font-bold">
+                          {r.finish_reason}
                         </span>
                       )}
                     </td>
