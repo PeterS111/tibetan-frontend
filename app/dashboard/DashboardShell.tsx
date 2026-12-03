@@ -124,7 +124,7 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
     { name: "Lessons", href: "/dashboard/lessons", icon: BookOpen },
     { name: "Phrases", href: "/dashboard/phrases", icon: MessagesSquare },
     { name: "Stories", href: "/dashboard/stories", icon: BookOpenText },
-    { name: "Certificates", href: "/dashboard/certificates", icon: Award },
+    { name: "Progress", href: "/dashboard/progress", icon: BarChart2 },
   ];
   const ownerItems = isPaymentsOwner
     ? [{ name: "Payments & Orders", href: "/dashboard/payments", icon: Receipt }]
@@ -143,8 +143,10 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
   const isNavItemActive = (href: string) => {
     if (!pathname) return false;
     if (href === "/dashboard") return pathname === "/dashboard";
-    if (href === "/dashboard/certificates") {
+    if (href === "/dashboard/progress") {
       return (
+        pathname === "/dashboard/progress" ||
+        pathname.startsWith("/dashboard/progress/") ||
         pathname === "/dashboard/certificates" ||
         pathname.startsWith("/dashboard/certificates/") ||
         pathname === "/dashboard/certificate" ||
