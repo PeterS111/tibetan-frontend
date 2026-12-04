@@ -311,10 +311,10 @@ const SPEED_OPTIONS: { id: SpeedId; label: string; rate: number }[] = [
   { id: "natural", label: "Natural", rate: 1.08 },
 ];
 
-const INPUT_KIND_CYCLE: { id: InputKind; label: string; placeholder: string }[] = [
-  { id: "tibetan", label: "ཀ Tibetan", placeholder: "Tap the mic, or type Tibetan here…" },
-  { id: "phonetic", label: "Phonetic", placeholder: "Tap the mic, or type phonetics (e.g. Tashi delek)…" },
-  { id: "english", label: "English", placeholder: "Tap the mic, or type in English…" },
+const INPUT_KIND_CYCLE: { id: InputKind; label: string; shortLabel: string; placeholder: string }[] = [
+  { id: "tibetan", label: "ཀ Tibetan", shortLabel: "ཀ", placeholder: "Tap mic, or type Tibetan…" },
+  { id: "phonetic", label: "Phonetic", shortLabel: "Ph", placeholder: "Tap mic, or type phonetics…" },
+  { id: "english", label: "English", shortLabel: "En", placeholder: "Tap mic, or type English…" },
 ];
 
 const STARTER_CARDS: Record<ModeId, [StarterCard[], StarterCard[], StarterCard[]]> = {
@@ -2140,7 +2140,7 @@ export default function AiTutorPage() {
       : undefined;
 
   const inputPlaceholder = latestPronounceTarget
-    ? "Tap the gold mic to pronounce the phrase above, or type a new phrase…"
+    ? "Tap mic to pronounce, or type…"
     : activeInputKindObj.placeholder;
 
   const cycleInputKind = () => {
@@ -2213,11 +2213,11 @@ export default function AiTutorPage() {
       {/* ====================================================================
           1. TOP HEADER BAR (TITLE + HISTORY + SAVED + LEVEL PILL + SETTINGS)
       ==================================================================== */}
-      <div className="shrink-0 relative z-20 px-4 sm:px-6 pb-2.5 border-b border-border-subtle">
-        <div className="max-w-4xl mx-auto flex items-center justify-between gap-2">
+      <div className="shrink-0 relative z-20 px-3 sm:px-6 pb-2.5 border-b border-border-subtle">
+        <div className="max-w-4xl mx-auto flex items-center justify-between gap-1.5 sm:gap-2">
           {/* Left: Title + Ready status dot */}
-          <div className="flex items-center gap-2.5 min-w-0">
-            <h1 className="font-serif font-semibold text-xl sm:text-2xl text-ink truncate">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
+            <h1 className="font-serif font-semibold text-base sm:text-2xl text-ink truncate">
               AI Tutor
             </h1>
             {healthReady === true && (
@@ -2241,7 +2241,7 @@ export default function AiTutorPage() {
           </div>
 
           {/* Right: History + Saved Words + Level Pill + New Chat + Settings Gear */}
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
             {/* History Drawer Button */}
             <button
               type="button"
@@ -2250,9 +2250,9 @@ export default function AiTutorPage() {
                 setHistoryDrawerOpen(true);
               }}
               title="Past conversations"
-              className="inline-flex items-center gap-1.5 bg-surface border border-border-subtle hover:border-brand rounded-full px-2.5 sm:px-3 py-1.5 text-xs font-semibold text-ink shadow-2xs transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1 sm:gap-1.5 bg-surface border border-border-subtle hover:border-brand rounded-full px-2 sm:px-3 py-1.5 min-h-[36px] sm:min-h-[32px] text-xs font-semibold text-ink shadow-2xs transition-colors cursor-pointer"
             >
-              <History size={13} className="text-brand-dark" />
+              <History size={13} className="text-brand-dark shrink-0" />
               <span className="hidden sm:inline">History</span>
               {savedConversations.length > 0 && (
                 <span className="bg-paper border border-border-subtle text-ink-muted font-bold text-[10px] rounded-full px-1.5 py-0.5 leading-none">
@@ -2266,9 +2266,9 @@ export default function AiTutorPage() {
               type="button"
               onClick={() => setSavedDrawerOpen(true)}
               title="View your saved vocabulary"
-              className="inline-flex items-center gap-1.5 bg-surface border border-border-subtle hover:border-brand rounded-full px-2.5 sm:px-3 py-1.5 text-xs font-semibold text-ink shadow-2xs transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1 sm:gap-1.5 bg-surface border border-border-subtle hover:border-brand rounded-full px-2 sm:px-3 py-1.5 min-h-[36px] sm:min-h-[32px] text-xs font-semibold text-ink shadow-2xs transition-colors cursor-pointer"
             >
-              <Bookmark size={13} className="text-brand-dark" />
+              <Bookmark size={13} className="text-brand-dark shrink-0" />
               <span className="hidden sm:inline">Saved</span>
               <span className="bg-brand-light text-brand-dark font-bold text-[10px] rounded-full px-1.5 py-0.5 leading-none">
                 {savedWordItems.length}
@@ -2276,15 +2276,16 @@ export default function AiTutorPage() {
             </button>
 
             {/* Level Selector Pill (B1 / B2 / PI / I) */}
-            <div className="inline-flex items-center gap-1.5 bg-surface border border-border-subtle rounded-full pl-1 pr-2 py-1 shadow-2xs">
-              <span className="bg-brand text-ink font-bold text-[11px] rounded-full px-2 py-0.5 leading-none">
+            <div className="relative inline-flex items-center gap-1 sm:gap-1.5 bg-surface border border-border-subtle hover:border-brand rounded-full pl-1 pr-1.5 sm:pr-2 py-1 min-h-[36px] sm:min-h-[32px] shadow-2xs transition-colors">
+              <span className="bg-brand text-ink font-bold text-[11px] rounded-full px-1.5 sm:px-2 py-0.5 leading-none pointer-events-none">
                 {currentLevel.badge}
               </span>
+              <ChevronDown size={13} className="text-ink-muted sm:hidden pointer-events-none" />
               <select
                 value={level}
                 onChange={(e) => handleLevelChange(e.target.value as LevelId)}
                 aria-label="Select Tibetan proficiency level"
-                className="bg-transparent text-xs sm:text-sm font-semibold text-ink focus:outline-none cursor-pointer pr-0.5 max-w-[96px] sm:max-w-none"
+                className="absolute inset-0 w-full h-full opacity-0 sm:static sm:w-auto sm:h-auto sm:opacity-100 bg-transparent text-xs sm:text-sm font-semibold text-ink focus:outline-none cursor-pointer sm:pr-0.5"
               >
                 {LEVELS.map((lv) => (
                   <option key={lv.id} value={lv.id}>
@@ -2515,7 +2516,7 @@ export default function AiTutorPage() {
                 key={m.id}
                 type="button"
                 onClick={() => handleModeChange(m.id)}
-                className={`relative inline-flex items-center gap-1.5 px-3.5 py-2.5 text-xs sm:text-sm whitespace-nowrap border-b-[3px] transition-colors cursor-pointer ${
+                className={`relative inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2.5 min-h-[40px] text-xs sm:text-sm whitespace-nowrap border-b-[3px] transition-colors cursor-pointer ${
                   active
                     ? "border-brand text-ink font-semibold"
                     : "border-transparent text-ink-muted hover:text-ink"
@@ -2544,7 +2545,7 @@ export default function AiTutorPage() {
       </div>
 
       {/* Mode Description Strip */}
-      <div className="shrink-0 px-4 sm:px-6 pt-2.5 pb-1">
+      <div className="shrink-0 px-3 sm:px-6 pt-2.5 pb-1">
         <div className="max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
           <div>
             <strong className="text-ink">{currentMode.label}:</strong>{" "}
@@ -2571,7 +2572,7 @@ export default function AiTutorPage() {
 
       {/* Custom Reading Passage Input Drawer (Read Mode) */}
       {mode === "read" && customReadOpen && (
-        <div className="shrink-0 px-4 sm:px-6 pt-2">
+        <div className="shrink-0 px-3 sm:px-6 pt-2">
           <div className="max-w-4xl mx-auto bg-surface border border-border-strong rounded-2xl p-4 shadow-sm animate-in fade-in">
             <label className="block text-[11px] font-bold uppercase tracking-wider text-ink-muted mb-1.5">
               Paste any Tibetan passage — we&apos;ll add tap-to-gloss, phonetics &amp; audio
@@ -2607,7 +2608,7 @@ export default function AiTutorPage() {
 
       {/* Notices & Error Banners */}
       {(infoNotice || errorBanner) && (
-        <div className="shrink-0 px-4 sm:px-6 pt-2 space-y-1.5">
+        <div className="shrink-0 px-3 sm:px-6 pt-2 space-y-1.5">
           {infoNotice && (
             <div className="max-w-4xl mx-auto px-4 py-2 rounded-2xl bg-brand-light border border-brand/30 text-ink text-xs font-medium flex items-center justify-between gap-2">
               <span>{infoNotice}</span>
@@ -2641,7 +2642,7 @@ export default function AiTutorPage() {
       {/* ====================================================================
           2. SCROLLABLE STAGE (PER-MODE STARTER CARDS OR ACTIVE CONVERSATION)
       ==================================================================== */}
-      <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar px-4 sm:px-6 py-3">
+      <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar px-3 sm:px-6 py-3">
         <div className="max-w-4xl mx-auto">
           {loadingConvId ? (
             <div className="py-16 flex flex-col items-center justify-center text-ink-muted">
@@ -2863,13 +2864,13 @@ export default function AiTutorPage() {
                               { targetMode: msg.msgMode ?? mode }
                             )
                           }
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface border border-border-subtle hover:border-ink text-[11px] font-bold text-ink cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 sm:py-1 min-h-[36px] sm:min-h-0 rounded-full bg-surface border border-border-subtle hover:border-ink text-[11px] font-bold text-ink cursor-pointer"
                         >
                           <Volume2 size={12} /> Hear
                         </button>
 
                         {selectedWordNorm && savedWordKeys.has(selectedWordNorm) ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-bold">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1.5 sm:py-1 min-h-[36px] sm:min-h-0 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-bold">
                             <Check size={12} /> Saved
                           </span>
                         ) : (
@@ -2883,7 +2884,7 @@ export default function AiTutorPage() {
                                 selectedWordNorm || undefined
                               )
                             }
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-ink text-white hover:bg-ink-light text-[11px] font-bold disabled:opacity-50 cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 sm:py-1 min-h-[36px] sm:min-h-0 rounded-full bg-ink text-white hover:bg-ink-light text-[11px] font-bold disabled:opacity-50 cursor-pointer"
                           >
                             {savingWordKey === selectedWordNorm ? (
                               <Loader2 size={11} className="animate-spin" />
@@ -2908,7 +2909,7 @@ export default function AiTutorPage() {
 
                 const renderActionPills = (includeRepeatAfterMe: boolean) =>
                   msg.tibetan ? (
-                    <div className="flex flex-wrap items-center gap-2 mt-3.5">
+                    <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 mt-3.5">
                       <button
                         type="button"
                         disabled={isLoadingNorm}
@@ -2919,7 +2920,7 @@ export default function AiTutorPage() {
                             targetMode: msg.msgMode ?? mode,
                           })
                         }
-                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-semibold transition-colors cursor-pointer ${
+                        className={`inline-flex items-center gap-1.5 px-3 py-2 sm:py-1.5 min-h-[40px] sm:min-h-[32px] rounded-full border text-xs font-semibold transition-colors cursor-pointer ${
                           isPlayingNorm
                             ? "bg-brand text-ink border-brand"
                             : "bg-paper border-border-subtle text-ink hover:border-ink"
@@ -2945,7 +2946,7 @@ export default function AiTutorPage() {
                             targetMode: msg.msgMode ?? mode,
                           })
                         }
-                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-semibold transition-colors cursor-pointer ${
+                        className={`inline-flex items-center gap-1.5 px-3 py-2 sm:py-1.5 min-h-[40px] sm:min-h-[32px] rounded-full border text-xs font-semibold transition-colors cursor-pointer ${
                           isPlayingSlow
                             ? "bg-brand text-ink border-brand"
                             : "bg-paper border-border-subtle text-ink hover:border-ink"
@@ -2966,7 +2967,7 @@ export default function AiTutorPage() {
                           <button
                             type="button"
                             onClick={() => stopRecording(false)}
-                            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-rose-600 text-white text-xs font-bold animate-pulse cursor-pointer"
+                            className="inline-flex items-center gap-1.5 px-3.5 py-2 sm:py-1.5 min-h-[40px] sm:min-h-[32px] rounded-full bg-rose-600 text-white text-xs font-bold animate-pulse cursor-pointer"
                           >
                             <Square size={10} fill="currentColor" />
                             <span>Stop &amp; Check ({formatTimer(recordSeconds)})</span>
@@ -2986,7 +2987,7 @@ export default function AiTutorPage() {
                                 text: msg.tibetan,
                               })
                             }
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FDECEA] border border-[#F3C2BC] text-[#B3261E] hover:bg-[#fbdad6] text-xs font-semibold transition-colors disabled:opacity-45 cursor-pointer"
+                            className="inline-flex items-center gap-1.5 px-3 py-2 sm:py-1.5 min-h-[40px] sm:min-h-[32px] rounded-full bg-[#FDECEA] border border-[#F3C2BC] text-[#B3261E] hover:bg-[#fbdad6] text-xs font-semibold transition-colors disabled:opacity-45 cursor-pointer"
                           >
                             {isEvaluatingThis ? (
                               <Loader2 size={12} className="animate-spin" />
@@ -3004,7 +3005,7 @@ export default function AiTutorPage() {
                           type="button"
                           disabled={allSaved || savingMsgId === msg.id}
                           onClick={() => saveWordsToVocabulary(bubbleWords, msg.id)}
-                          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-semibold transition-colors cursor-pointer ${
+                          className={`inline-flex items-center gap-1.5 px-3 py-2 sm:py-1.5 min-h-[40px] sm:min-h-[32px] rounded-full border text-xs font-semibold transition-colors cursor-pointer ${
                             allSaved
                               ? "bg-emerald-50 border-emerald-200 text-emerald-700 cursor-default"
                               : "bg-paper border-border-subtle text-ink hover:border-ink"
@@ -3024,13 +3025,21 @@ export default function AiTutorPage() {
                   ) : null;
 
                 return (
-                  <div key={msg.id} className="flex items-start gap-3">
-                    <div className="w-9 h-9 rounded-full bg-ink text-paper font-serif font-bold text-sm flex items-center justify-center shrink-0 mt-0.5 shadow-2xs">
+                  <div key={msg.id} className="flex items-start sm:gap-3">
+                    <div className="hidden sm:flex w-9 h-9 rounded-full bg-ink text-paper font-serif font-bold text-sm items-center justify-center shrink-0 mt-0.5 shadow-2xs">
                       L
                     </div>
 
                     <div className="flex-1 min-w-0 max-w-[660px]">
-                      <div className="bg-surface border border-border-subtle rounded-[20px] rounded-tl-[4px] p-4 sm:p-5 shadow-sm">
+                      <div className="bg-surface border border-border-subtle rounded-[20px] rounded-tl-[4px] p-3.5 sm:p-5 shadow-sm">
+                        <div className="flex sm:hidden items-center gap-1.5 mb-1.5">
+                          <span className="w-5 h-5 rounded-full bg-ink text-paper font-serif font-bold text-[10px] inline-flex items-center justify-center shrink-0">
+                            L
+                          </span>
+                          <span className="text-[11px] font-semibold text-ink-muted">
+                            Gen-la
+                          </span>
+                        </div>
                         {isAskReply ? (
                           <>
                             {msg.english && (
@@ -3117,7 +3126,7 @@ export default function AiTutorPage() {
 
                         {msg.feedback && msg.feedback.message && (
                           <div
-                            className={`mt-3 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm border ${
+                            className={`mt-3 rounded-xl px-3 sm:px-3.5 py-2.5 text-xs sm:text-sm border ${
                               msg.feedback.status === "good"
                                 ? "bg-[#E8F5EE] border-emerald-200 text-[#1E6B43]"
                                 : "bg-amber-50 border-amber-200 text-amber-900"
@@ -3250,7 +3259,7 @@ export default function AiTutorPage() {
                                       : "english"
                                   )
                                 }
-                                className="px-3.5 py-1.5 rounded-full bg-surface border border-border-subtle hover:border-brand text-xs font-medium text-ink shadow-2xs transition-colors cursor-pointer"
+                                className="inline-flex items-center px-3.5 py-1.5 min-h-[36px] sm:min-h-[32px] rounded-full bg-surface border border-border-subtle hover:border-brand text-xs font-medium text-ink shadow-2xs transition-colors cursor-pointer"
                               >
                                 <span
                                   className={
@@ -3271,7 +3280,7 @@ export default function AiTutorPage() {
               })}
 
               {(isTranscribing || isSending) && (
-                <div className="flex items-center gap-2 text-xs font-bold text-ink-muted pl-12">
+                <div className="flex items-center gap-2 text-xs font-bold text-ink-muted pl-1 sm:pl-12">
                   <Loader2 size={14} className="animate-spin text-brand-dark" />
                   <span>
                     {isTranscribing
@@ -3290,7 +3299,7 @@ export default function AiTutorPage() {
       {/* ====================================================================
           3. BOTTOM INPUT BAR + AUTO-COLLAPSING "GO DEEPER WITH LOPLAO" ROW
       ==================================================================== */}
-      <footer className="shrink-0 px-4 sm:px-6 pt-2 pb-2.5 bg-paper border-t border-border-subtle/70">
+      <footer className="shrink-0 px-3 sm:px-6 pt-2 pb-3 md:pb-2.5 bg-paper border-t border-border-subtle/70">
         <div className="max-w-4xl mx-auto">
           {isRecording ? (
             <div className="bg-surface border-2 border-brand rounded-full px-3.5 py-2 flex items-center justify-between gap-3 shadow-sm">
@@ -3339,7 +3348,7 @@ export default function AiTutorPage() {
                 e.preventDefault();
                 sendTurn();
               }}
-              className="flex items-center gap-2 bg-surface border border-border-subtle focus-within:border-brand rounded-full p-1.5 shadow-sm transition-colors"
+              className="flex items-center gap-1 sm:gap-2 bg-surface border border-border-subtle focus-within:border-brand rounded-full p-1 sm:p-1.5 shadow-sm transition-colors"
             >
               <button
                 type="button"
@@ -3361,16 +3370,19 @@ export default function AiTutorPage() {
                 maxLength={8000}
                 onChange={(e) => setInputText(e.target.value)}
                 placeholder={inputPlaceholder}
-                className="flex-1 min-w-0 bg-transparent px-2 py-2 text-sm sm:text-[15px] text-ink placeholder:text-ink-muted focus:outline-none"
+                className="flex-1 min-w-0 bg-transparent px-1.5 sm:px-2 py-2 text-sm sm:text-[15px] text-ink placeholder:text-ink-muted focus:outline-none"
               />
 
               <button
                 type="button"
                 onClick={cycleInputKind}
                 title="Switch input mode (Tibetan / Phonetic / English)"
-                className="px-3 py-1.5 rounded-full bg-brand-light hover:bg-brand/30 text-ink text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+                aria-label={`Input mode: ${activeInputKindObj.label}`}
+                className="inline-flex items-center justify-center px-2 sm:px-3 py-1.5 min-h-[36px] sm:min-h-0 rounded-full bg-brand-light hover:bg-brand/30 text-ink text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer"
               >
-                {activeInputKindObj.label} ▾
+                <span className="sm:hidden">{activeInputKindObj.shortLabel}</span>
+                <span className="hidden sm:inline">{activeInputKindObj.label}</span>
+                <span className="ml-0.5">▾</span>
               </button>
 
               <button
@@ -3394,7 +3406,7 @@ export default function AiTutorPage() {
           </div>
 
           {/* Fixed "Go deeper with Loplao" Row */}
-          <div className="mt-2 pt-2 border-t border-border-subtle">
+          <div className="hidden md:block mt-2 pt-2 border-t border-border-subtle">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
                 <span className="text-[10px] font-bold uppercase tracking-widest text-ink-muted shrink-0">
