@@ -3,6 +3,7 @@
 
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { useRouter } from "next/navigation";
+import { useAuth } from "@clerk/clerk-react";
 import { Award, ArrowRight } from "lucide-react";
 import { MobileStepPlayer } from "../MobileStepPlayer";
 import QuizModule from "@/app/components/QuizModule";
@@ -13,6 +14,7 @@ import { generateCapstoneQuiz, SKILLS } from "@/app/data/lesson7";
 
 export function MobileLesson7() {
   const router = useRouter();
+  const { getToken } = useAuth();
   const { playAudio, stopAudio, playErrorBeep, playingItem } = useAudio();
   const { isDevUnlocked, refreshProgress } = useDevBypass();
   const { markComplete } = useLessonProgress(3);
@@ -60,6 +62,39 @@ export function MobileLesson7() {
             if (parsed >= 80) setHasPassed(true);
           }
         }
+
+        const masteryRaw = localStorage.getItem("tibetan_mastery_scores_mod_7");
+        if (masteryRaw) {
+          const masteryParsed = JSON.parse(masteryRaw);
+          const candidateScores: number[] = [];
+          if (typeof masteryParsed === "number") {
+            candidateScores.push(masteryParsed);
+          } else if (masteryParsed && typeof masteryParsed === "object") {
+            for (const val of Object.values(masteryParsed as Record<string, unknown>)) {
+              if (typeof val === "number") {
+                candidateScores.push(val);
+              } else if (val && typeof val === "object") {
+                const obj = val as Record<string, unknown>;
+                const pct =
+                  typeof obj.percentage === "number"
+                    ? obj.percentage
+                    : typeof obj.score === "number" && typeof obj.total === "number" && obj.total > 0
+                      ? (obj.score / obj.total) * 100
+                      : typeof obj.best === "number"
+                        ? obj.best
+                        : null;
+                if (pct !== null) candidateScores.push(pct);
+              }
+            }
+          }
+          for (const s of candidateScores) {
+            if (!isNaN(s) && s >= 0 && s <= 100) {
+              const rounded = Math.round(s);
+              setBestScore((prev) => (prev !== null ? Math.max(prev, rounded) : rounded));
+              if (rounded >= 80) setHasPassed(true);
+            }
+          }
+        }
       } catch {
         // Ignore localStorage read errors
       }
@@ -67,14 +102,11 @@ export function MobileLesson7() {
 
     const fetchCertificate = async () => {
       try {
-        const token =
-          typeof window !== "undefined"
-            ? localStorage.getItem("token") || localStorage.getItem("tibetan_token")
-            : null;
-        const headers: HeadersInit = token ? { Authorization: `Bearer ${token}` } : {};
-        const res = await fetch("/api/certificates", {
-          headers,
-          credentials: "include",
+        const token = await getToken();
+        if (!token || cancelled) return;
+        const apiUrl = process.env.NEXT_PUBLIC_API_URL || "";
+        const res = await fetch(`${apiUrl}/api/certificates`, {
+          headers: { Authorization: `Bearer ${token}` },
         });
         if (!res.ok || cancelled) return;
         const data = await res.json();
@@ -108,7 +140,7 @@ export function MobileLesson7() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [getToken]);
 
   const handleCapstoneComplete = useCallback(
     async (score: number, total: number) => {
@@ -268,7 +300,7 @@ export function MobileLesson7() {
                     <button
                       type="button"
                       onClick={() => router.push("/dashboard/certificate")}
-                      className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-brand text-white text-[13.5px] font-semibold flex items-center justify-center gap-2 shadow-sm active:scale-[0.99] transition"
+                      className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-[13.5px] font-semibold flex items-center justify-center gap-2 shadow-sm active:scale-[0.99] transition"
                     >
                       <Award className="w-4 h-4" />
                       View &amp; Print Certificate

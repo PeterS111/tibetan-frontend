@@ -13,6 +13,8 @@ import {
   Loader2,
   Sparkles,
   AlertCircle,
+  Menu,
+  X,
 } from "lucide-react";
 
 import {
@@ -102,6 +104,7 @@ const LEVEL_OPTIONS = [
 
 export default function CoursesPage() {
   const [activeTab, setActiveTab] = useState<CourseTabId>("winter");
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const formRef = useRef<HTMLDivElement>(null);
 
   // Registration Form State
@@ -337,8 +340,65 @@ export default function CoursesPage() {
                 </button>
               </Link>
             </SignedIn>
+
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
+              aria-expanded={mobileMenuOpen}
+              className="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-lg text-white/85 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+            >
+              {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
+            </button>
           </div>
         </div>
+
+        {mobileMenuOpen && (
+          <div className="md:hidden bg-ink border-t border-white/10 px-6 py-4 space-y-1">
+            <Link
+              href="/"
+              onClick={() => setMobileMenuOpen(false)}
+              className="block py-2.5 text-sm font-medium text-white/80 hover:text-white transition-colors"
+            >
+              Home
+            </Link>
+            <Link
+              href="/courses"
+              onClick={() => setMobileMenuOpen(false)}
+              className="block py-2.5 text-sm font-semibold text-brand transition-colors"
+            >
+              Live Courses
+            </Link>
+            <Link
+              href="/shop"
+              onClick={() => setMobileMenuOpen(false)}
+              className="block py-2.5 text-sm font-medium text-white/80 hover:text-white transition-colors"
+            >
+              Shop
+            </Link>
+            <Link
+              href="/oxford-visitorship"
+              onClick={() => setMobileMenuOpen(false)}
+              className="block py-2.5 text-sm font-medium text-white/80 hover:text-white transition-colors"
+            >
+              Visitorship
+            </Link>
+            <Link
+              href="/about"
+              onClick={() => setMobileMenuOpen(false)}
+              className="block py-2.5 text-sm font-medium text-white/80 hover:text-white transition-colors"
+            >
+              About
+            </Link>
+            <Link
+              href="/support"
+              onClick={() => setMobileMenuOpen(false)}
+              className="block py-2.5 text-sm font-medium text-white/80 hover:text-white transition-colors"
+            >
+              Contact
+            </Link>
+          </div>
+        )}
       </nav>
 
       {/* ====================================================================
@@ -369,7 +429,7 @@ export default function CoursesPage() {
                   key={t.id}
                   type="button"
                   onClick={() => switchTab(t.id as CourseTabId)}
-                  className={`px-3 sm:px-5 py-2 rounded-xl sm:rounded-full text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
+                  className={`px-2 sm:px-5 py-2 rounded-xl sm:rounded-full text-[11px] sm:text-xs font-bold uppercase tracking-wider whitespace-nowrap transition-all cursor-pointer ${
                     active
                       ? "bg-brand text-ink shadow-sm"
                       : "text-white/80 hover:text-white"
@@ -966,24 +1026,24 @@ export default function CoursesPage() {
                         return (
                           <label
                             key={pkg.id}
-                            className={`flex items-center justify-between p-4 rounded-2xl border cursor-pointer transition-all ${
+                            className={`flex items-center justify-between gap-3 p-4 rounded-2xl border cursor-pointer transition-all ${
                               checked
                                 ? "bg-brand-light/60 border-brand"
                                 : "bg-paper/40 border-border-subtle hover:border-brand/50"
                             }`}
                           >
-                            <div className="flex items-center gap-3">
+                            <div className="flex items-center gap-3 min-w-0">
                               <input
                                 type="checkbox"
                                 checked={checked}
                                 onChange={() => togglePackage(pkg.id)}
-                                className="w-4 h-4 accent-ink"
+                                className="w-4 h-4 shrink-0 accent-ink"
                               />
                               <span className="text-sm font-medium text-ink">
                                 {pkg.label}
                               </span>
                             </div>
-                            <span className="font-serif text-lg text-ink font-bold">
+                            <span className="font-serif text-lg text-ink font-bold shrink-0 whitespace-nowrap">
                               {pkg.priceLabel}
                             </span>
                           </label>

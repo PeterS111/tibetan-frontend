@@ -2216,8 +2216,8 @@ export default function AiTutorPage() {
       <div className="shrink-0 relative z-20 px-3 sm:px-6 pb-2.5 border-b border-border-subtle">
         <div className="max-w-4xl mx-auto flex items-center justify-between gap-1.5 sm:gap-2">
           {/* Left: Title + Ready status dot */}
-          <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
-            <h1 className="font-serif font-semibold text-base sm:text-2xl text-ink truncate">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            <h1 className="font-serif font-semibold text-base sm:text-2xl text-ink whitespace-nowrap shrink-0">
               AI Tutor
             </h1>
             {healthReady === true && (
@@ -2250,7 +2250,7 @@ export default function AiTutorPage() {
                 setHistoryDrawerOpen(true);
               }}
               title="Past conversations"
-              className="inline-flex items-center gap-1 sm:gap-1.5 bg-surface border border-border-subtle hover:border-brand rounded-full px-2 sm:px-3 py-1.5 min-h-[36px] sm:min-h-[32px] text-xs font-semibold text-ink shadow-2xs transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1 sm:gap-1.5 bg-surface border border-border-subtle hover:border-brand rounded-full px-1.5 sm:px-3 py-1 sm:py-1.5 min-h-[32px] text-xs font-semibold text-ink shadow-2xs transition-colors cursor-pointer"
             >
               <History size={13} className="text-brand-dark shrink-0" />
               <span className="hidden sm:inline">History</span>
@@ -2266,7 +2266,7 @@ export default function AiTutorPage() {
               type="button"
               onClick={() => setSavedDrawerOpen(true)}
               title="View your saved vocabulary"
-              className="inline-flex items-center gap-1 sm:gap-1.5 bg-surface border border-border-subtle hover:border-brand rounded-full px-2 sm:px-3 py-1.5 min-h-[36px] sm:min-h-[32px] text-xs font-semibold text-ink shadow-2xs transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1 sm:gap-1.5 bg-surface border border-border-subtle hover:border-brand rounded-full px-1.5 sm:px-3 py-1 sm:py-1.5 min-h-[32px] text-xs font-semibold text-ink shadow-2xs transition-colors cursor-pointer"
             >
               <Bookmark size={13} className="text-brand-dark shrink-0" />
               <span className="hidden sm:inline">Saved</span>
@@ -2276,7 +2276,7 @@ export default function AiTutorPage() {
             </button>
 
             {/* Level Selector Pill (B1 / B2 / PI / I) */}
-            <div className="relative inline-flex items-center gap-1 sm:gap-1.5 bg-surface border border-border-subtle hover:border-brand rounded-full pl-1 pr-1.5 sm:pr-2 py-1 min-h-[36px] sm:min-h-[32px] shadow-2xs transition-colors">
+            <div className="relative inline-flex items-center gap-0.5 sm:gap-1.5 bg-surface border border-border-subtle hover:border-brand rounded-full pl-1 pr-1 sm:pr-2 py-1 min-h-[32px] shadow-2xs transition-colors">
               <span className="bg-brand text-ink font-bold text-[11px] rounded-full px-1.5 sm:px-2 py-0.5 leading-none pointer-events-none">
                 {currentLevel.badge}
               </span>
@@ -2301,9 +2301,9 @@ export default function AiTutorPage() {
                 type="button"
                 onClick={() => handleStartNewChat()}
                 title={`New ${currentMode.label} conversation (current chat stays saved in History)`}
-                className="w-9 h-9 rounded-full bg-surface border border-border-subtle hover:border-ink text-ink-light hover:text-ink flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
+                className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-surface border border-border-subtle hover:border-ink text-ink-light hover:text-ink flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
               >
-                <Plus size={16} />
+                <Plus size={15} />
               </button>
             )}
 
@@ -2317,7 +2317,7 @@ export default function AiTutorPage() {
                 }}
                 title="Tutor settings"
                 aria-label="Tutor settings"
-                className={`w-9 h-9 rounded-full border flex items-center justify-center transition-colors shadow-2xs cursor-pointer ${
+                className={`w-8 h-8 sm:w-9 sm:h-9 rounded-full border flex items-center justify-center transition-colors shadow-2xs cursor-pointer ${
                   settingsOpen
                     ? "bg-ink text-white border-ink"
                     : "bg-surface border-border-subtle text-ink hover:border-ink"
@@ -2506,41 +2506,47 @@ export default function AiTutorPage() {
         </div>
 
         {/* 5 Mode Tabs */}
-        <div className="max-w-4xl mx-auto mt-2 -mb-[11px] flex items-center gap-1 overflow-x-auto custom-scrollbar">
-          {MODES.map((m) => {
-            const active = mode === m.id;
-            const rec = currentLevel.recommendedModes.includes(m.id);
-            const hasThread = messagesByMode[m.id].length > 0;
-            return (
-              <button
-                key={m.id}
-                type="button"
-                onClick={() => handleModeChange(m.id)}
-                className={`relative inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2.5 min-h-[40px] text-xs sm:text-sm whitespace-nowrap border-b-[3px] transition-colors cursor-pointer ${
-                  active
-                    ? "border-brand text-ink font-semibold"
-                    : "border-transparent text-ink-muted hover:text-ink"
-                }`}
-              >
-                {renderModeIcon(m.id)}
-                <span>{m.label}</span>
-                {rec && (
-                  <span
-                    className="w-1.5 h-1.5 rounded-full bg-brand ml-0.5"
-                    title="Recommended for your level"
-                  />
-                )}
-                {!active && hasThread && (
-                  <span
-                    className="text-[9px] font-bold text-ink-muted bg-surface border border-border-subtle rounded-full px-1.5 leading-tight"
-                    title="Active conversation"
-                  >
-                    {messagesByMode[m.id].filter((x) => x.role === "assistant").length}
-                  </span>
-                )}
-              </button>
-            );
-          })}
+        <div className="relative max-w-4xl mx-auto mt-2 -mb-[11px]">
+          <div className="flex items-center gap-1 overflow-x-auto custom-scrollbar pr-8 md:pr-0">
+            {MODES.map((m) => {
+              const active = mode === m.id;
+              const rec = currentLevel.recommendedModes.includes(m.id);
+              const hasThread = messagesByMode[m.id].length > 0;
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => handleModeChange(m.id)}
+                  className={`relative inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2.5 min-h-[40px] text-xs sm:text-sm whitespace-nowrap border-b-[3px] transition-colors cursor-pointer ${
+                    active
+                      ? "border-brand text-ink font-semibold"
+                      : "border-transparent text-ink-muted hover:text-ink"
+                  }`}
+                >
+                  {renderModeIcon(m.id)}
+                  <span>{m.label}</span>
+                  {rec && (
+                    <span
+                      className="w-1.5 h-1.5 rounded-full bg-brand ml-0.5"
+                      title="Recommended for your level"
+                    />
+                  )}
+                  {!active && hasThread && (
+                    <span
+                      className="text-[9px] font-bold text-ink-muted bg-surface border border-border-subtle rounded-full px-1.5 leading-tight"
+                      title="Active conversation"
+                    >
+                      {messagesByMode[m.id].filter((x) => x.role === "assistant").length}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-paper to-transparent md:hidden"
+          />
         </div>
       </div>
 
@@ -3234,7 +3240,7 @@ export default function AiTutorPage() {
                             </span>
                             <Link
                               href={msg.lessonSuggestion.url}
-                              className="sm:ml-auto font-bold text-ink hover:text-brand-dark whitespace-nowrap inline-flex items-center gap-1"
+                              className="-ml-3 sm:ml-auto font-bold text-ink hover:text-brand-dark whitespace-nowrap inline-flex items-center gap-1 min-h-[44px] sm:min-h-0 py-2 sm:py-0 px-3 sm:px-0 rounded-lg hover:bg-brand/10 sm:hover:bg-transparent transition-colors"
                             >
                               Open lesson <ChevronRight size={14} />
                             </Link>
@@ -3401,7 +3407,7 @@ export default function AiTutorPage() {
           )}
 
           {/* Contextual Hint Line */}
-          <div className="text-center text-[11px] text-ink-muted mt-1.5">
+          <div className="text-center text-[11px] leading-snug text-ink-muted mt-1.5 mb-1 md:mb-0 px-4 sm:px-0">
             {currentMode.hint}
           </div>
 

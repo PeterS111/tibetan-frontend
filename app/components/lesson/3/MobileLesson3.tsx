@@ -78,6 +78,11 @@ export function MobileLesson3() {
     router.push("/dashboard/lessons");
   };
 
+  const raQuiz = useMemo(() => generateSuperscriptQuiz("ra"), []);
+  const laQuiz = useMemo(() => generateSuperscriptQuiz("la"), []);
+  const saQuiz = useMemo(() => generateSuperscriptQuiz("sa"), []);
+  const finalQuiz = useMemo(() => generateFinalQuiz(), []);
+
   const practiceGroups = useMemo(() => [
     {
       name: "Stacks",
@@ -140,7 +145,7 @@ export function MobileLesson3() {
     switch (currentStep) {
       case 0:
         return (
-          <div className="pb-4">
+          <div className="pb-10">
             <div className="bg-surface rounded-[1.5rem] border border-border-subtle shadow-sm overflow-hidden">
               
 			  
@@ -173,11 +178,11 @@ export function MobileLesson3() {
                         key={s.key}
                         type="button"
                         onClick={() => playAudio(s.headLabel)}
-                        className="px-2 py-1 flex flex-col items-center justify-center active:scale-95 transition-transform"
+                        className="px-1.5 py-1 flex flex-col items-center justify-center active:scale-95 transition-transform"
                         aria-label={`Play ${s.name} audio`}
                       >
                         <div className="font-tibetan text-2xl text-ink leading-normal">{s.head}</div>
-                        <div className="text-[9px] uppercase tracking-widest text-ink-muted font-bold mt-0.5 flex items-center justify-center gap-1">
+                        <div className="text-[9px] uppercase tracking-wider sm:tracking-widest text-ink-muted font-bold mt-0.5 flex items-center justify-center gap-1">
                           <span>{s.combos.length} Stacks</span>
                           {isPlaying ? (
                             <Loader2 size={10} className="animate-spin text-brand-dark shrink-0" />
@@ -293,21 +298,21 @@ export function MobileLesson3() {
       case 3: return renderSuperscriptGrid(0); // Ra-go
       case 4: return (
         <div className="pb-6">
-          <QuizModule moduleId={3} title="Mastery Check · Ra-go" intro="Test your spelling and recognition." questions={generateSuperscriptQuiz("ra")} playAudio={playAudio} stopAudio={stopAudio} playingItem={playingItem} playErrorBeep={playErrorBeep} hideHeader={true} isUnlockTest={false} />
+          <QuizModule moduleId={3} title="Mastery Check · Ra-go" intro="Test your spelling and recognition." questions={raQuiz} playAudio={playAudio} stopAudio={stopAudio} playingItem={playingItem} playErrorBeep={playErrorBeep} hideHeader={true} isUnlockTest={false} />
         </div>
       );
 
       case 5: return renderSuperscriptGrid(1); // La-go
       case 6: return (
         <div className="pb-6">
-          <QuizModule moduleId={3} title="Mastery Check · La-go" intro="Test your spelling and recognition." questions={generateSuperscriptQuiz("la")} playAudio={playAudio} stopAudio={stopAudio} playingItem={playingItem} playErrorBeep={playErrorBeep} hideHeader={true} isUnlockTest={false} />
+          <QuizModule moduleId={3} title="Mastery Check · La-go" intro="Test your spelling and recognition." questions={laQuiz} playAudio={playAudio} stopAudio={stopAudio} playingItem={playingItem} playErrorBeep={playErrorBeep} hideHeader={true} isUnlockTest={false} />
         </div>
       );
 
       case 7: return renderSuperscriptGrid(2); // Sa-go
       case 8: return (
         <div className="pb-6">
-          <QuizModule moduleId={3} title="Mastery Check · Sa-go" intro="Test your spelling and recognition." questions={generateSuperscriptQuiz("sa")} playAudio={playAudio} stopAudio={stopAudio} playingItem={playingItem} playErrorBeep={playErrorBeep} hideHeader={true} isUnlockTest={false} />
+          <QuizModule moduleId={3} title="Mastery Check · Sa-go" intro="Test your spelling and recognition." questions={saQuiz} playAudio={playAudio} stopAudio={stopAudio} playingItem={playingItem} playErrorBeep={playErrorBeep} hideHeader={true} isUnlockTest={false} />
         </div>
       );
 
@@ -342,10 +347,10 @@ export function MobileLesson3() {
               {filteredVocab.map((v) => {
                 const sup = SUPERS.find(s => s.key === v.sup)!;
                 return (
-                  <button key={v.tib} onClick={() => playAudio(v.tib)} className="bg-white border border-border-subtle rounded-[1.5rem] p-5 flex flex-col items-center text-center shadow-sm active:scale-95 transition-transform relative overflow-hidden">
+                  <button key={v.tib} onClick={() => playAudio(v.tib)} className="bg-white border border-border-subtle rounded-[1.5rem] p-3.5 sm:p-5 flex flex-col items-center text-center shadow-sm active:scale-95 transition-transform relative overflow-hidden">
                     <span className="absolute inset-x-0 top-0 h-1" style={{ backgroundColor: sup.accent.hex }} />
                     <span className="text-[40px] mb-3">{v.emoji}</span>
-                    <span className="font-tibetan text-4xl text-ink leading-[1.8] mb-2">{v.tib}</span>
+                    <span className="font-tibetan text-2xl sm:text-4xl text-ink leading-[1.8] mb-2">{v.tib}</span>
                     <span className="font-mono text-[11px] tracking-widest text-ink-muted font-bold uppercase mb-1">[{v.translit}]</span>
                     <span className="text-[14px] font-bold text-ink">{v.en}</span>
                   </button>
@@ -373,7 +378,7 @@ export function MobileLesson3() {
       case 12:
         return (
           <div className="pb-6">
-            <QuizModule moduleId={3} title="Final Assessment" intro="Score 80% or higher to unlock the next step: Subscripts." questions={generateFinalQuiz()} playAudio={playAudio} stopAudio={stopAudio} playingItem={playingItem} playErrorBeep={playErrorBeep} isUnlockTest={true} hideHeader={true} nextLessonPath="/dashboard/lessons/4" onPass={() => markComplete(5)} />
+            <QuizModule moduleId={3} title="Final Assessment" intro="Score 80% or higher to unlock the next step: Subscripts." questions={finalQuiz} playAudio={playAudio} stopAudio={stopAudio} playingItem={playingItem} playErrorBeep={playErrorBeep} isUnlockTest={true} hideHeader={true} nextLessonPath="/dashboard/lessons/4" onPass={() => markComplete(5)} />
           </div>
         );
     }

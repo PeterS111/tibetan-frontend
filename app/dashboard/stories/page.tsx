@@ -9,8 +9,10 @@ import {
   Award,
   BookMarked,
   BookOpen,
+  ChevronDown,
   Clock,
   Lock,
+  SlidersHorizontal,
   Sparkles,
 } from "lucide-react";
 import { STORIES, type Story } from "@/app/data/stories";
@@ -49,6 +51,7 @@ export default function StoriesIndexPage() {
     useEntitlements();
 
   const [filters, setFilters] = useState<Filters>({});
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [progress, setProgress] = useState<Record<string, StoryRecord>>({});
   const [learning, setLearning] = useState<Record<string, StoryLearning>>({});
 
@@ -155,6 +158,7 @@ export default function StoriesIndexPage() {
   ];
 
   const understoodCount = Object.values(progress).filter((r) => r.passed).length;
+  const activeFilterCount = Object.values(filters).filter(Boolean).length;
 
   return (
     <div
@@ -227,21 +231,50 @@ export default function StoriesIndexPage() {
         {/* Filter Bar */}
         <section
           aria-label="Filter stories"
-          className="mt-7 rounded-2xl border border-border-subtle bg-surface p-5 shadow-2xs"
+          className="mt-7 rounded-2xl border border-border-subtle bg-surface p-4 md:p-5 shadow-2xs"
         >
-          <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
             <p className="text-sm font-bold text-ink">
               {visible.length} of {STORIES.length} stories
             </p>
-            <Link
-              href="/dashboard/stories/vocabulary"
-              className="inline-flex items-center gap-2 rounded-full bg-ink px-4 py-2 text-xs sm:text-sm font-bold text-white hover:bg-ink-light transition-colors shadow-2xs"
-            >
-              <BookMarked className="h-4 w-4 text-brand" /> My Vocabulary
-            </Link>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                aria-expanded={filtersOpen}
+                onClick={() => setFiltersOpen((open) => !open)}
+                className={`md:hidden inline-flex items-center gap-1.5 min-h-[38px] rounded-full border px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+                  filtersOpen || activeFilterCount > 0
+                    ? "border-ink bg-paper text-ink"
+                    : "border-border-subtle bg-paper/60 text-ink-light hover:border-ink hover:text-ink"
+                }`}
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5" />
+                <span>Filters</span>
+                {activeFilterCount > 0 && (
+                  <span className="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-brand px-1 text-[10px] font-bold text-ink">
+                    {activeFilterCount}
+                  </span>
+                )}
+                <ChevronDown
+                  className={`h-3.5 w-3.5 transition-transform ${
+                    filtersOpen ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
+              <Link
+                href="/dashboard/stories/vocabulary"
+                className="inline-flex items-center gap-2 min-h-[38px] rounded-full bg-ink px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-bold text-white hover:bg-ink-light transition-colors shadow-2xs"
+              >
+                <BookMarked className="h-4 w-4 text-brand" /> My Vocabulary
+              </Link>
+            </div>
           </div>
 
-          <div className="mt-4 grid gap-4 md:grid-cols-2">
+          <div
+            className={`mt-4 gap-4 md:grid md:grid-cols-2 ${
+              filtersOpen ? "grid" : "hidden"
+            }`}
+          >
             {groups.map((g) => (
               <div
                 key={g.key}
@@ -394,7 +427,7 @@ function StoryCard({
             tibetanTitle={story.tibetanTitle}
             tag={story.tag}
             variant="card"
-            loading={featured ? "eager" : "lazy"}
+            loading="eager"
             className="h-64 sm:h-72 lg:h-[360px] w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
           />
           {!unlocked && (
@@ -495,10 +528,10 @@ function StoryCard({
         </div>
 
         {unlocked ? (
-          <div className="mt-6 grid gap-2.5 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
+          <div className="mt-6 grid grid-cols-2 gap-2.5 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
             <Link
               href={continueHref}
-              className="inline-flex items-center justify-center gap-2 rounded-full bg-brand hover:bg-brand-dark px-5 py-3 text-sm font-bold text-ink transition-colors shadow-xs"
+              className="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-2 rounded-full bg-brand hover:bg-brand-dark px-5 py-3 text-sm font-bold text-ink transition-colors shadow-xs"
             >
               {learning?.started ? "Continue learning" : "Start lesson"}{" "}
               <ArrowRight className="h-4 w-4" />
