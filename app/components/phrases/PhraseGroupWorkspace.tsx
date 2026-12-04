@@ -104,17 +104,17 @@ export function PhraseGroupWorkspace({ group }: { group: PhraseGroup }) {
       }`}
     >
       <div className="mx-auto w-full max-w-3xl">
-        <div className="mb-5">
+        <div className="mb-3 sm:mb-5">
           <Link
             href="/dashboard/phrases"
-            className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-ink-muted hover:text-ink transition-colors"
+            className="inline-flex min-h-11 py-2 -my-2 items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-ink-muted hover:text-ink transition-colors"
           >
             <ArrowLeft size={14} /> All phrase topics
           </Link>
         </div>
 
         {/* Topic Header */}
-        <section className="border-b border-border-subtle pb-6">
+        <section className="border-b border-border-subtle pb-4 sm:pb-6">
           <div className="flex flex-wrap items-center gap-2.5 mb-2">
             <span className="inline-flex items-center rounded-full bg-paper border border-border-subtle px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.16em] text-ink-light">
               {group.level}
@@ -143,11 +143,15 @@ export function PhraseGroupWorkspace({ group }: { group: PhraseGroup }) {
             </span>
           </div>
 
-          <p className="mt-2 text-sm leading-relaxed text-ink-light">
+          <p
+            className={`mt-1.5 sm:mt-2 text-xs sm:text-sm leading-relaxed text-ink-light ${
+              activeTab !== "learn" ? "hidden sm:block" : ""
+            }`}
+          >
             {group.description}
           </p>
 
-          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-muted">
+          <div className="mt-2 sm:mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-muted">
             <span>{group.phrases.length} phrases</span>
             <span>·</span>
             <span>
@@ -180,7 +184,7 @@ export function PhraseGroupWorkspace({ group }: { group: PhraseGroup }) {
         ) : (
           <>
             {/* 4-Step Tabs */}
-            <div className="-mx-5 mt-5 overflow-x-auto px-5 sm:mx-0 sm:px-0">
+            <div className="-mx-5 mt-3 sm:mt-5 overflow-x-auto px-5 sm:mx-0 sm:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               <div
                 role="tablist"
                 aria-label="Phrase learning steps"
@@ -199,7 +203,7 @@ export function PhraseGroupWorkspace({ group }: { group: PhraseGroup }) {
                       aria-selected={active}
                       aria-controls={`panel-${tab.id}`}
                       onClick={() => switchTab(tab.id)}
-                      className={`relative inline-flex min-h-14 items-center gap-2 px-4 sm:px-5 text-xs sm:text-sm font-bold transition-colors cursor-pointer ${
+                      className={`relative inline-flex min-h-12 sm:min-h-14 items-center gap-1.5 sm:gap-2 px-3 sm:px-5 text-xs sm:text-sm font-bold transition-colors cursor-pointer ${
                         active
                           ? "text-ink"
                           : "text-ink-muted hover:text-ink"
@@ -238,7 +242,7 @@ export function PhraseGroupWorkspace({ group }: { group: PhraseGroup }) {
               id={`panel-${activeTab}`}
               role="tabpanel"
               aria-labelledby={`tab-${activeTab}`}
-              className="pt-6"
+              className="pt-4 sm:pt-6 pb-16 md:pb-0"
             >
               {activeTab === "learn" && (
                 <PhraseLearnPanel
@@ -272,7 +276,7 @@ export function PhraseGroupWorkspace({ group }: { group: PhraseGroup }) {
                     <button
                       type="button"
                       onClick={() => setPracticeAttempt((n) => n + 1)}
-                      className="text-xs font-bold text-ink-muted hover:text-ink transition-colors cursor-pointer"
+                      className="inline-flex min-h-11 items-center px-2 text-xs font-bold text-ink-muted hover:text-ink transition-colors cursor-pointer"
                     >
                       Restart practice set
                     </button>
@@ -345,7 +349,7 @@ export function PhraseGroupWorkspace({ group }: { group: PhraseGroup }) {
                         <button
                           type="button"
                           onClick={() => setMasteryAttempt((n) => n + 1)}
-                          className="text-xs font-bold text-ink-muted hover:text-ink transition-colors cursor-pointer"
+                          className="inline-flex min-h-11 items-center px-2 text-xs font-bold text-ink-muted hover:text-ink transition-colors cursor-pointer"
                         >
                           Start a fresh mastery attempt
                         </button>
@@ -451,14 +455,14 @@ function StepHeading({
   description: string;
 }) {
   return (
-    <div className="mb-5">
+    <div className="mb-3 sm:mb-5">
       <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-brand-dark">
         {eyebrow}
       </div>
-      <h2 className="mt-1.5 font-serif font-normal text-2xl sm:text-3xl text-ink">
+      <h2 className="mt-1 sm:mt-1.5 font-serif font-normal text-xl sm:text-3xl text-ink">
         {title}
       </h2>
-      <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-light">
+      <p className="hidden sm:block mt-2 max-w-2xl text-sm leading-relaxed text-ink-light">
         {description}
       </p>
     </div>

@@ -64,7 +64,7 @@ export function MobilePractice({ modules }: { modules: any[] }) {
   }
 
   return (
-    <div className="px-5 pt-12 pb-32 animate-in fade-in">
+    <div className="px-5 pt-[max(3rem,calc(env(safe-area-inset-top)+1rem))] pb-8 animate-in fade-in">
       <div className="mb-8">
         <h1 className="font-serif text-[32px] text-ink mb-2">Practice Hub</h1>
         <p className="text-sm text-ink-light leading-relaxed">

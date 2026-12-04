@@ -3,7 +3,7 @@
 
 import { useState, useMemo, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2, Volume2 } from "lucide-react";
+import { ChevronRight, Loader2, Volume2 } from "lucide-react";
 
 import { useAudio } from "@/hooks/useAudio";
 import { useLessonProgress } from "@/hooks/useLessonProgress";
@@ -97,6 +97,15 @@ export function MobileLesson1() {
     }
   };
 
+  const jumpToStep = (targetStep: number) => {
+    stopAudio();
+    setCurrentStep(targetStep);
+    if (typeof window !== "undefined") {
+      localStorage.setItem(`tibetan_mobile_lesson_${MODULE_ID}_step`, targetStep.toString());
+      localStorage.setItem("tibetan_last_active_lesson", MODULE_ID.toString());
+    }
+  };
+
   const handleClose = () => {
     stopAudio();
     router.push("/dashboard/lessons");
@@ -146,7 +155,7 @@ export function MobileLesson1() {
                 <h2 className="font-serif text-[26px] leading-tight font-bold text-ink mb-1">
                   The 30 Consonants
                 </h2>
-                <div className="font-tibetan text-xl text-ink-light mb-4">
+                <div lang="bo" className="font-tibetan text-xl leading-normal text-ink-light mb-4">
                   གསལ་བྱེད་སུམ་ཅུ།
                 </div>
                 <p className="text-[13.5px] leading-relaxed text-ink/80 mb-3.5">
@@ -184,22 +193,30 @@ export function MobileLesson1() {
               <div className="text-[11px] font-bold uppercase tracking-[0.15em] text-brand-dark mb-6">
                 Syllabus Overview
               </div>
-              <div className="space-y-5">
+              <div className="space-y-1">
                 {[
-                  { mod: "MODULE 01", title: "The 30 root consonants" },
-                  { mod: "MODULE 02", title: "Understanding tone" },
-                  { mod: "MODULE 03", title: "The three root sounds" },
-                  { mod: "MODULE 04", title: "Traditional gender classification" },
-                  { mod: "MODULE 05", title: "Vocabulary built from the 30 consonants" },
-                  { mod: "MODULE 06", title: "Practice & exercises" },
+                  { mod: "MODULE 01", title: "The 30 root consonants", targetStep: 2 },
+                  { mod: "MODULE 02", title: "Understanding tone", targetStep: 4 },
+                  { mod: "MODULE 03", title: "The three root sounds", targetStep: 5 },
+                  { mod: "MODULE 04", title: "Traditional gender classification", targetStep: 6 },
+                  { mod: "MODULE 05", title: "Vocabulary built from the 30 consonants", targetStep: 7 },
+                  { mod: "MODULE 06", title: "Practice & exercises", targetStep: 9 },
                 ].map((item, idx) => (
-                  <div key={item.mod} className={`flex flex-col gap-1 ${idx !== 0 ? "pt-4 border-t border-border-subtle/70" : ""}`}>
-                    <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-ink-muted">{item.mod}</div>
-                    <div className="flex items-center gap-3">
-                      <span className="w-2 h-2 rounded-full bg-brand shrink-0"></span>
-                      <span className="font-serif text-[17px] font-bold text-ink leading-snug">{item.title}</span>
+                  <button
+                    key={item.mod}
+                    type="button"
+                    onClick={() => jumpToStep(item.targetStep)}
+                    className={`w-full text-left flex items-center justify-between gap-3 py-3 active:opacity-70 transition-opacity ${idx !== 0 ? "border-t border-border-subtle/70" : ""}`}
+                  >
+                    <div className="flex flex-col gap-1 min-w-0">
+                      <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-ink-muted">{item.mod}</div>
+                      <div className="flex items-center gap-3">
+                        <span className="w-2 h-2 rounded-full bg-brand shrink-0"></span>
+                        <span className="font-serif text-[17px] font-bold text-ink leading-snug">{item.title}</span>
+                      </div>
                     </div>
-                  </div>
+                    <ChevronRight size={18} className="text-ink-muted shrink-0" />
+                  </button>
                 ))}
               </div>
             </div>
@@ -235,11 +252,11 @@ export function MobileLesson1() {
                 <button 
                   key={c.tib + c.translit}
                   onClick={() => openInspector(c)}
-                  className="group relative bg-white rounded-[1rem] sm:rounded-[1.25rem] aspect-square shadow-sm border border-border-subtle flex flex-col items-center justify-center text-center active:scale-95 transition-all overflow-hidden p-2"
+                  className="group relative bg-white rounded-[1rem] sm:rounded-[1.25rem] aspect-square shadow-sm border border-border-subtle flex flex-col items-center justify-center text-center active:scale-95 transition-all overflow-hidden p-1.5 sm:p-2"
                 >
                   <span className="absolute inset-x-0 top-0 h-[4px]" style={{ backgroundColor: TONE_HEX[c.tone] }} />
-                  <span className="font-tibetan text-3xl sm:text-4xl text-ink leading-none mt-1 sm:mt-2">{c.tib}</span>
-                  <span className="font-serif text-[11px] sm:text-[12px] italic text-ink-muted mt-1.5 sm:mt-2">{c.translit}</span>
+                  <span lang="bo" className="font-tibetan text-3xl sm:text-4xl text-ink leading-normal mt-0.5 sm:mt-1">{c.tib}</span>
+                  <span className="font-serif text-[11px] sm:text-[12px] italic text-ink-muted mt-0.5 sm:mt-1">{c.translit}</span>
                 </button>
               ))}
             </div>
@@ -293,7 +310,8 @@ export function MobileLesson1() {
                         <button 
                           key={c.tib} 
                           onClick={() => openInspector(c)} 
-                          className="w-11 h-11 flex items-center justify-center rounded-full font-tibetan text-2xl transition-transform active:scale-95"
+                          lang="bo"
+                          className="w-11 h-11 flex items-center justify-center rounded-full font-tibetan text-2xl leading-normal transition-transform active:scale-95"
                           style={{ backgroundColor: `${hex}15`, color: hex, border: `1px solid ${hex}40` }}
                         >
                           {c.tib}
@@ -328,11 +346,12 @@ export function MobileLesson1() {
                   </div>
                   
                   <div className="flex items-center gap-5 mb-4">
-                    <button onClick={() => playAudio(r.tib)} className="font-tibetan text-5xl text-ink active:opacity-50">{r.tib}</button>
+                    <button onClick={() => playAudio(r.tib)} lang="bo" className="font-tibetan text-5xl leading-normal text-ink active:opacity-50">{r.tib}</button>
                     <div className="flex flex-col gap-1">
                       <div className="font-serif text-2xl italic text-ink-muted">{r.translit}</div>
                       <button 
                         onClick={() => playAudio(r.tib)}
+                        aria-label={`Play ${r.translit} audio`}
                         className="w-8 h-8 rounded-full bg-surface-muted flex items-center justify-center border border-border-strong text-ink-muted active:text-brand"
                       >
                         {playingItem === r.tib ? <Loader2 size={14} className="animate-spin text-brand" /> : <Volume2 size={14} />}
@@ -351,7 +370,8 @@ export function MobileLesson1() {
                            <button 
                              key={letter} 
                              onClick={() => c && openInspector(c)} 
-                             className="w-11 h-11 flex items-center justify-center rounded-full font-tibetan text-2xl transition-transform active:scale-95"
+                             lang="bo"
+                             className="w-11 h-11 flex items-center justify-center rounded-full font-tibetan text-2xl leading-normal transition-transform active:scale-95"
                              style={{ backgroundColor: `${r.hex}15`, color: r.hex, border: `1px solid ${r.hex}40` }}
                            >
                              {letter}
@@ -383,14 +403,15 @@ export function MobileLesson1() {
                         <span className="w-2 h-2 rounded-full" style={{ backgroundColor: m.color }} />
                         {m.label}
                       </div>
-                      <span className="font-tibetan text-2xl" style={{ color: m.color }}>{m.tib}</span>
+                      <span lang="bo" className="font-tibetan text-2xl leading-normal" style={{ color: m.color }}>{m.tib}</span>
                     </div>
                     <div className="flex flex-wrap gap-2">
                       {letters.map((c) => (
                         <button 
                           key={c.tib} 
                           onClick={() => openInspector(c)}
-                          className="w-11 h-11 flex items-center justify-center rounded-full font-tibetan text-2xl transition-transform active:scale-95"
+                          lang="bo"
+                          className="w-11 h-11 flex items-center justify-center rounded-full font-tibetan text-2xl leading-normal transition-transform active:scale-95"
                           style={{ backgroundColor: `${m.color}15`, color: m.color, border: `1px solid ${m.color}40` }}
                         >
                           {c.tib}
@@ -418,8 +439,8 @@ export function MobileLesson1() {
                   className="bg-white border border-border-subtle rounded-[1.5rem] p-5 flex flex-col items-center text-center shadow-sm active:scale-95 transition-transform"
                 >
                   <span className="text-[40px] mb-3">{v.emoji}</span>
-                  <span className="font-tibetan text-3xl text-ink mb-1">{v.tib}</span>
-                  <span className="font-mono text-[11px] tracking-widest text-ink-muted font-bold uppercase mb-1">[{v.translit}]</span>
+                  <span lang="bo" className="font-tibetan text-3xl leading-normal text-ink mb-1">{v.tib}</span>
+                  <span className="font-mono text-[11px] tracking-widest text-ink-muted font-bold uppercase mb-1">[{v.translit.replace(/^\[+|\]+$/g, "")}]</span>
                   <span className="text-[14px] font-bold text-ink">{v.en}</span>
                 </button>
               ))}
@@ -546,14 +567,15 @@ export function MobileLesson1() {
             
             <div className="flex justify-between items-start mb-6">
               <div className="flex gap-5 items-center">
-                <span className="font-tibetan text-[4.5rem] leading-none text-ink">{selectedConsonant.tib}</span>
+                <span lang="bo" className="font-tibetan text-[4.5rem] leading-normal text-ink">{selectedConsonant.tib}</span>
                 <div>
                   <div className="font-serif text-2xl italic text-ink">{selectedConsonant.translit}</div>
-                  <div className="font-mono text-sm font-bold text-ink-muted">[{selectedConsonant.pron}]</div>
+                  <div className="font-mono text-sm font-bold text-ink-muted">[{selectedConsonant.pron.replace(/^\[+|\]+$/g, "")}]</div>
                 </div>
               </div>
               <button 
                 onClick={() => playAudio(selectedConsonant.tib)}
+                aria-label={`Play ${selectedConsonant.translit} audio`}
                 className="w-14 h-14 rounded-full bg-brand flex items-center justify-center text-ink shadow-sm active:scale-95 transition-transform"
               >
                 {playingItem === selectedConsonant.tib ? <Loader2 size={24} className="animate-spin" /> : <Volume2 size={24} />}

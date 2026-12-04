@@ -11,6 +11,7 @@ import {
   Minus,
   Trash2,
   X,
+  Menu,
   ArrowRight,
   CheckCircle2,
   AlertCircle,
@@ -273,6 +274,7 @@ const CART_STORAGE_KEY = "loplao_shop_cart_v1";
 export default function ShopPage() {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [activeCategory, setActiveCategory] = useState<FilterCategory>("all");
 
   // Per-card variant selection index (e.g. 0 = 11oz, 1 = 15oz)
@@ -467,15 +469,15 @@ export default function ShopPage() {
           1. FIXED TOP NAVIGATION BAR (WITH LIVE CART DRAWER BUTTON)
       ==================================================================== */}
       <nav className="fixed top-0 left-0 right-0 w-full z-40 bg-ink/95 backdrop-blur-md border-b border-white/10 text-white">
-        <div className="max-w-6xl mx-auto px-6 h-20 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-3.5 group">
+        <div className="max-w-6xl mx-auto px-3 sm:px-6 h-20 flex items-center justify-between gap-2">
+          <Link href="/" className="flex items-center gap-2 sm:gap-3.5 group shrink-0">
             <img
               src="/icon_t.png"
               onError={(e) => {
                 e.currentTarget.src = "/icon.png";
               }}
               alt="Loplao Logo"
-              className="w-10 h-10 object-contain brightness-0 invert opacity-95 group-hover:opacity-100 transition-opacity"
+              className="w-8 h-8 sm:w-10 sm:h-10 object-contain brightness-0 invert opacity-95 group-hover:opacity-100 transition-opacity"
             />
             <div className="flex flex-col justify-center">
               <span className="font-tibetan text-base leading-none text-brand tracking-wide pb-1">
@@ -515,12 +517,12 @@ export default function ShopPage() {
             </Link>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
             <button
               type="button"
               onClick={() => setIsCartOpen(true)}
               aria-label="Open shopping cart"
-              className="relative px-3.5 py-2 rounded-lg border border-white/25 hover:border-brand hover:bg-white/5 text-white flex items-center gap-2 transition-all cursor-pointer"
+              className="relative px-2.5 sm:px-3.5 py-2 rounded-lg border border-white/25 hover:border-brand hover:bg-white/5 text-white flex items-center gap-1.5 sm:gap-2 transition-all cursor-pointer"
             >
               <ShoppingBag size={17} className="text-brand" />
               <span className="text-xs font-bold">{totalItemsCount}</span>
@@ -528,12 +530,12 @@ export default function ShopPage() {
 
             <SignedOut>
               <SignInButton mode="modal">
-                <button className="hidden sm:inline-block px-4 py-2 text-xs sm:text-sm font-medium text-white border border-white/30 hover:border-white hover:bg-white/10 rounded-lg transition-all cursor-pointer">
+                <button className="px-2.5 sm:px-4 py-2 text-xs sm:text-sm font-medium text-white border border-white/30 hover:border-white hover:bg-white/10 rounded-lg transition-all whitespace-nowrap cursor-pointer">
                   Log in
                 </button>
               </SignInButton>
               <SignUpButton mode="modal">
-                <button className="px-4 py-2 text-xs sm:text-sm font-bold bg-brand hover:bg-brand-dark text-ink rounded-lg transition-all shadow-sm cursor-pointer">
+                <button className="px-2.5 sm:px-4 py-2 text-xs sm:text-sm font-bold bg-brand hover:bg-brand-dark text-ink rounded-lg transition-all shadow-sm whitespace-nowrap cursor-pointer">
                   Sign up
                 </button>
               </SignUpButton>
@@ -541,13 +543,50 @@ export default function ShopPage() {
 
             <SignedIn>
               <Link href="/dashboard">
-                <button className="px-4 py-2 text-xs sm:text-sm font-bold bg-brand hover:bg-brand-dark text-ink rounded-lg transition-all shadow-sm flex items-center gap-1.5 cursor-pointer">
+                <button className="px-3 sm:px-4 py-2 text-xs sm:text-sm font-bold bg-brand hover:bg-brand-dark text-ink rounded-lg transition-all shadow-sm flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
                   App <ArrowRight size={14} strokeWidth={2.5} />
                 </button>
               </Link>
             </SignedIn>
+
+            <button
+              type="button"
+              onClick={() => setIsMobileMenuOpen((prev) => !prev)}
+              aria-label={isMobileMenuOpen ? "Close menu" : "Open menu"}
+              aria-expanded={isMobileMenuOpen}
+              className="md:hidden min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg border border-white/25 hover:border-white hover:bg-white/10 text-white transition-all cursor-pointer"
+            >
+              {isMobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
+            </button>
           </div>
         </div>
+
+        {isMobileMenuOpen && (
+          <div className="md:hidden border-t border-white/10 bg-ink/98 backdrop-blur-md px-4 py-3 space-y-1">
+            {[
+              { href: "/#levels", label: "Curriculum" },
+              { href: "/courses", label: "Live Courses" },
+              { href: "/shop", label: "Shop", active: true },
+              { href: "/oxford-visitorship", label: "Visitorship" },
+              { href: "/#faq", label: "FAQ" },
+              { href: "/about", label: "About" },
+              { href: "/support", label: "Contact" },
+            ].map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={() => setIsMobileMenuOpen(false)}
+                className={`flex items-center min-h-[44px] px-3 rounded-lg text-sm font-medium transition-colors ${
+                  item.active
+                    ? "text-brand font-semibold bg-white/5"
+                    : "text-white/85 hover:text-white hover:bg-white/5"
+                }`}
+              >
+                {item.label}
+              </Link>
+            ))}
+          </div>
+        )}
       </nav>
 
       {/* ====================================================================
@@ -599,8 +638,8 @@ export default function ShopPage() {
           3. WHITE CATEGORY FILTER BAR
       ==================================================================== */}
       <div className="bg-surface border-b border-border-subtle">
-        <div className="max-w-6xl mx-auto px-6 py-4 flex flex-wrap items-center gap-2.5">
-          <span className="text-xs font-medium text-ink-muted mr-1">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3 sm:py-4 flex flex-nowrap overflow-x-auto sm:flex-wrap items-center gap-2.5 no-scrollbar">
+          <span className="text-xs font-medium text-ink-muted mr-1 shrink-0">
             Filter by:
           </span>
           {filterTabs.map((tab) => {
@@ -610,7 +649,7 @@ export default function ShopPage() {
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveCategory(tab.id)}
-                className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer ${
+                className={`shrink-0 inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[40px] sm:py-1.5 sm:min-h-0 rounded-full text-xs font-medium transition-all cursor-pointer ${
                   active
                     ? "bg-ink text-white font-semibold shadow-2xs"
                     : "bg-surface border border-border-subtle text-ink-light hover:border-ink hover:text-ink"
@@ -824,7 +863,7 @@ export default function ShopPage() {
                                   [product.cardId]: idx,
                                 }))
                               }
-                              className={`px-3.5 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                              className={`px-4 py-2 min-h-[36px] rounded-full text-xs font-semibold transition-all cursor-pointer ${
                                 isSelected
                                   ? "bg-ink text-white shadow-2xs"
                                   : "bg-surface border border-border-subtle text-ink-light hover:border-ink"

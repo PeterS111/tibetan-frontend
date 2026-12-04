@@ -19,7 +19,6 @@ import {
   Clock,
   Printer,
 } from "lucide-react";
-import { StatCard } from "@/app/components/ui/StatCard";
 import { ProgressBar } from "@/app/components/ui/ProgressBar";
 import { useDevBypass } from "@/hooks/useDevBypass";
 import {
@@ -84,6 +83,16 @@ export function MobileProgress({
   const { isDevUnlocked } = useDevBypass();
   const [activeTab, setActiveTab] = useState<"results" | "certificates">("results");
   const [copiedCourseId, setCopiedCourseId] = useState<string | null>(null);
+  const [isCapacitor, setIsCapacitor] = useState(false);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const cap = (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean; isNative?: boolean } }).Capacitor;
+      if (cap?.isNativePlatform?.() || cap?.isNative) {
+        setIsCapacitor(true);
+      }
+    }
+  }, []);
 
   const wordsKnown = Number(profile?.words_known) || learnedWords.length || 0;
 
@@ -187,31 +196,61 @@ export function MobileProgress({
   return (
     <div className="px-5 pt-12 pb-28 animate-in fade-in">
       <div className="mb-6">
-        <div className="font-tibetan text-2xl text-brand-dark leading-normal pb-0.5">
-          ཡར་རྒྱས་དང་གྲུབ་འབྲས།
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <div className="font-tibetan text-2xl text-brand-dark leading-normal pb-0.5">
+              ཡར་རྒྱས་དང་གྲུབ་འབྲས།
+            </div>
+            <h1 className="font-serif text-[32px] text-ink leading-tight mb-1.5">
+              Progress
+            </h1>
+          </div>
+          {!isCapacitor && (
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="print:hidden mt-1 inline-flex items-center gap-1.5 min-h-[44px] px-3 py-2 rounded-full bg-surface border border-border-subtle text-xs font-bold text-ink active:scale-95 transition-transform shrink-0 shadow-2xs"
+            >
+              <Printer size={14} />
+              <span>Print / Save PDF</span>
+            </button>
+          )}
         </div>
-        <h1 className="font-serif text-[32px] text-ink leading-tight mb-1.5">
-          Progress
-        </h1>
         <p className="text-sm text-ink-light leading-relaxed">
           Your unit completion, detailed quiz scores, and official certificates.
         </p>
       </div>
 
       {/* Top 2 KPI Cards Side-by-Side (No Time Spent) */}
-      <div className="grid grid-cols-2 gap-3 mb-4">
-        <StatCard
-          title="Words Known"
-          value={wordsKnown}
-          icon={<BookOpen size={17} />}
-          subtitle="Unique vocab"
-        />
-        <StatCard
-          title="Completed"
-          value={`${summary.completedModulesCount}/${summary.totalModulesCount}`}
-          icon={<Trophy size={17} />}
-          subtitle="Units finished"
-        />
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-3 mb-4">
+        <div className="bg-surface border border-border-subtle rounded-2xl px-3.5 sm:px-5 py-4 shadow-2xs">
+          <div className="flex items-center justify-between gap-1.5 mb-2">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-ink-muted whitespace-nowrap">
+              Words Known
+            </span>
+            <span className="text-brand-dark shrink-0">
+              <BookOpen size={16} />
+            </span>
+          </div>
+          <div className="font-serif text-3xl text-ink tabular-nums leading-tight">
+            {wordsKnown}
+          </div>
+          <div className="text-xs text-ink-light mt-1">Unique vocab</div>
+        </div>
+        <div className="bg-surface border border-border-subtle rounded-2xl px-3.5 sm:px-5 py-4 shadow-2xs">
+          <div className="flex items-center justify-between gap-1.5 mb-2">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-ink-muted whitespace-nowrap">
+              Completed
+            </span>
+            <span className="text-brand-dark shrink-0">
+              <Trophy size={16} />
+            </span>
+          </div>
+          <div className="font-serif text-3xl text-ink tabular-nums leading-tight">
+            {`${summary.completedModulesCount}/${summary.totalModulesCount}`}
+          </div>
+          <div className="text-xs text-ink-light mt-1">Units finished</div>
+        </div>
       </div>
 
       {/* Overall Quiz Accuracy Pill */}
@@ -506,13 +545,13 @@ export function MobileProgress({
                                 </div>
                               )}
 
-                              <div className="mt-3 flex justify-end">
+                              <div className="mt-1 flex justify-end">
                                 <Link
                                   href={`/dashboard/lessons/${unit.moduleId}`}
-                                  className="inline-flex items-center gap-1 text-[11px] font-bold text-brand-dark"
+                                  className="inline-flex items-center gap-1.5 min-h-[44px] px-3 py-2 -mr-3 text-xs font-bold text-brand-dark active:text-ink transition-colors"
                                 >
                                   {unit.isCompleted ? "Review unit" : "Continue unit"}{" "}
-                                  <ChevronRight size={13} />
+                                  <ChevronRight size={14} />
                                 </Link>
                               </div>
                             </div>

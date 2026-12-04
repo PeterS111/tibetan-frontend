@@ -22,6 +22,7 @@ import {
   Receipt,
   ShieldCheck,
   Award,
+  MessageSquarePlus,
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { usePlatform } from "@/hooks/usePlatform";
@@ -281,15 +282,15 @@ export default function ProfilePage() {
                 <Receipt size={20} />
               </div>
               <div className="min-w-0">
-                <div className="flex items-center gap-2 mb-0.5">
-                  <span className="font-serif font-medium text-base text-ink truncate">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mb-0.5">
+                  <span className="font-serif font-medium text-base leading-snug text-ink">
                     Owner Vault · Payments, AI Costs &amp; Dev Access
                   </span>
                   <span className="px-2 py-0.5 rounded-full bg-brand-light text-brand-dark border border-brand/30 text-[9px] font-bold uppercase tracking-widest shrink-0">
                     Owner
                   </span>
                 </div>
-                <p className="text-xs text-ink-muted truncate">
+                <p className="text-xs leading-snug text-ink-muted">
                   Password-protected · Courses, Shop, Donations, AI Token Costs &amp; Developer Emails
                 </p>
               </div>
@@ -332,7 +333,7 @@ export default function ProfilePage() {
               <div className="text-[10px] font-bold uppercase tracking-widest text-ink-muted">
                 My Certificates
               </div>
-              <div className="text-xs text-ink-light mt-0.5 truncate">
+              <div className="text-xs leading-snug text-ink-light mt-0.5">
                 {certCount > 0
                   ? "View, print, or save as PDF anytime"
                   : "Complete Beginner 1 to earn your certificate"}
@@ -396,6 +397,15 @@ export default function ProfilePage() {
               <Landmark size={16} />
             </div>
             <span className="font-medium text-[15px]">Oxford Visitorship</span>
+          </div>
+          <ChevronRight size={18} className="text-ink-muted" />
+        </Link>
+        <Link href="/dashboard/feedback" className={`${menuItemClass} border-b border-border-subtle`}>
+          <div className="flex items-center gap-3 text-ink">
+            <div className="w-8 h-8 rounded-full bg-brand-light text-brand-dark flex items-center justify-center">
+              <MessageSquarePlus size={16} />
+            </div>
+            <span className="font-medium text-[15px]">Feedback</span>
           </div>
           <ChevronRight size={18} className="text-ink-muted" />
         </Link>

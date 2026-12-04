@@ -79,7 +79,7 @@ export default function StoryVocabularyPage() {
       <div className="w-full max-w-5xl mx-auto">
         <Link
           href="/dashboard/stories"
-          className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-ink-muted hover:text-ink transition-colors"
+          className="inline-flex min-h-[44px] py-2.5 -my-2.5 items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-ink-muted hover:text-ink transition-colors"
         >
           <ArrowLeft className="h-4 w-4" /> Back to Stories
         </Link>
@@ -95,7 +95,7 @@ export default function StoryVocabularyPage() {
             My Vocabulary{" "}
             <span
               lang="bo"
-              className="font-tibetan text-2xl sm:text-3xl leading-normal text-brand ml-1"
+              className="inline-block whitespace-nowrap font-tibetan text-2xl sm:text-3xl leading-normal text-brand ml-1"
             >
               ཚིག་མཛོད།
             </span>
@@ -220,7 +220,7 @@ export default function StoryVocabularyPage() {
                       onClick={() =>
                         setWordFlag(w.key, "learned", !(r?.learned ?? false))
                       }
-                      className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold transition-colors cursor-pointer ${
+                      className={`inline-flex items-center gap-1 rounded-full px-3.5 py-2 sm:px-3 sm:py-1 min-h-[38px] sm:min-h-0 text-xs font-bold transition-colors cursor-pointer ${
                         r?.learned
                           ? "bg-emerald-50 border border-emerald-200 text-emerald-700"
                           : "border border-border-strong text-ink hover:border-ink"
@@ -238,7 +238,7 @@ export default function StoryVocabularyPage() {
                           !(r?.difficult ?? false)
                         )
                       }
-                      className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold transition-colors cursor-pointer ${
+                      className={`inline-flex items-center gap-1 rounded-full px-3.5 py-2 sm:px-3 sm:py-1 min-h-[38px] sm:min-h-0 text-xs font-bold transition-colors cursor-pointer ${
                         r?.difficult
                           ? "bg-brand text-ink"
                           : "border border-border-strong text-ink hover:border-ink"
@@ -265,9 +265,9 @@ export default function StoryVocabularyPage() {
 
 function Stat({ n, label }: { n: number; label: string }) {
   return (
-    <div className="rounded-2xl bg-white/10 border border-white/10 p-3.5">
+    <div className="rounded-2xl bg-white/10 border border-white/10 px-2 py-3 sm:p-3.5">
       <p className="font-serif text-3xl text-brand tabular-nums">{n}</p>
-      <p className="mt-0.5 text-[10px] font-bold uppercase tracking-[0.16em] text-white/70">
+      <p className="mt-0.5 text-[10px] font-bold uppercase tracking-[0.1em] sm:tracking-[0.16em] text-white/70">
         {label}
       </p>
     </div>

@@ -119,8 +119,23 @@ export function StoryLessonTabs({
     [story.slug]
   );
 
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const handleTabChange = useCallback(
+    (nextTab: StorySection) => {
+      onTab(nextTab);
+      if (containerRef.current) {
+        const top =
+          containerRef.current.getBoundingClientRect().top + window.scrollY;
+        if (window.scrollY > top) {
+          window.scrollTo({ top, behavior: "smooth" });
+        }
+      }
+    },
+    [onTab]
+  );
+
   return (
-    <div className="mt-8">
+    <div ref={containerRef} className="mt-8">
       <nav
         aria-label="Lesson sections"
         className="sticky top-0 z-20 overflow-x-auto border-b border-border-subtle bg-paper/95 backdrop-blur-sm"
@@ -135,7 +150,7 @@ export function StoryLessonTabs({
                 role="tab"
                 type="button"
                 aria-selected={active}
-                onClick={() => onTab(s)}
+                onClick={() => handleTabChange(s)}
                 className={`flex items-center gap-2 border-b-[3px] px-4 py-3.5 text-sm font-semibold transition-colors cursor-pointer ${
                   active
                     ? "border-brand text-ink"
@@ -170,7 +185,7 @@ export function StoryLessonTabs({
         </p>
       )}
 
-      <div className="mt-8">
+      <div className="mt-8 pb-24 md:pb-0">
         {tab === "read" && (
           <ReadPanel
             story={story}
@@ -179,7 +194,7 @@ export function StoryLessonTabs({
             words={learning.words}
             onDone={() => {
               markSection(story.slug, "read", true);
-              onTab("words");
+              handleTabChange("words");
             }}
           />
         )}
@@ -190,7 +205,7 @@ export function StoryLessonTabs({
             words={learning.words}
             onDone={() => {
               markSection(story.slug, "words", true);
-              onTab("grammar");
+              handleTabChange("grammar");
             }}
           />
         )}
@@ -202,7 +217,7 @@ export function StoryLessonTabs({
             quickChecks={grammarQuickChecks}
             onDone={() => {
               markSection(story.slug, "grammar", true);
-              onTab("comprehension");
+              handleTabChange("comprehension");
             }}
           />
         )}
@@ -486,7 +501,7 @@ function ReadPanel({
       <div
         role="group"
         aria-label="Reading language"
-        className="mt-7 flex flex-wrap items-center justify-center gap-2.5"
+        className="mt-7 grid grid-cols-3 sm:flex sm:flex-wrap sm:items-center sm:justify-center gap-2 sm:gap-2.5"
       >
         {(
           [
@@ -502,7 +517,7 @@ function ReadPanel({
               type="button"
               aria-pressed={selected}
               onClick={() => onLang(value)}
-              className={`min-w-[116px] rounded-full px-5 py-2.5 text-sm font-bold transition-all cursor-pointer ${
+              className={`sm:min-w-[116px] rounded-full px-2 sm:px-5 py-2.5 text-xs sm:text-sm font-bold transition-all cursor-pointer ${
                 selected
                   ? "bg-brand text-ink shadow-sm"
                   : "border border-border-strong bg-surface text-ink hover:border-ink"
@@ -571,7 +586,7 @@ function ReadPanel({
           ref={glossCardRef}
           role="dialog"
           aria-label={`Meaning of ${activeGloss.bo}`}
-          className="fixed bottom-24 md:bottom-6 left-1/2 -translate-x-1/2 z-50 w-[min(92vw,26rem)] rounded-2xl border-2 border-brand bg-surface p-5 shadow-2xl animate-in fade-in slide-in-from-bottom-3 duration-200"
+          className="fixed bottom-28 md:bottom-6 left-1/2 -translate-x-1/2 z-50 w-[min(92vw,26rem)] rounded-2xl border-2 border-brand bg-surface p-5 shadow-2xl animate-in fade-in slide-in-from-bottom-3 duration-200"
         >
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
@@ -764,15 +779,16 @@ function TextPanel({
                   onClick={() => onPlayParagraph?.(i)}
                   aria-label={`Listen to paragraph ${i + 1}`}
                   title={`Play from paragraph ${i + 1}`}
-                  className={`mt-2 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border transition-all active:scale-95 cursor-pointer ${
+                  className={`mt-1 sm:mt-2 inline-flex h-11 w-11 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-full border transition-all active:scale-95 cursor-pointer ${
                     isActivePara && storyPlaying
                       ? "border-brand bg-brand text-ink shadow-2xs"
                       : "border-border-subtle bg-paper text-ink-muted hover:border-brand hover:text-ink hover:bg-brand-light"
                   }`}
                 >
                   <Volume2
-                    size={13}
-                    className={isActivePara && storyPlaying ? "animate-pulse" : ""}
+                    className={`h-4 w-4 sm:h-3.5 sm:w-3.5 ${
+                      isActivePara && storyPlaying ? "animate-pulse" : ""
+                    }`}
                   />
                 </button>
               )}

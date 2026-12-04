@@ -26,17 +26,19 @@ export function DevAiTutorBanner({ className }: { className?: string }) {
             <Sparkles size={20} />
           </div>
           <div className="min-w-0">
-            <div className="flex items-center gap-2 mb-0.5">
-              <span className="font-serif font-medium text-base text-ink truncate">
+            <div className="flex items-center flex-wrap gap-x-2 gap-y-1 mb-1">
+              <span className="font-serif font-medium text-base text-ink leading-snug">
                 Open AI Tutor (Dev)
               </span>
               <span className="px-2 py-0.5 rounded-full bg-brand-light text-brand-dark border border-brand/30 text-[9px] font-bold uppercase tracking-widest shrink-0">
                 Dev Only
               </span>
             </div>
-            <p className="text-xs text-ink-muted flex items-center gap-1.5 truncate">
-              <Mic size={12} className="text-brand-dark shrink-0" />
-              Voice + Text Tibetan practice &amp; reading feedback with Gen-la
+            <p className="text-xs text-ink-muted flex items-start gap-1.5 leading-snug">
+              <Mic size={12} className="text-brand-dark shrink-0 mt-0.5" />
+              <span>
+                Voice + Text Tibetan practice &amp; reading feedback with Gen-la
+              </span>
             </p>
           </div>
         </div>

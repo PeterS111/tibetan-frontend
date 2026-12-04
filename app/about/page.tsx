@@ -10,6 +10,7 @@ import {
   Mail,
   Globe,
   ExternalLink,
+  Menu,
   X,
 } from "lucide-react";
 import {
@@ -184,6 +185,7 @@ const TEAM_MEMBERS: TeamMember[] = [
 export default function AboutPage() {
   const router = useRouter();
   const [selectedMember, setSelectedMember] = useState<TeamMember | null>(null);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
     <div className="min-h-screen bg-paper text-ink font-sans selection:bg-brand-light selection:text-brand-dark overflow-x-hidden">
@@ -191,8 +193,8 @@ export default function AboutPage() {
           1. FIXED TOP NAVIGATION BAR
       ==================================================================== */}
       <nav className="fixed top-0 left-0 right-0 w-full z-50 bg-ink/95 backdrop-blur-md border-b border-white/10 text-white">
-        <div className="max-w-6xl mx-auto px-6 h-20 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-3.5 group">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-20 flex items-center justify-between">
+          <Link href="/" className="flex items-center gap-2.5 sm:gap-3.5 group shrink-0">
             <img
               src="/icon_t.png"
               onError={(e) => {
@@ -236,15 +238,15 @@ export default function AboutPage() {
             </Link>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
             <SignedOut>
               <SignInButton mode="modal">
-                <button className="px-4 py-2 text-xs sm:text-sm font-medium text-white border border-white/30 hover:border-white hover:bg-white/10 rounded-lg transition-all cursor-pointer">
+                <button className="px-2.5 sm:px-4 py-2 text-xs sm:text-sm font-medium text-white border border-white/30 hover:border-white hover:bg-white/10 rounded-lg transition-all whitespace-nowrap cursor-pointer">
                   Log in
                 </button>
               </SignInButton>
               <SignUpButton mode="modal">
-                <button className="px-5 py-2 text-xs sm:text-sm font-bold bg-brand hover:bg-brand-dark text-ink rounded-lg transition-all shadow-sm cursor-pointer">
+                <button className="px-3 sm:px-5 py-2 text-xs sm:text-sm font-bold bg-brand hover:bg-brand-dark text-ink rounded-lg transition-all shadow-sm whitespace-nowrap cursor-pointer">
                   Sign up
                 </button>
               </SignUpButton>
@@ -252,13 +254,70 @@ export default function AboutPage() {
 
             <SignedIn>
               <Link href="/dashboard">
-                <button className="px-5 py-2.5 text-xs sm:text-sm font-bold bg-brand hover:bg-brand-dark text-ink rounded-lg transition-all shadow-sm flex items-center gap-2 cursor-pointer">
+                <button className="px-3.5 sm:px-5 py-2.5 text-xs sm:text-sm font-bold bg-brand hover:bg-brand-dark text-ink rounded-lg transition-all shadow-sm flex items-center gap-2 whitespace-nowrap cursor-pointer">
                   Dashboard <ArrowRight size={15} strokeWidth={2.5} />
                 </button>
               </Link>
             </SignedIn>
+
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((open) => !open)}
+              aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
+              aria-expanded={mobileMenuOpen}
+              className="md:hidden inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-lg text-white/85 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+            >
+              {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
+            </button>
           </div>
         </div>
+
+        {mobileMenuOpen && (
+          <div className="md:hidden border-t border-white/10 bg-ink/98 px-4 py-3 flex flex-col gap-1">
+            <Link
+              href="/#levels"
+              onClick={() => setMobileMenuOpen(false)}
+              className="min-h-[44px] flex items-center px-3 rounded-lg text-sm font-medium text-white/80 hover:text-white hover:bg-white/10 transition-colors"
+            >
+              Curriculum
+            </Link>
+            <Link
+              href="/courses"
+              onClick={() => setMobileMenuOpen(false)}
+              className="min-h-[44px] flex items-center px-3 rounded-lg text-sm font-medium text-white/80 hover:text-white hover:bg-white/10 transition-colors"
+            >
+              Live Courses
+            </Link>
+            <Link
+              href="/shop"
+              onClick={() => setMobileMenuOpen(false)}
+              className="min-h-[44px] flex items-center px-3 rounded-lg text-sm font-medium text-white/80 hover:text-white hover:bg-white/10 transition-colors"
+            >
+              Shop
+            </Link>
+            <Link
+              href="/oxford-visitorship"
+              onClick={() => setMobileMenuOpen(false)}
+              className="min-h-[44px] flex items-center px-3 rounded-lg text-sm font-medium text-white/80 hover:text-white hover:bg-white/10 transition-colors"
+            >
+              Visitorship
+            </Link>
+            <Link
+              href="/#faq"
+              onClick={() => setMobileMenuOpen(false)}
+              className="min-h-[44px] flex items-center px-3 rounded-lg text-sm font-medium text-white/80 hover:text-white hover:bg-white/10 transition-colors"
+            >
+              FAQ
+            </Link>
+            <Link
+              href="/about"
+              onClick={() => setMobileMenuOpen(false)}
+              className="min-h-[44px] flex items-center px-3 rounded-lg text-sm font-semibold text-brand bg-white/5 transition-colors"
+            >
+              About
+            </Link>
+          </div>
+        )}
       </nav>
 
       {/* ====================================================================
@@ -290,7 +349,7 @@ export default function AboutPage() {
           <button
             type="button"
             onClick={() => router.back()}
-            className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-white/70 hover:text-brand transition-colors mb-8 cursor-pointer"
+            className="inline-flex items-center gap-2 min-h-[44px] py-2.5 pr-3 -my-2 text-xs font-bold uppercase tracking-widest text-white/70 hover:text-brand transition-colors mb-8 cursor-pointer"
           >
             <ArrowLeft size={15} /> Back
           </button>

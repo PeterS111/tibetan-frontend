@@ -316,15 +316,15 @@ export default function CoursesPage() {
             </Link>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
             <SignedOut>
               <SignInButton mode="modal">
-                <button className="hidden sm:inline-block px-4 py-2 text-xs sm:text-sm font-medium text-white border border-white/30 hover:border-white hover:bg-white/10 rounded-lg transition-all cursor-pointer">
+                <button className="px-3 sm:px-4 py-2 text-xs sm:text-sm font-medium text-white border border-white/30 hover:border-white hover:bg-white/10 rounded-lg transition-all cursor-pointer">
                   Log in
                 </button>
               </SignInButton>
               <SignUpButton mode="modal">
-                <button className="px-4 py-2 text-xs sm:text-sm font-bold bg-brand hover:bg-brand-dark text-ink rounded-lg transition-all shadow-sm cursor-pointer">
+                <button className="px-3 sm:px-4 py-2 text-xs sm:text-sm font-bold bg-brand hover:bg-brand-dark text-ink rounded-lg transition-all shadow-sm cursor-pointer">
                   Sign up
                 </button>
               </SignUpButton>
@@ -356,7 +356,7 @@ export default function CoursesPage() {
 
         <Reveal immediate className="max-w-5xl mx-auto px-6 text-center relative z-10">
           {/* Course Switcher Pills */}
-          <div className="inline-flex flex-wrap items-center justify-center gap-2 bg-white/10 p-1.5 rounded-full border border-white/15 mb-10">
+          <div className="grid grid-cols-2 sm:inline-flex items-center justify-center gap-1.5 sm:gap-2 bg-white/10 p-1.5 rounded-2xl sm:rounded-full border border-white/15 mb-10">
             {[
               { id: "winter", label: "Winter School" },
               { id: "summer", label: "Summer School" },
@@ -369,7 +369,7 @@ export default function CoursesPage() {
                   key={t.id}
                   type="button"
                   onClick={() => switchTab(t.id as CourseTabId)}
-                  className={`px-5 py-2 rounded-full text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
+                  className={`px-3 sm:px-5 py-2 rounded-xl sm:rounded-full text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
                     active
                       ? "bg-brand text-ink shadow-sm"
                       : "text-white/80 hover:text-white"
@@ -966,7 +966,6 @@ export default function CoursesPage() {
                         return (
                           <label
                             key={pkg.id}
-                            onClick={() => togglePackage(pkg.id)}
                             className={`flex items-center justify-between p-4 rounded-2xl border cursor-pointer transition-all ${
                               checked
                                 ? "bg-brand-light/60 border-brand"
@@ -977,7 +976,7 @@ export default function CoursesPage() {
                               <input
                                 type="checkbox"
                                 checked={checked}
-                                onChange={() => {}}
+                                onChange={() => togglePackage(pkg.id)}
                                 className="w-4 h-4 accent-ink"
                               />
                               <span className="text-sm font-medium text-ink">

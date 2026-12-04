@@ -101,7 +101,7 @@ export function StoryWorkspace({ story }: StoryWorkspaceProps) {
           <div className="relative z-10 px-6 pb-10 pt-8 sm:px-10 lg:px-12 lg:pb-14">
             <Link
               href="/dashboard/stories"
-              className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-white/80 hover:text-brand transition-colors"
+              className="-my-2.5 inline-flex min-h-[44px] items-center gap-2 py-2.5 text-xs font-bold uppercase tracking-[0.16em] text-white/80 hover:text-brand transition-colors"
             >
               <ArrowLeft className="h-4 w-4" /> Back to Stories
             </Link>

@@ -80,28 +80,40 @@ export function MobileLanding() {
           {!isCapacitor && (
             <nav
               aria-label="Explore Loplao"
-              className="mt-4 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] font-medium text-ink-muted"
+              className="mt-2 flex flex-wrap items-center justify-center gap-x-1 gap-y-0 text-[11px] font-medium text-ink-muted"
             >
-              <Link href="/courses" className="hover:text-ink transition-colors">
+              <Link
+                href="/courses"
+                className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] px-2.5 hover:text-ink transition-colors"
+              >
                 Courses
               </Link>
               <span aria-hidden="true">·</span>
-              <Link href="/shop" className="hover:text-ink transition-colors">
+              <Link
+                href="/shop"
+                className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] px-2.5 hover:text-ink transition-colors"
+              >
                 Shop
               </Link>
               <span aria-hidden="true">·</span>
               <Link
                 href="/oxford-visitorship"
-                className="hover:text-ink transition-colors"
+                className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] px-2.5 hover:text-ink transition-colors"
               >
                 Visitorship
               </Link>
               <span aria-hidden="true">·</span>
-              <Link href="/about" className="hover:text-ink transition-colors">
+              <Link
+                href="/about"
+                className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] px-2.5 hover:text-ink transition-colors"
+              >
                 About
               </Link>
               <span aria-hidden="true">·</span>
-              <Link href="/support" className="hover:text-ink transition-colors">
+              <Link
+                href="/support"
+                className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] px-2.5 hover:text-ink transition-colors"
+              >
                 Contact
               </Link>
             </nav>

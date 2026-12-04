@@ -278,7 +278,7 @@ export function StoryAudioPlayer({
             type="button"
             aria-pressed={speed === 0.85}
             onClick={() => setSpeed(0.85)}
-            className={`rounded-full px-2.5 py-1 transition-colors cursor-pointer ${
+            className={`inline-flex items-center justify-center rounded-full px-3.5 py-2 min-h-[38px] sm:px-2.5 sm:py-1 sm:min-h-0 transition-colors cursor-pointer ${
               speed === 0.85
                 ? "bg-brand text-ink shadow-2xs"
                 : "text-ink-muted hover:text-ink"
@@ -290,7 +290,7 @@ export function StoryAudioPlayer({
             type="button"
             aria-pressed={speed === 1}
             onClick={() => setSpeed(1)}
-            className={`rounded-full px-2.5 py-1 transition-colors cursor-pointer ${
+            className={`inline-flex items-center justify-center rounded-full px-3.5 py-2 min-h-[38px] sm:px-2.5 sm:py-1 sm:min-h-0 transition-colors cursor-pointer ${
               speed === 1
                 ? "bg-ink text-white shadow-2xs"
                 : "text-ink-muted hover:text-ink"

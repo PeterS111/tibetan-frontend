@@ -92,7 +92,7 @@ export function MobileHome({
       <div className="bg-brand rounded-[1.5rem] p-6 shadow-md mb-5 relative overflow-hidden">
         <div className="absolute -right-10 -top-10 w-40 h-40 bg-brand-dark/10 rounded-full blur-2xl" />
         <div className="relative z-10">
-          <div className="text-[9px] font-bold uppercase tracking-widest text-ink/70 mb-2.5">
+          <div className="text-[10px] font-bold uppercase tracking-widest text-ink/70 mb-2.5">
             {isBrandNew ? "Start Learning" : "Continue Learning"} · {courseName}
           </div>
           <h2 className="font-serif text-2xl text-ink mb-1">
@@ -108,11 +108,12 @@ export function MobileHome({
               style={{ width: `${progressPercent}%` }}
             />
           </div>
-          <Link href={`/dashboard/lessons/${nextModule.module_id || 1}`}>
-            <button className="w-full bg-ink text-white hover:bg-ink-light font-bold py-3.5 rounded-full flex items-center justify-center gap-2 shadow-sm transition-transform active:scale-95">
-              <Play size={18} fill="currentColor" />{" "}
-              {isBrandNew ? "Start lesson" : "Resume lesson"}
-            </button>
+          <Link
+            href={`/dashboard/lessons/${nextModule.module_id || 1}`}
+            className="w-full bg-ink text-white hover:bg-ink-light font-bold py-3.5 rounded-full flex items-center justify-center gap-2 shadow-sm transition-transform active:scale-95"
+          >
+            <Play size={18} fill="currentColor" />{" "}
+            {isBrandNew ? "Start lesson" : "Resume lesson"}
           </Link>
         </div>
       </div>
@@ -123,7 +124,7 @@ export function MobileHome({
           <div className="font-serif text-3xl text-ink mb-0.5 tabular-nums">
             {wordsKnown}
           </div>
-          <div className="text-[9px] font-bold uppercase tracking-widest text-ink-muted">
+          <div className="text-[10px] font-bold uppercase tracking-widest text-ink-muted">
             Words Known
           </div>
         </div>
@@ -131,7 +132,7 @@ export function MobileHome({
           <div className="font-serif text-3xl text-ink mb-0.5 tabular-nums">
             {courseSummary.percent}%
           </div>
-          <div className="text-[9px] font-bold uppercase tracking-widest text-ink-muted">
+          <div className="text-[10px] font-bold uppercase tracking-widest text-ink-muted">
             {courseSummary.courseLabel}
           </div>
         </div>
@@ -227,15 +228,13 @@ export function MobileHome({
                 {phrasesMastered}/{PHRASE_TOTAL_CATEGORIES}
               </span>
             </div>
-            <div className="flex gap-[1.5px]">
-              {Array.from({ length: PHRASE_TOTAL_CATEGORIES }).map((_, idx) => (
-                <span
-                  key={idx}
-                  className={`h-1 flex-1 rounded-full ${
-                    idx < phrasesMastered ? "bg-brand" : "bg-surface-muted"
-                  }`}
-                />
-              ))}
+            <div className="h-1 bg-surface-muted rounded-full overflow-hidden">
+              <div
+                className="h-full bg-brand rounded-full"
+                style={{
+                  width: `${Math.round((phrasesMastered / PHRASE_TOTAL_CATEGORIES) * 100)}%`,
+                }}
+              />
             </div>
           </div>
         </Link>

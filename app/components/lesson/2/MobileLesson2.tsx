@@ -262,7 +262,7 @@ export function MobileLesson2() {
                          <span className="font-tibetan text-5xl">{v.mark}</span>
                        )}
                      </div>
-                     <span className="font-tibetan text-2xl text-ink leading-none mb-1">{v.markTib}</span>
+                     <span className="font-tibetan text-2xl text-ink leading-[1.8] mb-1">{v.markTib}</span>
                      <span className="text-[10px] font-bold uppercase tracking-widest text-ink-muted">{v.markTranslit}</span>
                      {playingItem === v.markTranslit && (
                        <Loader2 size={14} className="absolute top-3 right-3 animate-spin text-brand" />
@@ -295,7 +295,7 @@ export function MobileLesson2() {
                     <div className="flex items-center gap-5 mb-4">
                       <button 
                         onClick={() => openInspector(v, "sound")} 
-                        className="font-tibetan text-5xl text-ink active:opacity-50 pt-1 leading-none"
+                        className="font-tibetan text-5xl text-ink active:opacity-50 pt-1 leading-[1.8]"
                       >
                         {v.tib}
                       </button>
@@ -349,12 +349,12 @@ export function MobileLesson2() {
                   <span className="text-[11px] font-bold uppercase tracking-[0.15em] text-ink-muted">Spelling {v.translit}</span>
                 </div>
                 
-                <div className="bg-white rounded-[1.25rem] p-4 sm:p-5 flex items-center justify-between border border-border-subtle shadow-sm mb-6">
-                  <span className="font-tibetan text-4xl leading-none pt-1 text-ink text-center">{v.tib}</span>
+                <div className="bg-white rounded-[1.25rem] p-4 sm:p-5 flex flex-wrap items-center justify-between gap-2 border border-border-subtle shadow-sm mb-6">
+                  <span className="font-tibetan text-4xl leading-[1.8] pt-1 text-ink text-center">{v.tib}</span>
                   <SpellingFormula parts={`ཨ + ${v.markTib}`} />
                   <ArrowRight size={14} className="text-border-strong hidden sm:block" />
                   <div className="flex flex-col items-center gap-0.5">
-                     <span className="font-tibetan text-4xl leading-none pt-1" style={{ color: POSITION_META[v.position].hex }}>{v.tib}</span>
+                     <span className="font-tibetan text-4xl leading-[1.8] pt-1" style={{ color: POSITION_META[v.position].hex }}>{v.tib}</span>
                      <span className="font-mono text-[11px] font-bold text-ink">[{v.translit.toLowerCase()}]</span>
                   </div>
                   <button onClick={() => playAudio(v.tib)} className="w-10 h-10 shrink-0 rounded-full border border-border-strong flex items-center justify-center text-brand-dark bg-surface-muted active:bg-brand-light">
@@ -368,11 +368,11 @@ export function MobileLesson2() {
                     <div className="flex flex-col gap-3">
                       {v.spellings.map((s) => (
                         <div key={s.word} className="flex flex-wrap items-center justify-between gap-2 bg-white p-4 rounded-[1.25rem] border border-border-subtle shadow-sm active:border-brand/40 transition-colors">
-                          <span className="font-tibetan text-3xl leading-none pt-1 text-ink w-8 text-center">{s.word}</span>
+                          <span className="font-tibetan text-3xl leading-[1.8] pt-1 text-ink w-8 text-center">{s.word}</span>
                           <SpellingFormula parts={`${s.spell.charAt(0)} + ${v.markTib}`} />
                           <ArrowRight size={14} className="text-border-strong hidden sm:block" />
                           <div className="flex flex-col items-center gap-0.5">
-                             <span className="font-tibetan text-3xl leading-none pt-1" style={{ color: POSITION_META[v.position].hex }}>{s.word}</span>
+                             <span className="font-tibetan text-3xl leading-[1.8] pt-1" style={{ color: POSITION_META[v.position].hex }}>{s.word}</span>
                              <span className="font-mono text-[11px] font-bold text-ink">[{s.roman.split(' ').pop()}]</span>
                           </div>
                           <button onClick={() => playAudio(s.audio || s.word)} className="w-10 h-10 shrink-0 rounded-full bg-brand-light border border-brand/20 flex items-center justify-center text-brand-dark active:bg-brand/40">

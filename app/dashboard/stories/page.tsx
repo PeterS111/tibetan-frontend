@@ -166,7 +166,7 @@ export default function StoriesIndexPage() {
         <div className="mb-5">
           <Link
             href="/dashboard"
-            className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-ink-muted hover:text-ink transition-colors"
+            className="inline-flex min-h-[44px] -my-2 py-2 items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-ink-muted hover:text-ink transition-colors"
           >
             <ArrowLeft size={14} /> Back to Dashboard
           </Link>
@@ -181,8 +181,8 @@ export default function StoriesIndexPage() {
             སྒྲུང་།
           </div>
           <div className="relative z-10 px-6 py-10 sm:px-12 lg:py-16">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <p className="text-[11px] font-bold uppercase tracking-[0.26em] text-brand">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 sm:gap-2.5">
+              <p className="text-[11px] font-bold uppercase tracking-[0.16em] sm:tracking-[0.26em] text-brand">
                 Tibetan Literature
               </p>
               <span className="text-white/30">·</span>
@@ -247,31 +247,33 @@ export default function StoriesIndexPage() {
                 key={g.key}
                 role="group"
                 aria-label={g.label}
-                className="flex flex-wrap items-center gap-2"
+                className="flex flex-col gap-1.5 sm:flex-row sm:items-start sm:gap-2"
               >
-                <span className="w-24 shrink-0 text-[10px] font-bold uppercase tracking-[0.16em] text-ink-muted">
+                <span className="w-24 shrink-0 sm:pt-1 text-[10px] font-bold uppercase tracking-[0.16em] text-ink-muted">
                   {g.label}
                 </span>
-                {([["", "All"] as [string, string], ...g.options]).map(
-                  ([v, label]) => {
-                    const active = (filters[g.key] ?? "") === v;
-                    return (
-                      <button
-                        key={v || "all"}
-                        type="button"
-                        aria-pressed={active}
-                        onClick={() => setFilter(g.key, v || undefined)}
-                        className={`rounded-full px-3 py-1 text-xs font-bold transition-colors cursor-pointer ${
-                          active
-                            ? "bg-brand text-ink shadow-2xs"
-                            : "border border-border-subtle bg-paper/60 text-ink-light hover:border-ink hover:text-ink"
-                        }`}
-                      >
-                        {label}
-                      </button>
-                    );
-                  }
-                )}
+                <div className="flex flex-wrap items-center gap-2">
+                  {([["", "All"] as [string, string], ...g.options]).map(
+                    ([v, label]) => {
+                      const active = (filters[g.key] ?? "") === v;
+                      return (
+                        <button
+                          key={v || "all"}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => setFilter(g.key, v || undefined)}
+                          className={`rounded-full px-3.5 py-2 sm:px-3 sm:py-1 min-h-[36px] sm:min-h-0 text-xs font-bold transition-colors cursor-pointer ${
+                            active
+                              ? "bg-brand text-ink shadow-2xs"
+                              : "border border-border-subtle bg-paper/60 text-ink-light hover:border-ink hover:text-ink"
+                          }`}
+                        >
+                          {label}
+                        </button>
+                      );
+                    }
+                  )}
+                </div>
               </div>
             ))}
           </div>

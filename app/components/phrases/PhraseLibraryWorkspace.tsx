@@ -145,7 +145,7 @@ export function PhraseLibraryWorkspace({
         <div className="mb-5">
           <Link
             href="/dashboard/phrases"
-            className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-ink-muted hover:text-ink transition-colors"
+            className="inline-flex min-h-11 -my-2.5 items-center gap-2 py-2.5 text-[11px] font-bold uppercase tracking-[0.16em] text-ink-muted hover:text-ink transition-colors"
           >
             <ArrowLeft size={14} /> Phrase library
           </Link>

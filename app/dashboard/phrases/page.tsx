@@ -104,7 +104,7 @@ export default function PhrasesIndexPage() {
         <div className="mb-5">
           <Link
             href="/dashboard"
-            className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-ink-muted hover:text-ink transition-colors"
+            className="inline-flex min-h-11 -my-2.5 items-center gap-2 py-2.5 text-[11px] font-bold uppercase tracking-[0.16em] text-ink-muted hover:text-ink transition-colors"
           >
             <ArrowLeft size={14} /> Back to Dashboard
           </Link>
@@ -249,7 +249,9 @@ export default function PhrasesIndexPage() {
                                     tabIndex={open ? 0 : -1}
                                     onClick={() => setSelectedId(group.id)}
                                     aria-current={active ? "true" : undefined}
-                                    className="flex flex-1 min-w-0 items-center justify-between gap-3 px-4 py-3 text-left cursor-pointer"
+                                    className={`flex flex-1 min-w-0 items-center justify-between gap-3 pl-4 py-3 text-left cursor-pointer ${
+                                      active ? "pr-1 md:pr-4" : "pr-4"
+                                    }`}
                                   >
                                     <span className="min-w-0">
                                       <span className="flex items-center gap-2">
@@ -270,13 +272,23 @@ export default function PhrasesIndexPage() {
                                       </span>
                                     </span>
 
-                                    <span className="flex shrink-0 items-center gap-2 text-xs text-ink-muted">
+                                    <span
+                                      className={`shrink-0 items-center gap-2 text-xs text-ink-muted ${
+                                        active && !rec?.mastered && unlocked
+                                          ? "hidden md:flex"
+                                          : "flex"
+                                      }`}
+                                    >
                                       {missed > 0 && (
                                         <span className="hidden sm:inline font-semibold text-brand-dark">
                                           {missed} to review
                                         </span>
                                       )}
-                                      <span className="tabular-nums font-medium">
+                                      <span
+                                        className={`tabular-nums font-medium ${
+                                          active ? "hidden md:inline" : ""
+                                        }`}
+                                      >
                                         {group.phrases.length}
                                       </span>
                                       {rec?.mastered ? (
@@ -292,7 +304,7 @@ export default function PhrasesIndexPage() {
                                           className="text-ink-muted/70"
                                         />
                                       ) : (
-                                        <span className="w-[15px]" />
+                                        <span className="hidden md:inline-block w-[15px]" />
                                       )}
                                     </span>
                                   </button>
@@ -302,7 +314,7 @@ export default function PhrasesIndexPage() {
                                     <Link
                                       href={`/dashboard/phrases/${group.id}`}
                                       tabIndex={open ? 0 : -1}
-                                      className="md:hidden mr-3 shrink-0 inline-flex items-center gap-1 rounded-full bg-ink px-3 py-1.5 text-[11px] font-bold text-white"
+                                      className="md:hidden mr-2.5 shrink-0 inline-flex min-h-11 items-center gap-1 rounded-full bg-ink px-3.5 text-xs font-bold text-white"
                                     >
                                       Open <ArrowRight size={12} />
                                     </Link>

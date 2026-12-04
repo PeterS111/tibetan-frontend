@@ -423,9 +423,10 @@ export function PhraseExerciseRunner({
                 <div className="mt-1 text-sm leading-relaxed text-ink">
                   Answer:{" "}
                   <span
+                    lang={exercise.kind === "translate" ? "bo" : undefined}
                     className={
                       exercise.kind === "translate"
-                        ? "font-tibetan text-lg leading-normal"
+                        ? "font-tibetan text-lg leading-[1.9] pb-0.5"
                         : "font-semibold"
                     }
                   >

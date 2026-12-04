@@ -3,7 +3,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Check, Play, Lock, Star, Clock } from "lucide-react";
+import { Check, Play, Lock, Star, Clock, Award, ArrowRight } from "lucide-react";
 import { useDevBypass } from "@/hooks/useDevBypass";
 import {
   BEGINNER_2_UPCOMING,
@@ -30,10 +30,12 @@ export function MobileLessons({ modules }: any) {
 
   const completedCount = visibleModules.filter((m) => m.status === "completed").length;
   const totalCount = Math.max(visibleModules.length, 1);
-  const progressPercent = Math.round((completedCount / totalCount) * 100) || 5;
+  const progressPercent = Math.round((completedCount / totalCount) * 100);
+  const allB1Completed =
+    selectedCourse === "b1" && visibleModules.length > 0 && completedCount === visibleModules.length;
 
   return (
-    <div className="px-5 pt-12 pb-24 animate-in fade-in">
+    <div className="px-5 pt-12 pb-32 animate-in fade-in">
       <div className="mb-8">
         <h1 className="font-serif text-[32px] text-ink mb-2">Lessons</h1>
         <div className="text-sm text-ink-light mb-4">
@@ -43,7 +45,7 @@ export function MobileLessons({ modules }: any) {
         </div>
         <div className="flex items-center gap-3">
           <div className="flex-1 h-1.5 bg-ink/10 rounded-full overflow-hidden">
-            <div className="h-full bg-brand rounded-full transition-all duration-500" style={{ width: `${progressPercent}%` }} />
+            <div className="h-full bg-brand rounded-full transition-all duration-500" style={{ width: `${Math.max(progressPercent, 5)}%` }} />
           </div>
           <span className="text-xs font-bold text-brand-dark">{progressPercent}%</span>
         </div>
@@ -66,6 +68,31 @@ export function MobileLessons({ modules }: any) {
         </button>
       </div>
 
+      {allB1Completed && (
+        <div className="mb-6 rounded-[1.25rem] bg-emerald-50 border border-emerald-200 p-4">
+          <div className="flex items-center gap-3 mb-3">
+            <div className="w-10 h-10 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+              <Award size={20} />
+            </div>
+            <div className="min-w-0">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
+                Beginner 1 Certificate Earned
+              </div>
+              <p className="text-xs text-emerald-900/80">
+                All Beginner 1 units complete.
+              </p>
+            </div>
+          </div>
+          <Link
+            href="/dashboard/certificate"
+            className="w-full inline-flex items-center justify-center gap-1.5 rounded-full bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm active:scale-95 transition-transform"
+          >
+            View &amp; Print Certificate
+            <ArrowRight size={14} />
+          </Link>
+        </div>
+      )}
+
       <div className="space-y-4">
         {visibleModules.map((module) => {
           const lessonUrl = `/dashboard/lessons/${Number(module.module_id)}`;
@@ -79,7 +106,7 @@ export function MobileLessons({ modules }: any) {
               href={isLocked ? "#" : lessonUrl}
               className={`block bg-white rounded-[1.25rem] p-4 shadow-sm border ${isCurrent ? "border-brand/40 shadow-md transform scale-[1.01] transition-transform" : "border-border-subtle"} ${isLocked ? "opacity-60 cursor-not-allowed" : "active:scale-95 transition-transform"}`}
             >
-              <div className="flex items-center gap-4">
+              <div className="flex items-center gap-3">
                 <div className="shrink-0">
                   {isCompleted && <div className="w-12 h-12 rounded-full bg-emerald-50 border border-emerald-100 text-emerald-600 flex items-center justify-center"><Check size={20} strokeWidth={3} /></div>}
                   {isCurrent && <div className="w-14 h-14 rounded-full bg-brand text-ink flex items-center justify-center shadow-sm"><Play size={24} fill="currentColor" className="ml-1" /></div>}
@@ -87,7 +114,7 @@ export function MobileLessons({ modules }: any) {
                 </div>
                 <div className="flex-1 min-w-0 py-1">
                   <div className="text-[10px] font-bold uppercase tracking-widest text-ink-muted mb-0.5">Unit {getDisplayUnitNumber(module.module_id)}</div>
-                  <h3 className="font-serif text-[17px] font-bold text-ink truncate mb-0.5">{module.title}</h3>
+                  <h3 className="font-serif text-[16px] sm:text-[17px] font-bold text-ink leading-snug line-clamp-2 mb-0.5">{module.title}</h3>
                   {isCurrent && (
                     <div className="w-24 h-1 bg-ink/10 rounded-full mt-2.5">
                       <div className="h-full bg-brand rounded-full" style={{ width: `${Math.max((module.progress / module.lesson_count) * 100, 5)}%` }} />

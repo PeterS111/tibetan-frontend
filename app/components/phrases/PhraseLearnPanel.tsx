@@ -42,7 +42,7 @@ export function PhraseLearnPanel({
   return (
     <section>
       {/* Controls Bar */}
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
         <div
           role="group"
           aria-label="Phrase view"
@@ -52,7 +52,7 @@ export function PhraseLearnPanel({
             type="button"
             aria-pressed={view === "card"}
             onClick={() => setView("card")}
-            className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold transition-all cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 sm:px-3.5 py-2 text-xs font-bold transition-all cursor-pointer ${
               view === "card"
                 ? "bg-surface text-ink shadow-2xs"
                 : "text-ink-muted hover:text-ink"
@@ -64,7 +64,7 @@ export function PhraseLearnPanel({
             type="button"
             aria-pressed={view === "list"}
             onClick={() => setView("list")}
-            className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold transition-all cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 sm:px-3.5 py-2 text-xs font-bold transition-all cursor-pointer ${
               view === "list"
                 ? "bg-surface text-ink shadow-2xs"
                 : "text-ink-muted hover:text-ink"
@@ -78,7 +78,7 @@ export function PhraseLearnPanel({
           type="button"
           aria-pressed={covered}
           onClick={() => setCovered((v) => !v)}
-          className="inline-flex min-h-10 items-center gap-2 rounded-full border border-border-subtle bg-surface px-4 text-xs font-bold text-ink hover:border-ink transition-colors cursor-pointer"
+          className="inline-flex min-h-10 items-center gap-1.5 sm:gap-2 rounded-full border border-border-subtle bg-surface px-3 sm:px-4 text-xs font-bold text-ink hover:border-ink transition-colors cursor-pointer"
         >
           {covered ? <Eye size={14} /> : <EyeOff size={14} />}
           {covered ? "Show translation" : "Cover translation"}

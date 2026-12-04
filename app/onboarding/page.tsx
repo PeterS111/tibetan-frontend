@@ -71,14 +71,14 @@ export default function OnboardingPage() {
   };
 
   return (
-    <div className="min-h-[100dvh] bg-paper flex flex-col items-center px-6 py-12">
+    <div className="min-h-[100dvh] bg-paper flex flex-col items-center px-6 py-7 sm:py-12">
       {step === "survey" && (
         <div className="w-full max-w-md flex flex-col flex-1 animate-in fade-in slide-in-from-bottom-4">
           <div className="flex-1 flex flex-col justify-center">
             <h1 className="font-serif font-normal text-3xl md:text-4xl text-ink mb-3 text-center">
               Why are you learning Tibetan?
             </h1>
-            <p className="text-ink-light text-center mb-8 text-[15px]">
+            <p className="text-ink-light text-center mb-6 sm:mb-8 text-[15px]">
               Select all that apply to help us tailor your experience.
             </p>
 
@@ -111,7 +111,7 @@ export default function OnboardingPage() {
             </div>
 
             {/* Optional City / Country Input */}
-            <div className="mb-8">
+            <div className="mb-6 sm:mb-8">
               <label className="block text-[11px] font-bold uppercase tracking-widest text-ink-muted mb-2 pl-1">
                 Where are you learning from? (Optional)
               </label>
@@ -125,7 +125,7 @@ export default function OnboardingPage() {
                   value={region}
                   onChange={(e) => setRegion(e.target.value)}
                   placeholder="e.g. Oxford, UK"
-                  className="w-full bg-white border border-border-subtle focus:border-brand rounded-[1.25rem] pl-11 pr-4 py-3.5 text-sm text-ink outline-none transition-colors"
+                  className="w-full bg-white border border-border-subtle focus:border-brand rounded-[1.25rem] pl-11 pr-4 py-3.5 text-base sm:text-sm text-ink outline-none transition-colors"
                 />
               </div>
             </div>
