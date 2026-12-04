@@ -1080,7 +1080,9 @@ function GrammarCard({
   i: number;
   quickCheck?: ChoiceExercise;
 }) {
+  const [testing, setTesting] = useState(false);
   const [picked, setPicked] = useState<number | null>(null);
+  const hideNotes = testing && picked === null;
 
   return (
     <article className="rounded-2xl border border-border-subtle bg-surface p-6 lg:p-8 shadow-sm">
@@ -1088,106 +1090,102 @@ function GrammarCard({
         Grammar point {i + 1}
       </p>
       <h3 className="mt-2 font-serif font-normal text-2xl text-ink leading-snug">
-        {g.title}
+        {hideNotes ? "Quick Check (note hidden)" : g.title}
       </h3>
-      <p className="mt-3 text-sm sm:text-base leading-relaxed text-ink-light">
-        {g.explanation}
-      </p>
 
-      <div className="mt-5 rounded-r-xl border-l-4 border-brand bg-brand-light/70 p-4 sm:p-5">
-        <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.18em] text-brand-dark">
-          <BookMarked className="h-3.5 w-3.5" /> From the story
+      <div className={hideNotes ? "select-none blur-md opacity-25 pointer-events-none transition-all" : "transition-all"}>
+        <p className="mt-3 text-sm sm:text-base leading-relaxed text-ink-light">
+          {g.explanation}
         </p>
-        <p
-          lang="bo"
-          className="mt-2 font-tibetan text-2xl leading-[1.9] text-ink"
-        >
-          {g.storyExample}
-        </p>
-        <p className="mt-1 text-sm text-ink-light">{g.storyExampleEn}</p>
 
-        <div className="mt-4 flex flex-wrap gap-2">
-          {g.breakdown.map((b) => (
-            <span
-              key={`${b.part}-${b.meaning}`}
-              className="rounded-xl border border-border-subtle bg-surface px-3 py-2 text-center shadow-2xs"
-            >
-              <span
-                lang="bo"
-                className="block font-tibetan text-lg leading-[1.7] text-ink"
-              >
-                {b.part}
+        <div className="mt-5 rounded-r-xl border-l-4 border-brand bg-brand-light/70 p-4 sm:p-5">
+          <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.18em] text-brand-dark">
+            <BookMarked className="h-3.5 w-3.5" /> From the story
+          </p>
+          <p lang="bo" className="mt-2 font-tibetan text-2xl leading-[1.9] text-ink">
+            {g.storyExample}
+          </p>
+          <p className="mt-1 text-sm text-ink-light">{g.storyExampleEn}</p>
+
+          <div className="mt-4 flex flex-wrap gap-2">
+            {g.breakdown.map((b) => (
+              <span key={`${b.part}-${b.meaning}`} className="rounded-xl border border-border-subtle bg-surface px-3 py-2 text-center shadow-2xs">
+                <span lang="bo" className="block font-tibetan text-lg leading-[1.7] text-ink">{b.part}</span>
+                <span className="block text-[11px] text-ink-muted">{b.meaning}</span>
               </span>
-              <span className="block text-[11px] text-ink-muted">
-                {b.meaning}
-              </span>
-            </span>
-          ))}
+            ))}
+          </div>
         </div>
-      </div>
 
-      <ul className="mt-5 space-y-2.5">
-        {g.examples.map((e) => (
-          <li key={e.bo} className="text-sm sm:text-base">
-            <span
-              lang="bo"
-              className="font-tibetan text-xl leading-[1.8] text-ink"
-            >
-              {e.bo}
-            </span>{" "}
-            <span className="text-ink-light">— {e.en}</span>
-          </li>
-        ))}
-      </ul>
+        <ul className="mt-5 space-y-2.5">
+          {g.examples.map((e) => (
+            <li key={e.bo} className="text-sm sm:text-base">
+              <span lang="bo" className="font-tibetan text-xl leading-[1.8] text-ink">{e.bo}</span>{" "}
+              <span className="text-ink-light">— {e.en}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
 
       {quickCheck && (
         <div className="mt-6 border-t border-border-subtle pt-5">
-          <p className="font-bold text-sm sm:text-base text-ink">
-            Quick check: {quickCheck.prompt}
-          </p>
-          <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-            {quickCheck.choices.map((c, ci) => {
-              const state =
-                picked === null
-                  ? "border-border-subtle bg-surface hover:border-ink/50"
-                  : ci === quickCheck.correctIndex
-                  ? "border-emerald-500 bg-emerald-50 text-emerald-900"
-                  : picked === ci
-                  ? "border-destructive bg-red-50 text-destructive"
-                  : "border-border-subtle bg-surface opacity-70";
-              return (
-                <button
-                  key={`${c}-${ci}`}
-                  type="button"
-                  disabled={picked !== null}
-                  onClick={() => setPicked(ci)}
-                  lang={quickCheck.choicesBo ? "bo" : undefined}
-                  className={`rounded-xl border-2 px-3.5 py-2.5 text-ink transition-colors cursor-pointer disabled:cursor-default ${state} ${
-                    quickCheck.choicesBo
-                      ? "font-tibetan text-xl leading-[1.7]"
-                      : "text-sm font-medium"
+          {!testing && picked === null ? (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm font-semibold text-ink-light">
+                Ready to test yourself without peeking?
+              </p>
+              <button
+                type="button"
+                onClick={() => setTesting(true)}
+                className="inline-flex min-h-11 items-center rounded-full bg-ink px-5 text-xs font-bold text-white hover:bg-ink-light transition-colors cursor-pointer"
+              >
+                Start Quick Check
+              </button>
+            </div>
+          ) : (
+            <>
+              <p className="font-bold text-sm sm:text-base text-ink">
+                Quick check: {quickCheck.prompt}
+              </p>
+              <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                {quickCheck.choices.map((c, ci) => {
+                  const state =
+                    picked === null
+                      ? "border-border-subtle bg-surface hover:border-ink/50"
+                      : ci === quickCheck.correctIndex
+                      ? "border-emerald-500 bg-emerald-50 text-emerald-900"
+                      : picked === ci
+                      ? "border-destructive bg-red-50 text-destructive"
+                      : "border-border-subtle bg-surface opacity-70";
+                  return (
+                    <button
+                      key={`${c}-${ci}`}
+                      type="button"
+                      disabled={picked !== null}
+                      onClick={() => setPicked(ci)}
+                      lang={quickCheck.choicesBo ? "bo" : undefined}
+                      className={`min-h-11 rounded-xl border-2 px-3.5 py-2.5 text-ink transition-colors cursor-pointer disabled:cursor-default ${state} ${
+                        quickCheck.choicesBo ? "font-tibetan text-xl leading-[1.8]" : "text-sm font-medium"
+                      }`}
+                    >
+                      {c}
+                    </button>
+                  );
+                })}
+              </div>
+              {picked !== null && (
+                <p
+                  role="status"
+                  className={`mt-2.5 text-sm font-bold ${
+                    picked === quickCheck.correctIndex ? "text-emerald-700" : "text-destructive"
                   }`}
                 >
-                  {c}
-                </button>
-              );
-            })}
-          </div>
-          {picked !== null && (
-            <p
-              role="status"
-              className={`mt-2.5 text-sm font-bold ${
-                picked === quickCheck.correctIndex
-                  ? "text-emerald-700"
-                  : "text-destructive"
-              }`}
-            >
-              {picked === quickCheck.correctIndex
-                ? "Correct!"
-                : `Not quite — the answer is ${
-                    quickCheck.choices[quickCheck.correctIndex]
-                  }.`}
-            </p>
+                  {picked === quickCheck.correctIndex
+                    ? "Correct!"
+                    : `Not quite — the answer is ${quickCheck.choices[quickCheck.correctIndex]}.`}
+                </p>
+              )}
+            </>
           )}
         </div>
       )}

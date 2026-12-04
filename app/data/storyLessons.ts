@@ -78,7 +78,7 @@ export const STORY_LESSONS: Record<string, StoryLesson> = {
           { bo: "ཟ་མ་ཟོས་ནས་སློབ་གྲྭར་ཕྱིན།", en: "After eating, I went to school." },
           { bo: "ཁང་པར་ལོག་ནས་ཉལ་བ་ཡིན།", en: "I went back home and slept." },
         ],
-        practice: { q: "Which word means “and then” after a verb?", answer: "ནས་", wrong: ["ནི་", "ཡང་", "ལ་"] },
+        practice: { q: "Complete: ཟ་མ་ཟོས་ ____ སློབ་གྲྭར་ཕྱིན། (After eating, I went to school.)", answer: "ནས་", wrong: ["ནི་", "ཡང་", "ལ་"] },
       },
       {
         title: "Agentive ས / ཀྱིས — who does the action",
@@ -95,7 +95,7 @@ export const STORY_LESSONS: Record<string, StoryLesson> = {
           { bo: "ངས་ཇ་བཏུང་།", en: "I drank tea." },
           { bo: "ཨ་མས་ཁ་ལག་བཟོས།", en: "Mother cooked food." },
         ],
-        practice: { q: "“He collected firewood” — which form of “he” is needed?", answer: "ཁོས་", wrong: ["ཁོ་", "ཁོ་ལ་", "ཁོའི་"] },
+        practice: { q: "Complete: ____ བུད་ཤིང་བཏུས། (He collected firewood.)", answer: "ཁོས་", wrong: ["ཁོ་", "ཁོ་ལ་", "ཁོའི་"] },
       },
     ],
     sentences: [

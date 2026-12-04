@@ -330,7 +330,7 @@ export function PhraseExerciseRunner({
             <div className="mt-5 flex flex-wrap items-center gap-3">
               <button
                 type="button"
-                disabled={assembled.length !== exercise.tokens?.length}
+                disabled={assembled.length === 0}
                 onClick={() => checkAnswer(selectedWords.join(" "))}
                 className="inline-flex min-h-11 items-center gap-2 rounded-full bg-ink hover:bg-ink-light px-6 text-xs sm:text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-40 transition-colors cursor-pointer"
               >
@@ -423,9 +423,9 @@ export function PhraseExerciseRunner({
                 <div className="mt-1 text-sm leading-relaxed text-ink">
                   Answer:{" "}
                   <span
-                    lang={exercise.kind === "translate" ? "bo" : undefined}
+                    lang={exercise.kind === "translate" || exercise.kind === "reply" || exercise.kind === "missing" ? "bo" : undefined}
                     className={
-                      exercise.kind === "translate"
+                      (exercise.kind === "translate" || exercise.kind === "reply" || exercise.kind === "missing")
                         ? "font-tibetan text-lg leading-[1.9] pb-0.5"
                         : "font-semibold"
                     }
