@@ -18,7 +18,7 @@ export function MobileLesson4() {
   const router = useRouter();
   
   const { playAudio, stopAudio, playErrorBeep, playingItem } = useAudio();
-  const { markComplete } = useLessonProgress(6);
+  const { markComplete } = useLessonProgress(7);
 
   const totalSteps = 17; 
   const MODULE_ID = 4;
@@ -38,8 +38,8 @@ export function MobileLesson4() {
   const [selectedTriple, setSelectedTriple] = useState<Stack3 | null>(null);
   const [vocabFilter, setVocabFilter] = useState<"all" | VocabGroup>("all");
 
-  // Sync mobile isolated steps back to the 6 broader Web Steps
-  const webStepMap = [0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 3, 3, 4, 5]; 
+  // Sync mobile isolated steps back to the 7 broader Web Steps
+  const webStepMap = [0, 0, 1, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 4, 4, 5, 6];
 
   const handleNext = () => {
     stopAudio();
@@ -127,7 +127,7 @@ export function MobileLesson4() {
     return (
       <div className="pb-6">
         <div className="bg-surface-muted rounded-[1.5rem] p-5 border border-border-subtle mb-6 shadow-sm">
-          <div className="font-tibetan text-5xl text-ink mb-3 leading-none pt-2" style={{ color: sub.accent.hex }}>
+          <div className="font-tibetan text-5xl text-ink mb-2 leading-[1.8] pb-1 pt-2" style={{ color: sub.accent.hex }}>
             {displayHeaderTib}
           </div>
           <p className="text-[15px] leading-relaxed text-ink/90">
@@ -151,7 +151,7 @@ export function MobileLesson4() {
                 className="bg-white rounded-[1.25rem] py-6 flex flex-col items-center justify-center text-center active:scale-95 transition-transform shadow-sm border border-border-subtle relative overflow-hidden"
               >
                 <span className="absolute inset-x-0 top-0 h-1" style={{ backgroundColor: sub.accent.hex }} />
-                <span className="font-tibetan text-[44px] text-ink leading-none mb-4">{c.stack}</span>
+                <span className="font-tibetan text-[44px] text-ink leading-[1.8] pb-1 mb-2">{c.stack}</span>
                 <span className="text-[11px] font-bold uppercase tracking-widest text-ink-light mb-3">[{c.read}]</span>
                 <div className={`w-6 h-6 rounded-full flex items-center justify-center ${TM.bg} ${TM.text}`}>
                   <Icon size={14} strokeWidth={3} />
@@ -189,7 +189,7 @@ export function MobileLesson4() {
                   འདོགས་ཅན་བཞི།
                 </div>
                 <p className="text-[13.5px] leading-relaxed text-ink/80 mb-3.5">
-                  Four consonants — ཡ, ར, ལ, ཝ — can be written beneath a root letter in reduced form. Together with superscripts, they complete the vertical stacking system of Tibetan script.
+                  Four consonants — <span className="font-tibetan text-xl leading-normal text-ink">ཡ, ར, ལ, ཝ</span> — can be written beneath a root letter in reduced form. Together with superscripts, they complete the vertical stacking system of Tibetan script.
                 </p>
 
                 <hr className="border-border-subtle mb-3.5" />
@@ -292,12 +292,21 @@ export function MobileLesson4() {
                 {(Object.keys(TONE_META) as Tone[]).map(t => {
                   const meta = TONE_META[t];
                   const Icon = meta.Icon;
+                  const toneRules: Partial<Record<Tone, string>> = {
+                    same: "The root letter retains its original tone.",
+                    down: "Feminine roots acquire a lower tone.",
+                    up: "Neuter roots acquire a higher tone.",
+                  };
+                  const rule = toneRules[t];
                   return (
                     <div key={t} className="bg-white rounded-[1.25rem] p-4 flex items-center gap-4 shadow-sm border border-border-subtle">
                       <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${meta.bg} ${meta.text}`}>
                         <Icon size={16} strokeWidth={3} />
                       </div>
-                      <div className="font-bold text-sm text-ink">{meta.label}</div>
+                      <div>
+                        <div className="font-bold text-sm text-ink">{meta.label}</div>
+                        {rule && <div className="mt-0.5 text-xs text-ink-muted">{rule}</div>}
+                      </div>
                     </div>
                   )
                 })}
@@ -409,7 +418,7 @@ export function MobileLesson4() {
 
       case 15: return <div className="pb-6"><PracticeSuite groups={practiceGroups} playAudio={playAudio} playingItem={playingItem} playErrorBeep={playErrorBeep} /></div>;
 
-      case 16: return <div className="pb-6"><QuizModule moduleId={4} title="Final Assessment" intro="Score 80% or higher to unlock the next step: Prefixes." questions={generateFinalQuiz()} playAudio={playAudio} stopAudio={stopAudio} playingItem={playingItem} playErrorBeep={playErrorBeep} isUnlockTest={true} hideHeader={true} nextLessonPath="/dashboard/lessons/5" onPass={() => markComplete(5)} /></div>;
+      case 16: return <div className="pb-6"><QuizModule moduleId={4} title="Final Assessment" intro="Score 80% or higher to unlock the next step: Prefixes." questions={generateFinalQuiz()} playAudio={playAudio} stopAudio={stopAudio} playingItem={playingItem} playErrorBeep={playErrorBeep} isUnlockTest={true} hideHeader={true} nextLessonPath="/dashboard/lessons/5" onPass={() => markComplete(6)} /></div>;
     }
   };
 

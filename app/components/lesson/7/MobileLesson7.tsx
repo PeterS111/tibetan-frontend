@@ -1,8 +1,9 @@
 // app/components/lesson/7/MobileLesson7.tsx
 "use client";
 
-import { useState, useMemo, useCallback } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import { useRouter } from "next/navigation";
+import { Award, ArrowRight } from "lucide-react";
 import { MobileStepPlayer } from "../MobileStepPlayer";
 import QuizModule from "@/app/components/QuizModule";
 import { useAudio } from "@/hooks/useAudio";
@@ -35,10 +36,97 @@ export function MobileLesson7() {
 
   const quizQuestions = useMemo(() => generateCapstoneQuiz(), []);
 
+  const [bestScore, setBestScore] = useState<number | null>(null);
+  const [hasPassed, setHasPassed] = useState(false);
+  const [certId, setCertId] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    if (typeof window !== "undefined") {
+      try {
+        const scoreKeys = [
+          "tibetan_quiz_best_7",
+          "tibetan_capstone_best_score",
+          "tibetan_lesson_7_best_score",
+          "quiz_best_7",
+        ];
+        for (const key of scoreKeys) {
+          const raw = localStorage.getItem(key);
+          if (!raw) continue;
+          const parsed = Number(raw);
+          if (!isNaN(parsed) && parsed >= 0 && parsed <= 100) {
+            setBestScore((prev) => (prev !== null ? Math.max(prev, Math.round(parsed)) : Math.round(parsed)));
+            if (parsed >= 80) setHasPassed(true);
+          }
+        }
+      } catch {
+        // Ignore localStorage read errors
+      }
+    }
+
+    const fetchCertificate = async () => {
+      try {
+        const token =
+          typeof window !== "undefined"
+            ? localStorage.getItem("token") || localStorage.getItem("tibetan_token")
+            : null;
+        const headers: HeadersInit = token ? { Authorization: `Bearer ${token}` } : {};
+        const res = await fetch("/api/certificates", {
+          headers,
+          credentials: "include",
+        });
+        if (!res.ok || cancelled) return;
+        const data = await res.json();
+        const list = Array.isArray(data)
+          ? data
+          : Array.isArray(data?.certificates)
+            ? data.certificates
+            : data && typeof data === "object" && (data.certificate_id || data.certificateId || data.id)
+              ? [data]
+              : [];
+        const cert = list[0] as Record<string, unknown> | undefined;
+        if (!cert || cancelled) return;
+
+        const idVal = cert.certificate_id ?? cert.certificateId ?? cert.code ?? cert.id;
+        if (idVal) {
+          setCertId(String(idVal));
+          setHasPassed(true);
+        }
+        const scoreVal = cert.score ?? cert.best_score ?? cert.percentage;
+        if (typeof scoreVal === "number" && !isNaN(scoreVal)) {
+          const rounded = Math.round(scoreVal);
+          setBestScore((prev) => (prev !== null ? Math.max(prev, rounded) : rounded));
+          if (rounded >= 80) setHasPassed(true);
+        }
+      } catch {
+        // Silently ignore if certificates endpoint is unavailable
+      }
+    };
+
+    fetchCertificate();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const handleCapstoneComplete = useCallback(
     async (score: number, total: number) => {
+      const pct = total > 0 ? Math.round((score / total) * 100) : 0;
+      setBestScore((prev) => (prev !== null ? Math.max(prev, pct) : pct));
+      if (typeof window !== "undefined" && total > 0) {
+        try {
+          const existing = Number(localStorage.getItem("tibetan_quiz_best_7") || "0");
+          if (isNaN(existing) || pct > existing) {
+            localStorage.setItem("tibetan_quiz_best_7", String(pct));
+          }
+        } catch {
+          // Ignore localStorage write errors
+        }
+      }
       const passed = (total > 0 && score / total >= 0.8) || isDevUnlocked;
       if (passed) {
+        setHasPassed(true);
         await markComplete(2, false, { markAllUpTo: true, autoExpandNext: false });
         if (typeof window !== "undefined") {
           localStorage.setItem(`tibetan_mobile_lesson_${MODULE_ID}_step`, "0");
@@ -143,6 +231,64 @@ export function MobileLesson7() {
                 </div>
               </div>
             </div>
+
+            {(hasPassed || certId || bestScore !== null) && (
+              <div className="mt-4 bg-surface rounded-[1.5rem] border border-border-subtle shadow-sm p-5">
+                <div className="flex items-center justify-between gap-3 mb-3">
+                  <div className="flex items-center gap-2">
+                    <span className="w-8 h-8 rounded-full bg-brand/10 text-brand-dark flex items-center justify-center shrink-0">
+                      <Award className="w-4 h-4" />
+                    </span>
+                    <div>
+                      <div className="text-[10px] font-bold uppercase tracking-[0.15em] text-brand-dark">
+                        {hasPassed || certId ? "Capstone Passed" : "Previous Attempt"}
+                      </div>
+                      <div className="font-serif text-[17px] font-bold text-ink leading-snug">
+                        {hasPassed || certId ? "Certificate Earned" : "Keep Going"}
+                      </div>
+                    </div>
+                  </div>
+                  {bestScore !== null && (
+                    <div className="text-right shrink-0">
+                      <div className="font-serif text-2xl font-bold text-ink leading-none">{bestScore}%</div>
+                      <div className="text-[9px] uppercase tracking-widest text-ink-muted font-bold mt-1">Best Score</div>
+                    </div>
+                  )}
+                </div>
+
+                {certId && (
+                  <div className="mb-3.5 px-3 py-2 rounded-xl bg-surface-muted border border-border-subtle flex items-center justify-between gap-2">
+                    <span className="text-[10px] font-bold uppercase tracking-widest text-ink-muted">Certificate ID</span>
+                    <span className="font-mono text-[12px] font-semibold text-ink truncate">{certId}</span>
+                  </div>
+                )}
+
+                {hasPassed || certId ? (
+                  <div className="flex flex-col gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => router.push("/dashboard/certificate")}
+                      className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-brand text-white text-[13.5px] font-semibold flex items-center justify-center gap-2 shadow-sm active:scale-[0.99] transition"
+                    >
+                      <Award className="w-4 h-4" />
+                      View &amp; Print Certificate
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => router.push("/dashboard/lessons/8")}
+                      className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-surface-muted border border-border-subtle text-ink text-[13.5px] font-semibold flex items-center justify-center gap-2 active:scale-[0.99] transition"
+                    >
+                      Continue to Beginner 2
+                      <ArrowRight className="w-4 h-4" />
+                    </button>
+                  </div>
+                ) : (
+                  <p className="text-[13px] text-ink-light leading-relaxed">
+                    Score 80% or higher to earn your Beginner 1 certificate. You can retake the assessment as many times as you need.
+                  </p>
+                )}
+              </div>
+            )}
           </div>
         );
 
@@ -169,6 +315,9 @@ export function MobileLesson7() {
                         {s.title}
                       </span>
                     </div>
+                    <p className="text-[13px] text-ink-light leading-relaxed pl-5">
+                      {s.desc}
+                    </p>
                   </div>
                 ))}
               </div>

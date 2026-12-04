@@ -18,7 +18,7 @@ export function MobileLesson5() {
   const router = useRouter();
   
   const { playAudio, stopAudio, playErrorBeep, playingItem } = useAudio();
-  const { markComplete } = useLessonProgress(7);
+  const { markComplete } = useLessonProgress(8);
 
   const totalSteps = 20; 
   const MODULE_ID = 5;
@@ -37,8 +37,8 @@ export function MobileLesson5() {
   const [selectedCombo, setSelectedCombo] = useState<(Combo & { pref: Prefix }) | null>(null);
   const [vocabFilter, setVocabFilter] = useState<"all" | PrefixKey>("all");
 
-  // Map 20 mobile steps to the 7 web steps so global progress unlocks correctly
-  const webStepMap = [0, 0, 0, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 4, 4, 5, 6]; 
+  // Map 20 mobile steps to the 8 web steps so global progress unlocks correctly
+  const webStepMap = [0, 0, 1, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 5, 5, 6, 7]; 
 
   const handleNext = () => {
     stopAudio();
@@ -111,6 +111,17 @@ export function MobileLesson5() {
   const exceptionsQuiz = useMemo(() => generateExceptionsQuiz(), []);
   const finalQuizQuestions = useMemo(() => generateFinalQuiz(), []);
 
+  const renderTibetanText = (text: string) =>
+    text.split(/([\u0F00-\u0FFF]+(?:\s+[\u0F00-\u0FFF]+)*)/g).map((part, idx) =>
+      /[\u0F00-\u0FFF]/.test(part) ? (
+        <span key={idx} className="font-tibetan font-normal text-xl text-ink leading-normal">
+          {part}
+        </span>
+      ) : (
+        part
+      )
+    );
+
   const renderPrefixGrid = (prefIndex: number) => {
     const pref = PREFIXES[prefIndex];
     return (
@@ -121,19 +132,19 @@ export function MobileLesson5() {
           <div className="flex items-center gap-4 mb-3">
              <div className="w-16 h-16 rounded-[1.25rem] flex items-center justify-center font-tibetan text-[3rem] leading-none pt-2 shadow-sm" style={{ backgroundColor: `${pref.accent.hex}15`, color: pref.accent.hex }}>{pref.head}</div>
              <div>
-                <div className="font-tibetan text-3xl text-ink leading-none mb-1" style={{ color: pref.accent.hex }}>{pref.nameTib}།</div>
+                <div className="font-tibetan text-3xl text-ink leading-normal mb-1" style={{ color: pref.accent.hex }}>{pref.nameTib}།</div>
                 <div className="text-[10px] font-bold uppercase tracking-widest text-ink-muted">{pref.count} · {pref.family === 'nasal' ? 'Nasalising' : 'Silent'}</div>
              </div>
           </div>
           <p className="text-[15px] leading-relaxed text-ink/90">
 		
-            {pref.intro}
+            {renderTibetanText(pref.intro)}
           </p>
         </div>
         
         <div className="flex items-start gap-3 border-l-4 px-4 py-3 text-[14px] bg-white rounded-r-[1.25rem] border-y border-r border-border-subtle shadow-sm mb-6" style={{ borderLeftColor: pref.accent.hex }}>
            <Info className="mt-0.5 size-5 shrink-0" style={{ color: pref.accent.hex }} />
-           <span className="font-medium leading-relaxed text-ink/80">{pref.usage}</span>
+           <span className="font-medium leading-relaxed text-ink/80">{renderTibetanText(pref.usage)}</span>
         </div>
 
         <div className="grid grid-cols-2 gap-3">
@@ -147,7 +158,7 @@ export function MobileLesson5() {
                 className="bg-white rounded-[1.25rem] py-5 px-3 flex flex-col items-center justify-center text-center active:scale-95 transition-transform shadow-sm border border-border-subtle relative overflow-hidden"
               >
                 <span className="absolute inset-x-0 top-0 h-1" style={{ backgroundColor: pref.accent.hex }} />
-                <span className="font-tibetan text-[40px] text-ink leading-none mb-3 pt-2">{c.word}</span>
+                <span className="font-tibetan text-[40px] text-ink leading-normal pb-2 mb-1">{c.word}</span>
                 <span className="text-[11px] font-mono font-bold text-ink mb-1">[{c.read}]</span>
                 {c.gloss && <span className="text-[10px] font-bold uppercase tracking-widest text-ink-muted mb-2 line-clamp-1">{c.gloss}</span>}
                 <div className={`w-6 h-6 rounded-full flex items-center justify-center ${TM.bg} ${TM.text} mt-1`}>
@@ -188,7 +199,7 @@ export function MobileLesson5() {
                   སྔོན་འཇུག་ལྔ།
                 </div>
                 <p className="text-[13.5px] leading-relaxed text-ink/80 mb-3.5">
-                  Five letters — ག, ད, བ, མ, འ — may sit directly before the root letter. Though silent in speech, they anchor historical spelling and shape the tone of the syllable.
+                  {renderTibetanText("Five letters — ག, ད, བ, མ, འ — may sit directly before the root letter. Though silent in speech, they anchor historical spelling and shape the tone of the syllable.")}
                 </p>
 
                 <hr className="border-border-subtle mb-3.5" />
@@ -490,7 +501,7 @@ export function MobileLesson5() {
 
       case 18: return <div className="pb-6"><PracticeSuite groups={practiceGroups} playAudio={playAudio} playingItem={playingItem} playErrorBeep={playErrorBeep} /></div>;
 
-      case 19: return <div className="pb-6"><QuizModule moduleId={5} title="Final Assessment" intro="Score 80% or higher to unlock the next step." questions={finalQuizQuestions} playAudio={playAudio} stopAudio={stopAudio} playingItem={playingItem} playErrorBeep={playErrorBeep} isUnlockTest={true} hideHeader={true} nextLessonPath="/dashboard/lessons/6" onPass={() => markComplete(6)} /></div>;
+      case 19: return <div className="pb-6"><QuizModule moduleId={5} title="Final Assessment" intro="Score 80% or higher to unlock the next step." questions={finalQuizQuestions} playAudio={playAudio} stopAudio={stopAudio} playingItem={playingItem} playErrorBeep={playErrorBeep} isUnlockTest={true} hideHeader={true} nextLessonPath="/dashboard/lessons/6" onPass={() => markComplete(7)} /></div>;
     }
   };
 

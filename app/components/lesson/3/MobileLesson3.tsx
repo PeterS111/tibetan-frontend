@@ -123,7 +123,7 @@ export function MobileLesson3() {
                 onClick={() => openInspector(c, sup)} 
                 className="bg-white rounded-[1.25rem] py-6 flex flex-col items-center justify-center text-center active:scale-95 transition-transform shadow-sm border border-border-subtle"
               >
-                <span className="font-tibetan text-[44px] text-ink leading-none mb-4">{c.stack}</span>
+                <span className="font-tibetan text-[44px] text-ink leading-[1.8] mb-2">{c.stack}</span>
                 <span className="text-[10px] font-bold uppercase tracking-widest text-ink-light mb-3">{c.read}</span>
                 <div className={`w-6 h-6 rounded-full flex items-center justify-center ${TM.bg} ${TM.text}`}>
                   <Icon size={14} strokeWidth={3} />
@@ -160,24 +160,34 @@ export function MobileLesson3() {
                   མགོ་ཅན་གསུམ།
                 </div>
                 <p className="text-[13.5px] leading-relaxed text-ink/80 mb-3.5">
-                  Only three letters — ར, ལ, ས — may sit above another consonant. When they do, they fall silent themselves and quietly reshape the tone of the root letter beneath.
+                  Only three letters — <span className="font-tibetan text-lg text-ink">ར</span>, <span className="font-tibetan text-lg text-ink">ལ</span>, <span className="font-tibetan text-lg text-ink">ས</span> — may sit above another consonant. When they do, they fall silent themselves and quietly reshape the tone of the root letter beneath.
                 </p>
 
                 <hr className="border-border-subtle mb-3.5" />
 
                 <div className="grid grid-cols-3 divide-x divide-border-subtle text-center py-0.5">
-                  <div className="px-2">
-                    <div className="font-tibetan text-2xl text-ink leading-none pt-1">ར</div>
-                    <div className="text-[9px] uppercase tracking-widest text-ink-muted font-bold mt-1">12 Stacks</div>
-                  </div>
-                  <div className="px-2">
-                    <div className="font-tibetan text-2xl text-ink leading-none pt-1">ལ</div>
-                    <div className="text-[9px] uppercase tracking-widest text-ink-muted font-bold mt-1">10 Stacks</div>
-                  </div>
-                  <div className="px-2">
-                    <div className="font-tibetan text-2xl text-ink leading-none pt-1">ས</div>
-                    <div className="text-[9px] uppercase tracking-widest text-ink-muted font-bold mt-1">11 Stacks</div>
-                  </div>
+                  {SUPERS.map((s) => {
+                    const isPlaying = playingItem === s.headLabel;
+                    return (
+                      <button
+                        key={s.key}
+                        type="button"
+                        onClick={() => playAudio(s.headLabel)}
+                        className="px-2 py-1 flex flex-col items-center justify-center active:scale-95 transition-transform"
+                        aria-label={`Play ${s.name} audio`}
+                      >
+                        <div className="font-tibetan text-2xl text-ink leading-normal">{s.head}</div>
+                        <div className="text-[9px] uppercase tracking-widest text-ink-muted font-bold mt-0.5 flex items-center justify-center gap-1">
+                          <span>{s.combos.length} Stacks</span>
+                          {isPlaying ? (
+                            <Loader2 size={10} className="animate-spin text-brand-dark shrink-0" />
+                          ) : (
+                            <Volume2 size={10} className="text-ink-muted shrink-0" />
+                          )}
+                        </div>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             </div>
@@ -257,12 +267,21 @@ export function MobileLesson3() {
                 {(Object.keys(TONE_META) as Tone[]).map(t => {
                   const meta = TONE_META[t];
                   const Icon = meta.Icon;
+                  const rule =
+                    meta.label.toLowerCase().includes("higher")
+                      ? "Very-feminine / neuter letters acquire a higher tone."
+                      : meta.label.toLowerCase().includes("lower")
+                        ? "Feminine letters acquire a lower tone."
+                        : "Masculine letters keep the root's tone.";
                   return (
                     <div key={t} className="bg-white rounded-[1.25rem] p-4 flex items-center gap-4 shadow-sm border border-border-subtle">
                       <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${meta.bg} ${meta.text}`}>
                         <Icon size={16} strokeWidth={3} />
                       </div>
-                      <div className="font-bold text-sm text-ink">{meta.label}</div>
+                      <div>
+                        <div className="font-bold text-sm text-ink">{meta.label}</div>
+                        <div className="mt-0.5 text-xs text-ink-muted">{rule}</div>
+                      </div>
                     </div>
                   )
                 })}
@@ -326,7 +345,7 @@ export function MobileLesson3() {
                   <button key={v.tib} onClick={() => playAudio(v.tib)} className="bg-white border border-border-subtle rounded-[1.5rem] p-5 flex flex-col items-center text-center shadow-sm active:scale-95 transition-transform relative overflow-hidden">
                     <span className="absolute inset-x-0 top-0 h-1" style={{ backgroundColor: sup.accent.hex }} />
                     <span className="text-[40px] mb-3">{v.emoji}</span>
-                    <span className="font-tibetan text-4xl text-ink leading-none mb-2">{v.tib}</span>
+                    <span className="font-tibetan text-4xl text-ink leading-[1.8] mb-2">{v.tib}</span>
                     <span className="font-mono text-[11px] tracking-widest text-ink-muted font-bold uppercase mb-1">[{v.translit}]</span>
                     <span className="text-[14px] font-bold text-ink">{v.en}</span>
                   </button>
@@ -421,7 +440,7 @@ export function MobileLesson3() {
             <div className="flex flex-col mb-6 bg-white p-6 rounded-[1.5rem] border border-border-subtle shadow-sm">
               {/* 1. Top: Large Final Syllable + Phonetics */}
               <div className="flex items-center justify-center gap-4 mb-6">
-                <span className="font-tibetan text-[4.5rem] leading-none pt-2 text-ink">{selectedCombo.stack}</span>
+                <span className="font-tibetan text-[4.5rem] leading-[1.8] text-ink">{selectedCombo.stack}</span>
                 <span className="font-mono text-2xl font-bold text-ink">[{selectedCombo.read}]</span>
               </div>
 

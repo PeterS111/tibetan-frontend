@@ -23,7 +23,7 @@ export function MobileLesson6() {
   const router = useRouter();
   
   const { playAudio, stopAudio, playErrorBeep, playingItem } = useAudio();
-  const { markComplete } = useLessonProgress(8);
+  const { markComplete } = useLessonProgress(9);
 
   const totalSteps = 14; 
   const MODULE_ID = 6;
@@ -43,12 +43,12 @@ export function MobileLesson6() {
   const [activePost, setActivePost] = useState<"da" | "sa">("da");
   const [vocabFilter, setVocabFilter] = useState<"all" | SuffixKey>("all");
 
-  const webStepMap = [0, 0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6, 7]; 
+  const webStepMap = [0, 0, 1, 2, 2, 3, 4, 4, 5, 5, 6, 6, 7, 8]; 
 
   const handleNext = () => {
     stopAudio();
     const currentWebStep = webStepMap[currentStep];
-    markComplete(currentWebStep, currentStep === 11);
+    markComplete(currentWebStep, currentStep === totalSteps - 1);
     if (currentStep < totalSteps - 1) {
       const next = currentStep + 1;
       setCurrentStep(next);
@@ -464,7 +464,7 @@ export function MobileLesson6() {
 
       case 11: return <div className="pb-6"><QuizModule moduleId={6} title="Mastery Check · Vocabulary" intro="Score 80% or higher to prove you know these words." data={VOCAB} playAudio={playAudio} stopAudio={stopAudio} playingItem={playingItem} playErrorBeep={playErrorBeep} hideHeader={true} isUnlockTest={false} /></div>;
       case 12: return <div className="pb-6"><PracticeSuite groups={practiceGroups} playAudio={playAudio} playingItem={playingItem} playErrorBeep={playErrorBeep} /></div>;
-      case 13: return <div className="pb-6"><QuizModule moduleId={6} title="Final Assessment" intro="Score 80% or higher to unlock the next step." questions={finalQuizQuestions} playAudio={playAudio} stopAudio={stopAudio} playingItem={playingItem} playErrorBeep={playErrorBeep} isUnlockTest={true} hideHeader={true} nextLessonPath="/dashboard/lessons/7" onPass={() => markComplete(7)} /></div>;
+      case 13: return <div className="pb-6"><QuizModule moduleId={6} title="Final Assessment" intro="Score 80% or higher to unlock the next step." questions={finalQuizQuestions} playAudio={playAudio} stopAudio={stopAudio} playingItem={playingItem} playErrorBeep={playErrorBeep} isUnlockTest={true} hideHeader={true} nextLessonPath="/dashboard/lessons/7" onPass={() => markComplete(8, true)} /></div>;
     }
   };
 
