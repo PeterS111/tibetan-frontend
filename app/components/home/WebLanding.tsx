@@ -34,6 +34,7 @@ import { DraggablePanel } from "@/app/components/ui/DraggablePanel";
 import { Button } from "@/app/components/ui/Button";
 import { SiteFooter } from "@/app/components/ui/SiteFooter";
 import { Reveal } from "@/app/components/ui/Reveal";
+import { AnnouncementBanner } from "@/app/components/announcements/AnnouncementBanner";
 
 // ============================================================================
 // 1. HERO FLOATING PHRASES (ALL 10 PHRASES IN CONSTELLATION)
@@ -848,6 +849,9 @@ export function WebLanding() {
           </Reveal>
         </div>
       </header>
+
+      {/* Live Site Announcements (renders nothing when none are active) */}
+      <AnnouncementBanner variant="landing" />
 
       {/* ====================================================================
           3. "MY PROFICIENCY LEVEL" CAROUSEL + DETAIL MODAL (bg-surface)

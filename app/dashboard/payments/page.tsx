@@ -31,10 +31,12 @@ import {
   X,
   Cpu,
   Users,
+  Megaphone,
 } from "lucide-react";
 import { useDevBypass } from "@/hooks/useDevBypass";
 import { usePlatform } from "@/hooks/usePlatform";
 import { OwnerAiUsageTab, OwnerDevAllowlistTab } from "@/app/components/admin/OwnerAiAndDevTabs";
+import { OwnerAnnouncementsTab } from "@/app/components/admin/OwnerAnnouncementsTab";
 
 interface PaymentItemDetail {
   id?: string;
@@ -187,7 +189,9 @@ export default function AdminPaymentsPage() {
   const [vaultChecking, setVaultChecking] = useState(true);
   const [passwordConfigured, setPasswordConfigured] = useState(true);
   const [vaultToken, setVaultToken] = useState<string | null>(null);
-  const [vaultTab, setVaultTab] = useState<"payments" | "ai_usage" | "dev_access">("payments");
+  const [vaultTab, setVaultTab] = useState<
+    "payments" | "ai_usage" | "dev_access" | "announcements"
+  >("payments");
   const [ownerEmailOptions, setOwnerEmailOptions] = useState<OwnerEmailOption[]>([]);
 
   // Unlock form state
@@ -1054,7 +1058,7 @@ export default function AdminPaymentsPage() {
             Payments &amp; Orders
           </h1>
           <p className="text-sm text-ink-light">
-            Manage Payments & Orders, AI Tutor token costs, and pre-approved Developer emails in one secure vault.
+            Manage Payments &amp; Orders, AI Tutor token costs, pre-approved Developer emails, and site Announcements in one secure vault.
           </p>
         </div>
 
@@ -1155,6 +1159,19 @@ export default function AdminPaymentsPage() {
           <Users size={15} />
           <span>Developer Access</span>
         </button>
+
+        <button
+          type="button"
+          onClick={() => setVaultTab("announcements")}
+          className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold transition-colors cursor-pointer ${
+            vaultTab === "announcements"
+              ? "bg-ink text-white shadow-xs"
+              : "bg-surface border border-border-subtle text-ink-light hover:border-ink"
+          }`}
+        >
+          <Megaphone size={15} />
+          <span>Announcements</span>
+        </button>
       </div>
 
       {vaultTab === "ai_usage" && (
@@ -1163,6 +1180,10 @@ export default function AdminPaymentsPage() {
 
       {vaultTab === "dev_access" && (
         <OwnerDevAllowlistTab vaultToken={vaultToken} onUnauthorized={lockVault} />
+      )}
+
+      {vaultTab === "announcements" && (
+        <OwnerAnnouncementsTab vaultToken={vaultToken} onUnauthorized={lockVault} />
       )}
 
       {vaultTab === "payments" && (

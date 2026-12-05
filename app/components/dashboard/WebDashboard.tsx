@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { useDevBypass } from "@/hooks/useDevBypass";
 import { SiteFooter } from "@/app/components/ui/SiteFooter";
+import { AnnouncementBanner } from "@/app/components/announcements/AnnouncementBanner";
 import { getDisplayUnitNumber, isBeginner1Module } from "@/app/data/syllabus";
 import {
   PHRASE_TOTAL_CATEGORIES,
@@ -210,6 +211,9 @@ export function WebDashboard({
             </div>
           </div>
         </div>
+
+        {/* Live Site Announcements (dismissible per id:updated_at) */}
+        <AnnouncementBanner variant="dashboard-desktop" />
 
         {/* 2. Four-Card Welcome Hub Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5 mb-8">

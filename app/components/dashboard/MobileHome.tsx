@@ -14,6 +14,7 @@ import {
   Award,
 } from "lucide-react";
 import { useDevBypass } from "@/hooks/useDevBypass";
+import { AnnouncementBanner } from "@/app/components/announcements/AnnouncementBanner";
 import { isBeginner1Module } from "@/app/data/syllabus";
 import {
   PHRASE_TOTAL_CATEGORIES,
@@ -87,6 +88,9 @@ export function MobileHome({
           welcome {isBrandNew ? "to Loplao" : "back"}
         </h1>
       </div>
+
+      {/* Live Site Announcements (dismissible per id:updated_at) */}
+      <AnnouncementBanner variant="dashboard-mobile" />
 
       {/* Primary Resume Card */}
       <div className="bg-brand rounded-[1.5rem] p-6 shadow-md mb-5 relative overflow-hidden">
