@@ -314,7 +314,7 @@ export function MobileHome({
                 lang="bo"
                 className="font-tibetan text-[15px] text-brand/95 leading-[1.9] pb-0.5"
               >
-                སློབ་སྟོན་པ།
+                རིག་ནུས་དགེ་རྒན།
               </div>
             </div>
             <div className="relative z-10 text-[10px] font-bold text-brand mt-2">
@@ -339,7 +339,7 @@ export function MobileHome({
                 lang="bo"
                 className="font-tibetan text-[15px] text-brand/95 leading-[1.9] pb-0.5"
               >
-                སློབ་སྟོན་པ།
+                རིག་ནུས་དགེ་རྒན།
               </div>
             </div>
             <div className="relative z-10 inline-flex items-center gap-1 text-[10px] font-semibold text-white/65 mt-2">

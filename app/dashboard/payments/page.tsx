@@ -1637,6 +1637,12 @@ export default function AdminPaymentsPage() {
                               ? "Monthly Supporter · Automatic Renewal"
                               : p.sub_type === "monthly_initial" || p.details?.frequency === "monthly"
                               ? "Monthly Supporter · First Payment"
+                              : p.sub_type === "annual_renewal"
+                              ? "Annual Supporter · Automatic Renewal"
+                              : p.sub_type === "annual_initial" ||
+                                p.details?.frequency === "annually" ||
+                                p.details?.frequency === "annual"
+                              ? "Annual Supporter · First Payment"
                               : "One-Time Donation"}
                           </span>
                         </div>

@@ -98,12 +98,6 @@ export function SiteFooter() {
               </Link>
             );
           })}
-          <a
-            href="mailto:loplao.academy@gmail.com"
-            className="hover:text-white transition-colors"
-          >
-            loplao.academy@gmail.com
-          </a>
         </div>
 
         <div className="text-[11px] text-white/45">

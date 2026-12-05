@@ -108,8 +108,11 @@ export function WebDashboard({
               <h2 className="font-serif font-normal text-xl text-white leading-tight">
                 AI Tutor
               </h2>
-              <div className="font-tibetan text-lg text-brand/95 leading-normal pb-0.5">
-                སློབ་སྟོན་པ།
+              <div
+                lang="bo"
+                className="font-tibetan text-lg text-brand/95 leading-[1.8] pb-0.5"
+              >
+                རིག་ནུས་དགེ་རྒན།
               </div>
             </div>
           </div>

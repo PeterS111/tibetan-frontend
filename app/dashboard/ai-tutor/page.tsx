@@ -231,8 +231,8 @@ const MODES: ModeConfig[] = [
       "Mostly Tibetan chat",
       "Tibetan-only chat",
     ],
-    greetingTib: "བཀྲ་ཤིས་བདེ་ལེགས།",
-    greetingPho: "Tashi delek",
+    greetingTib: "གླེང་མོལ།",
+    greetingPho: "Start a conversation",
     cardsLabel: "Try saying",
     hint: "Tap the mic and speak · Tap underlined words for their meaning",
   },
@@ -257,7 +257,7 @@ const MODES: ModeConfig[] = [
       "Full phrases",
       "Tone & rhythm",
     ],
-    greetingTib: "ངག་འབྱུང་།",
+    greetingTib: "སྒྲ་གདངས།",
     greetingPho: "Say it aloud",
     cardsLabel: "Pick a drill",
     hint: "Tap Play to listen, then tap the gold Mic or Repeat after me for acoustic feedback",
@@ -270,7 +270,7 @@ const MODES: ModeConfig[] = [
       "Dialogues & stories",
       "Prayers & classical texts",
     ],
-    greetingTib: "ཀློག་པ།",
+    greetingTib: "ཀློག་རྩལ།",
     greetingPho: "Choose a text",
     cardsLabel: "Start reading",
     hint: "Tap any underlined word for its meaning · Tap Repeat after me to verify your reading",
@@ -2215,29 +2215,37 @@ export default function AiTutorPage() {
       ==================================================================== */}
       <div className="shrink-0 relative z-20 px-3 sm:px-6 pb-2.5 border-b border-border-subtle">
         <div className="max-w-4xl mx-auto flex items-center justify-between gap-1.5 sm:gap-2">
-          {/* Left: Title + Ready status dot */}
-          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-            <h1 className="font-serif font-semibold text-base sm:text-2xl text-ink whitespace-nowrap shrink-0">
-              AI Tutor
-            </h1>
-            {healthReady === true && (
-              <span
-                className={`w-2 h-2 rounded-full shrink-0 ${
-                  ttsReady === false ? "bg-amber-400" : "bg-emerald-500"
-                }`}
-                title={
-                  ttsReady === false
-                    ? "AI Tutor Ready (Voice synthesis key not configured)"
-                    : "AI Tutor & Voice Ready"
-                }
-              />
-            )}
-            {healthReady === false && (
-              <span
-                className="w-2 h-2 rounded-full bg-amber-500 shrink-0"
-                title="AI Tutor Unavailable"
-              />
-            )}
+          {/* Left: Tibetan + English Title + Ready status dot */}
+          <div className="flex flex-col justify-center shrink-0">
+            <span
+              lang="bo"
+              className="font-tibetan text-[13px] sm:text-base text-brand-dark leading-[1.8] whitespace-nowrap"
+            >
+              རིག་ནུས་དགེ་རྒན།
+            </span>
+            <div className="flex items-center gap-1.5 sm:gap-2">
+              <h1 className="font-serif font-semibold text-base sm:text-2xl text-ink leading-tight whitespace-nowrap shrink-0">
+                AI Tutor
+              </h1>
+              {healthReady === true && (
+                <span
+                  className={`w-2 h-2 rounded-full shrink-0 ${
+                    ttsReady === false ? "bg-amber-400" : "bg-emerald-500"
+                  }`}
+                  title={
+                    ttsReady === false
+                      ? "AI Tutor Ready (Voice synthesis key not configured)"
+                      : "AI Tutor & Voice Ready"
+                  }
+                />
+              )}
+              {healthReady === false && (
+                <span
+                  className="w-2 h-2 rounded-full bg-amber-500 shrink-0"
+                  title="AI Tutor Unavailable"
+                />
+              )}
+            </div>
           </div>
 
           {/* Right: History + Saved Words + Level Pill + New Chat + Settings Gear */}
@@ -2517,23 +2525,35 @@ export default function AiTutorPage() {
                   key={m.id}
                   type="button"
                   onClick={() => handleModeChange(m.id)}
-                  className={`relative inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2.5 min-h-[40px] text-xs sm:text-sm whitespace-nowrap border-b-[3px] transition-colors cursor-pointer ${
+                  className={`relative inline-flex items-center gap-2 px-3 sm:px-3.5 py-2 min-h-[48px] whitespace-nowrap border-b-[3px] transition-colors cursor-pointer ${
                     active
                       ? "border-brand text-ink font-semibold"
                       : "border-transparent text-ink-muted hover:text-ink"
                   }`}
                 >
                   {renderModeIcon(m.id)}
-                  <span>{m.label}</span>
+                  <span className="flex flex-col items-start text-left">
+                    <span
+                      lang="bo"
+                      className={`font-tibetan text-[13px] sm:text-sm font-normal leading-[1.8] ${
+                        active ? "text-brand-dark" : "text-ink-muted"
+                      }`}
+                    >
+                      {m.greetingTib}
+                    </span>
+                    <span className="text-xs sm:text-[13px] leading-tight">
+                      {m.label}
+                    </span>
+                  </span>
                   {rec && (
                     <span
-                      className="w-1.5 h-1.5 rounded-full bg-brand ml-0.5"
+                      className="w-1.5 h-1.5 rounded-full bg-brand ml-0.5 self-center"
                       title="Recommended for your level"
                     />
                   )}
                   {!active && hasThread && (
                     <span
-                      className="text-[9px] font-bold text-ink-muted bg-surface border border-border-subtle rounded-full px-1.5 leading-tight"
+                      className="text-[9px] font-bold text-ink-muted bg-surface border border-border-subtle rounded-full px-1.5 leading-tight self-center"
                       title="Active conversation"
                     >
                       {messagesByMode[m.id].filter((x) => x.role === "assistant").length}
@@ -2662,14 +2682,15 @@ export default function AiTutorPage() {
                 <div className="text-xs sm:text-sm text-ink-muted mb-1">
                   Welcome back, {learnerFirstName}
                 </div>
-                <div className="font-tibetan text-4xl sm:text-[44px] text-ink leading-[1.6]">
+                <div
+                  lang="bo"
+                  className="font-tibetan text-4xl sm:text-[44px] text-ink leading-[1.8]"
+                >
                   {currentMode.greetingTib}
                 </div>
-                {showPhonetics && (
-                  <div className="text-base sm:text-lg text-ink-muted">
-                    {currentMode.greetingPho}
-                  </div>
-                )}
+                <div className="text-base sm:text-lg text-ink-muted">
+                  {currentMode.label} &middot; {currentMode.greetingPho}
+                </div>
               </div>
 
               {/* Starter Cards Grid */}

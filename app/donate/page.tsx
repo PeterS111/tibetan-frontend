@@ -19,7 +19,10 @@ import {
 import { SiteFooter } from "@/app/components/ui/SiteFooter";
 import { Reveal } from "@/app/components/ui/Reveal";
 
-const PRESET_AMOUNTS = [5, 10, 25, 50];
+const PRESET_ROWS: [number[], number[]] = [
+  [5, 10, 25, 50],
+  [100, 250, 500, 1000],
+];
 
 const IMPACT_PILLARS = [
   {
@@ -40,12 +43,12 @@ const IMPACT_PILLARS = [
   {
     motif: "/motif_mandala.png",
     title: "Building Academic and Cultural Bridges",
-    desc: "We believe Tibetan knowledge has an important place in international academic and cultural exchange. Loplao has collaborated with the University of Oxford, the Oxford Centre for Buddhist Studies and Sini to create opportunities for Tibetan monks to visit Oxford as visiting scholars. We hope to build on these connections and develop further opportunities for meaningful exchange between Tibetan and international communities.",
+    desc: "We believe Tibetan knowledge has an important place in international academic and cultural exchange. Loplao has collaborated with the University of Oxford, the Oxford Centre for Buddhist Studies, and Sini to create opportunities for Tibetan monks to visit Oxford as visiting scholars, as well as with the British Library on 29 September 2026 for the workshop 'Reading Tibetan'. We hope to build on these connections and develop further opportunities for meaningful exchange between Tibetan and international communities.",
   },
 ];
 
 export default function DonatePage() {
-  const [frequency, setFrequency] = useState<"one_time" | "monthly">(
+  const [frequency, setFrequency] = useState<"one_time" | "monthly" | "annually">(
     "one_time"
   );
   const [selectedAmount, setSelectedAmount] = useState<number>(10);
@@ -87,6 +90,17 @@ export default function DonatePage() {
   const effectiveAmount = customAmount
     ? parseFloat(customAmount) || 0
     : selectedAmount;
+
+  const formattedAmount = effectiveAmount
+    ? effectiveAmount.toLocaleString("en-GB", { maximumFractionDigits: 2 })
+    : "0";
+
+  const frequencySuffix =
+    frequency === "monthly"
+      ? " / month"
+      : frequency === "annually"
+      ? " / year"
+      : "";
 
   const handleDonate = async () => {
     if (effectiveAmount < 1) {
@@ -222,7 +236,10 @@ export default function DonatePage() {
 
           <h1 className="font-serif font-normal text-4xl sm:text-5xl md:text-[56px] leading-[1.1] text-white mb-4 flex flex-wrap items-baseline gap-x-3.5 gap-y-1">
             <span>Donate</span>
-            <span className="font-tibetan text-3xl sm:text-4xl md:text-[44px] text-white/95 leading-normal">
+            <span
+              lang="bo"
+              className="font-tibetan text-3xl sm:text-4xl md:text-[44px] text-white/95 leading-[1.8]"
+            >
               ཞལ་འདེབས།
             </span>
           </h1>
@@ -302,9 +319,7 @@ export default function DonatePage() {
               <p>
                 Our work spans language courses, free learning materials,
                 scholarships and online workshops, alongside wider educational
-                and cultural initiatives. We also collaborate with academic
-                institutions to bring Tibetan knowledge and scholarship to a
-                wider international audience.
+                and cultural initiatives.
               </p>
               <p>
                 This work requires considerable time, expertise and resources.
@@ -312,61 +327,89 @@ export default function DonatePage() {
                 new initiatives and reach more learners and communities.
               </p>
             </div>
+
+            {/* Academic Collaborations Highlight */}
+            <div className="mt-6 bg-surface border border-border-subtle border-l-[3px] border-l-brand rounded-2xl p-4 sm:p-5 shadow-2xs">
+              <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-brand-dark mb-1.5">
+                Academic Collaborations
+              </div>
+              <p className="text-xs sm:text-[13.5px] text-ink-light leading-relaxed">
+                We also collaborate with academic institutions to bring Tibetan
+                knowledge and scholarship to a wider audience &mdash; including
+                our recent collaboration with the{" "}
+                <span className="font-semibold text-ink">British Library</span>{" "}
+                on{" "}
+                <span className="font-semibold text-ink">
+                  29 September 2026
+                </span>{" "}
+                for the workshop{" "}
+                <span className="font-serif italic text-ink">
+                  &lsquo;Reading Tibetan&rsquo;
+                </span>
+                .
+              </p>
+            </div>
           </Reveal>
 
           {/* Right Column: Stripe Donation Box */}
           <Reveal
             delay={120}
-            className="lg:col-span-6 bg-surface border border-border-subtle rounded-3xl p-6 sm:p-8 shadow-sm"
+            className="lg:col-span-6 bg-surface border border-border-subtle rounded-3xl p-5 sm:p-8 shadow-sm"
           >
-            {/* One-Time vs Monthly Toggle */}
-            <div className="grid grid-cols-2 bg-[#EEF4FA] p-1 rounded-full border border-border-subtle mb-6">
-              <button
-                type="button"
-                onClick={() => setFrequency("one_time")}
-                className={`py-2.5 text-xs font-bold rounded-full transition-all cursor-pointer ${
-                  frequency === "one_time"
-                    ? "bg-ink text-white shadow-xs"
-                    : "text-ink-muted hover:text-ink"
-                }`}
-              >
-                One-Time
-              </button>
-              <button
-                type="button"
-                onClick={() => setFrequency("monthly")}
-                className={`py-2.5 text-xs font-bold rounded-full transition-all cursor-pointer ${
-                  frequency === "monthly"
-                    ? "bg-ink text-white shadow-xs"
-                    : "text-ink-muted hover:text-ink"
-                }`}
-              >
-                Monthly
-              </button>
+            {/* One-time / Monthly / Annually Toggle */}
+            <div
+              role="group"
+              aria-label="Donation frequency"
+              className="grid grid-cols-3 bg-[#EEF4FA] p-1 rounded-full border border-border-subtle mb-6"
+            >
+              {(
+                [
+                  { id: "one_time", label: "One-time" },
+                  { id: "monthly", label: "Monthly" },
+                  { id: "annually", label: "Annually" },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setFrequency(opt.id)}
+                  className={`min-h-11 px-2 py-2.5 text-xs sm:text-[13px] font-bold rounded-full transition-all cursor-pointer whitespace-nowrap ${
+                    frequency === opt.id
+                      ? "bg-ink text-white shadow-xs"
+                      : "text-ink-muted hover:text-ink"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
             </div>
 
-            {/* Preset GBP Amounts */}
-            <div className="grid grid-cols-4 gap-2.5 mb-5">
-              {PRESET_AMOUNTS.map((amt) => {
-                const active = !customAmount && selectedAmount === amt;
-                return (
-                  <button
-                    key={amt}
-                    type="button"
-                    onClick={() => {
-                      setSelectedAmount(amt);
-                      setCustomAmount("");
-                    }}
-                    className={`py-3 rounded-xl border font-serif text-base sm:text-lg transition-all cursor-pointer ${
-                      active
-                        ? "bg-brand-light border-brand text-ink font-semibold shadow-2xs"
-                        : "bg-surface border-border-subtle text-ink-light hover:border-brand/60"
-                    }`}
-                  >
-                    £{amt}
-                  </button>
-                );
-              })}
+            {/* Preset GBP Amounts — Two Clean Rows */}
+            <div className="space-y-2.5 mb-5">
+              {PRESET_ROWS.map((row, rowIdx) => (
+                <div key={rowIdx} className="grid grid-cols-4 gap-2 sm:gap-2.5">
+                  {row.map((amt) => {
+                    const active = !customAmount && selectedAmount === amt;
+                    return (
+                      <button
+                        key={amt}
+                        type="button"
+                        onClick={() => {
+                          setSelectedAmount(amt);
+                          setCustomAmount("");
+                        }}
+                        className={`min-h-[46px] px-1 py-2.5 rounded-xl border font-serif text-[15px] sm:text-lg tabular-nums whitespace-nowrap transition-all cursor-pointer ${
+                          active
+                            ? "bg-brand-light border-brand text-ink font-semibold shadow-2xs"
+                            : "bg-surface border-border-subtle text-ink-light hover:border-brand/60"
+                        }`}
+                      >
+                        £{amt.toLocaleString("en-GB")}
+                      </button>
+                    );
+                  })}
+                </div>
+              ))}
             </div>
 
             {/* Custom Amount */}
@@ -380,12 +423,13 @@ export default function DonatePage() {
                 </span>
                 <input
                   type="number"
+                  inputMode="decimal"
                   min="1"
                   step="1"
                   value={customAmount}
                   onChange={(e) => setCustomAmount(e.target.value)}
                   placeholder="Other amount"
-                  className="w-full bg-paper/75 border border-border-subtle focus:border-brand rounded-xl pl-9 pr-4 py-3 text-sm text-ink placeholder:text-ink-muted/70 outline-none transition-colors"
+                  className="w-full min-h-12 bg-paper/75 border border-border-subtle focus:border-brand rounded-xl pl-9 pr-4 py-3 text-base sm:text-sm text-ink placeholder:text-ink-muted/70 outline-none transition-colors"
                 />
               </div>
               <div className="text-[11px] text-ink-muted mt-1.5">
@@ -403,15 +447,15 @@ export default function DonatePage() {
               type="button"
               onClick={handleDonate}
               disabled={isLoading}
-              className="w-full bg-brand hover:bg-brand-dark text-ink font-bold py-4 rounded-full text-sm transition-all shadow-sm flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+              className="w-full min-h-12 bg-brand hover:bg-brand-dark text-ink font-bold py-4 rounded-full text-sm transition-all shadow-sm flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
             >
               {isLoading ? (
                 <Loader2 size={16} className="animate-spin" />
               ) : (
                 <Heart size={15} className="fill-ink" />
               )}
-              Donate £{effectiveAmount || 0}
-              {frequency === "monthly" ? " / month" : ""}
+              Donate £{formattedAmount}
+              {frequencySuffix}
             </button>
 
             <div className="mt-4 flex items-center justify-center gap-1.5 text-[11px] text-ink-muted">
@@ -473,7 +517,10 @@ export default function DonatePage() {
         ==================================================================== */}
         <section className="relative bg-ink text-white py-20 md:py-24 border-t border-white/10 overflow-hidden">
           <Reveal className="max-w-3xl mx-auto px-6 text-center relative z-10">
-            <div className="font-tibetan text-2xl sm:text-3xl text-brand mb-3">
+            <div
+              lang="bo"
+              className="font-tibetan text-2xl sm:text-3xl text-brand leading-[1.8] mb-3"
+            >
               ཞལ་འདེབས།
             </div>
 
