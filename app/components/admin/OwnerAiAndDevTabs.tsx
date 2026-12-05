@@ -25,7 +25,12 @@ import {
   Wrench,
   ChevronDown,
   ChevronUp,
+  Turtle,
 } from "lucide-react";
+import {
+  applyAudioPlaybackRate,
+  bindPlaybackRateGuards,
+} from "@/app/lib/audioPlayback";
 
 interface AiPricingRates {
   gemini_input_per_1m_usd: number;
@@ -292,10 +297,15 @@ export function OwnerAiUsageTab({
   const [diagRunning, setDiagRunning] = useState<boolean>(false);
   const [diagResult, setDiagResult] = useState<TtsTestResult | null>(null);
   const [diagShowDetails, setDiagShowDetails] = useState<boolean>(false);
-  const [diagPlaying, setDiagPlaying] = useState<boolean>(false);
+  const [diagPlayingMode, setDiagPlayingMode] = useState<"normal" | "slow" | null>(null);
   const diagAudioRef = useRef<HTMLAudioElement | null>(null);
+  const diagRateGuardCleanupRef = useRef<(() => void) | null>(null);
 
   const stopDiagAudio = useCallback(() => {
+    if (diagRateGuardCleanupRef.current) {
+      diagRateGuardCleanupRef.current();
+      diagRateGuardCleanupRef.current = null;
+    }
     if (diagAudioRef.current) {
       diagAudioRef.current.onended = null;
       diagAudioRef.current.onerror = null;
@@ -305,7 +315,7 @@ export function OwnerAiUsageTab({
       } catch {}
       diagAudioRef.current = null;
     }
-    setDiagPlaying(false);
+    setDiagPlayingMode(null);
   }, []);
 
   useEffect(() => {
@@ -403,23 +413,29 @@ export function OwnerAiUsageTab({
     }
   };
 
-  const handlePlayDiagAudio = async () => {
+  const handlePlayDiagAudio = async (playMode: "normal" | "slow" = "normal") => {
     if (!diagResult?.audio_base64) return;
-    if (diagPlaying) {
+    if (diagPlayingMode === playMode) {
       stopDiagAudio();
       return;
     }
     stopDiagAudio();
+    const targetRate = playMode === "slow" ? 0.72 : 1.0;
     const mime = diagResult.mime_type || "audio/mpeg";
-    const audio = new Audio(`data:${mime};base64,${diagResult.audio_base64}`);
+    const audio = new Audio();
+    applyAudioPlaybackRate(audio, targetRate);
+    audio.src = `data:${mime};base64,${diagResult.audio_base64}`;
+    applyAudioPlaybackRate(audio, targetRate);
     diagAudioRef.current = audio;
-    audio.onended = () => setDiagPlaying(false);
-    audio.onerror = () => setDiagPlaying(false);
+    diagRateGuardCleanupRef.current = bindPlaybackRateGuards(audio, () => targetRate);
+    audio.onended = () => stopDiagAudio();
+    audio.onerror = () => stopDiagAudio();
     try {
-      setDiagPlaying(true);
+      setDiagPlayingMode(playMode);
       await audio.play();
+      applyAudioPlaybackRate(audio, targetRate);
     } catch {
-      setDiagPlaying(false);
+      stopDiagAudio();
     }
   };
 
@@ -786,18 +802,41 @@ export function OwnerAiUsageTab({
                 </div>
 
                 {diagResult.ok && diagResult.audio_base64 && (
-                  <button
-                    type="button"
-                    onClick={handlePlayDiagAudio}
-                    className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold cursor-pointer ${
-                      diagPlaying
-                        ? "bg-brand text-ink"
-                        : "bg-ink text-white hover:bg-ink-light"
-                    }`}
-                  >
-                    {diagPlaying ? <Square size={11} fill="currentColor" /> : <Play size={11} fill="currentColor" />}
-                    {diagPlaying ? "Stop Audio" : "Play Synthesized Audio"}
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handlePlayDiagAudio("normal")}
+                      className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold cursor-pointer ${
+                        diagPlayingMode === "normal"
+                          ? "bg-brand text-ink"
+                          : "bg-ink text-white hover:bg-ink-light"
+                      }`}
+                    >
+                      {diagPlayingMode === "normal" ? (
+                        <Square size={11} fill="currentColor" />
+                      ) : (
+                        <Play size={11} fill="currentColor" />
+                      )}
+                      {diagPlayingMode === "normal" ? "Stop" : "Play Normal (1×)"}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handlePlayDiagAudio("slow")}
+                      className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border text-xs font-bold cursor-pointer ${
+                        diagPlayingMode === "slow"
+                          ? "border-brand bg-brand text-ink"
+                          : "border-border-subtle bg-surface text-ink hover:border-ink"
+                      }`}
+                    >
+                      {diagPlayingMode === "slow" ? (
+                        <Square size={11} fill="currentColor" />
+                      ) : (
+                        <Turtle size={13} />
+                      )}
+                      {diagPlayingMode === "slow" ? "Stop" : "Play Slow (0.72×)"}
+                    </button>
+                  </div>
                 )}
               </div>
 

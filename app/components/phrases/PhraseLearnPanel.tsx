@@ -91,7 +91,7 @@ export function PhraseLearnPanel({
             aria-label="Phrase card"
             className="rounded-3xl border border-border-subtle border-t-[3px] border-t-brand bg-surface px-5 py-6 sm:px-8 sm:py-7 shadow-sm"
           >
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
               <span className="inline-flex items-center rounded-full bg-brand-light border border-brand/25 px-3 py-1 text-[11px] font-bold text-brand-dark">
                 {phrase.note}
               </span>
@@ -99,6 +99,8 @@ export function PhraseLearnPanel({
                 key={phrase.id}
                 phraseId={phrase.id}
                 label="Play phrase"
+                showSlow
+                slowLayout="inline"
               />
             </div>
 
@@ -173,7 +175,7 @@ export function PhraseLearnPanel({
           {visiblePhrases.map((item, itemIndex) => (
             <article
               key={item.id}
-              className="flex items-start gap-3.5 px-5 py-4 sm:px-6"
+              className="flex items-start gap-3 px-4 py-4 sm:gap-3.5 sm:px-6"
             >
               <span className="w-6 shrink-0 pt-2 text-xs font-bold tabular-nums text-ink-muted">
                 {String(itemIndex + 1).padStart(2, "0")}
@@ -198,6 +200,8 @@ export function PhraseLearnPanel({
               <PhraseAudioButton
                 phraseId={item.id}
                 label={`Play phrase ${itemIndex + 1}`}
+                showSlow
+                slowLayout="stack-mobile"
               />
             </article>
           ))}

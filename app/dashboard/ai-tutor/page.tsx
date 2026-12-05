@@ -39,6 +39,10 @@ import {
 } from "lucide-react";
 import { useDevBypass } from "@/hooks/useDevBypass";
 import { usePlatform } from "@/hooks/usePlatform";
+import {
+  applyAudioPlaybackRate,
+  bindPlaybackRateGuards,
+} from "@/app/lib/audioPlayback";
 
 // ============================================================================
 // TYPES & V5 SPEC CONFIGURATION
@@ -306,9 +310,9 @@ const DIALECT_OPTIONS: { id: DialectId; label: string }[] = [
 ];
 
 const SPEED_OPTIONS: { id: SpeedId; label: string; rate: number }[] = [
-  { id: "slow", label: "Slow", rate: 0.85 },
-  { id: "normal", label: "Normal", rate: 1.0 },
-  { id: "natural", label: "Natural", rate: 1.08 },
+  { id: "slow", label: "Slow (0.78×)", rate: 0.78 },
+  { id: "normal", label: "Normal (1×)", rate: 1.0 },
+  { id: "natural", label: "Natural (1.08×)", rate: 1.08 },
 ];
 
 const INPUT_KIND_CYCLE: { id: InputKind; label: string; shortLabel: string; placeholder: string }[] = [
@@ -780,7 +784,11 @@ export default function AiTutorPage() {
   const autoResumedRef = useRef<boolean>(false);
 
   const persistentAudioRef = useRef<HTMLAudioElement | null>(null);
+  const persistentAudioSrcRef = useRef<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const rateGuardCleanupRef = useRef<(() => void) | null>(null);
+  const targetPlaybackRateRef = useRef<number>(1.0);
+  const isSlowPlaybackRef = useRef<boolean>(false);
   const ttsCacheRef = useRef<Map<string, string>>(new Map());
   const ttsReqIdRef = useRef<number>(0);
   const ttsAbortRef = useRef<AbortController | null>(null);
@@ -978,6 +986,7 @@ export default function AiTutorPage() {
       } catch {}
     });
     ttsCacheRef.current.clear();
+    persistentAudioSrcRef.current = null;
   }, []);
 
   const stopPlayback = useCallback(() => {
@@ -985,6 +994,10 @@ export default function AiTutorPage() {
     if (ttsAbortRef.current) {
       ttsAbortRef.current.abort();
       ttsAbortRef.current = null;
+    }
+    if (rateGuardCleanupRef.current) {
+      rateGuardCleanupRef.current();
+      rateGuardCleanupRef.current = null;
     }
     if (audioRef.current) {
       audioRef.current.onended = null;
@@ -995,9 +1008,18 @@ export default function AiTutorPage() {
       } catch {}
       audioRef.current = null;
     }
+    isSlowPlaybackRef.current = false;
     setLoadingAudioKey(null);
     setPlayingKey(null);
   }, []);
+
+  // Keep active non-slow playback synced if learner changes Settings -> Speaking speed mid-clip
+  useEffect(() => {
+    if (!audioRef.current || isSlowPlaybackRef.current) return;
+    const nextRate = SPEED_OPTIONS.find((s) => s.id === speed)?.rate ?? 1.0;
+    targetPlaybackRateRef.current = nextRate;
+    applyAudioPlaybackRate(audioRef.current, nextRate);
+  }, [speed]);
 
   const cleanupRecorder = useCallback(() => {
     if (rafMeterRef.current !== null) {
@@ -1358,8 +1380,8 @@ export default function AiTutorPage() {
         SPEED_OPTIONS.find((s) => s.id === speed)?.rate ?? 1.0;
       const playbackRate = opts?.slow
         ? speed === "slow"
-          ? 0.68
-          : 0.74
+          ? 0.7
+          : 0.72
         : activeSpeedRate;
 
       const playBlobUrl = async (blobUrl: string) => {
@@ -1368,34 +1390,68 @@ export default function AiTutorPage() {
           persistentAudioRef.current = new Audio();
         }
         const audio = persistentAudioRef.current;
+        if (rateGuardCleanupRef.current) {
+          rateGuardCleanupRef.current();
+          rateGuardCleanupRef.current = null;
+        }
         audio.pause();
-        audio.src = blobUrl;
-        audio.playbackRate = playbackRate;
-        const audioAny = audio as HTMLAudioElement & {
-          preservesPitch?: boolean;
-          webkitPreservesPitch?: boolean;
-        };
-        if ("preservesPitch" in audioAny) audioAny.preservesPitch = true;
-        if ("webkitPreservesPitch" in audioAny) audioAny.webkitPreservesPitch = true;
+
+        targetPlaybackRateRef.current = playbackRate;
+        isSlowPlaybackRef.current = Boolean(opts?.slow);
+
+        // Set defaultPlaybackRate + playbackRate + preservesPitch BEFORE assigning src
+        // so the browser's media load algorithm never resets playbackRate back to 1.0.
+        applyAudioPlaybackRate(audio, playbackRate);
+
+        if (
+          persistentAudioSrcRef.current !== blobUrl ||
+          audio.error ||
+          audio.readyState === 0
+        ) {
+          audio.src = blobUrl;
+          persistentAudioSrcRef.current = blobUrl;
+        } else {
+          try {
+            audio.currentTime = 0;
+          } catch {}
+        }
+
+        applyAudioPlaybackRate(audio, playbackRate);
+        rateGuardCleanupRef.current = bindPlaybackRateGuards(
+          audio,
+          () => targetPlaybackRateRef.current
+        );
+
         audioRef.current = audio;
         setLoadingAudioKey(null);
         setPlayingKey(playTag);
 
         audio.onended = () => {
           if (audioRef.current === audio) {
+            if (rateGuardCleanupRef.current) {
+              rateGuardCleanupRef.current();
+              rateGuardCleanupRef.current = null;
+            }
             audioRef.current = null;
+            isSlowPlaybackRef.current = false;
             setPlayingKey(null);
           }
         };
         audio.onerror = () => {
           if (audioRef.current === audio) {
+            if (rateGuardCleanupRef.current) {
+              rateGuardCleanupRef.current();
+              rateGuardCleanupRef.current = null;
+            }
             audioRef.current = null;
+            isSlowPlaybackRef.current = false;
             setPlayingKey(null);
           }
         };
 
         try {
           await audio.play();
+          applyAudioPlaybackRate(audio, targetPlaybackRateRef.current);
           if (opts?.msgId && opts?.targetMode) {
             updateModeMessages(opts.targetMode, (prev) =>
               prev.map((m) =>
@@ -1404,7 +1460,12 @@ export default function AiTutorPage() {
             );
           }
         } catch (playErr: unknown) {
+          if (rateGuardCleanupRef.current) {
+            rateGuardCleanupRef.current();
+            rateGuardCleanupRef.current = null;
+          }
           if (audioRef.current === audio) audioRef.current = null;
+          isSlowPlaybackRef.current = false;
           setPlayingKey(null);
           const errName = playErr instanceof Error ? playErr.name : "";
           if (

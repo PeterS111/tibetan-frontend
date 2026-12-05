@@ -5,6 +5,11 @@ import { Capacitor } from "@capacitor/core";
 import { NativeAudio } from "@capacitor-community/native-audio";
 import { Haptics, ImpactStyle, NotificationType } from "@capacitor/haptics";
 import { AUDIO_MAP } from "@/app/data/audioMap";
+import {
+  applyAudioPlaybackRate,
+  bindPlaybackRateGuards,
+  normalizePlaybackRate,
+} from "@/app/lib/audioPlayback";
 
 // Shared singleton stopper so overlapping buttons/players across a page
 // cleanly stop any previously playing clip and reset its UI state.
@@ -46,6 +51,7 @@ export function useAudio() {
 
   // Desktop & Mobile Web / HTML5 Audio refs
   const currentAudioRef = useRef<HTMLAudioElement | null>(null);
+  const rateGuardCleanupRef = useRef<(() => void) | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
   const audioCacheRef = useRef<Map<string, string>>(new Map());
 
@@ -88,6 +94,10 @@ export function useAudio() {
     }
 
     // 4. Stop and reset any active HTML5 Audio instance
+    if (rateGuardCleanupRef.current) {
+      rateGuardCleanupRef.current();
+      rateGuardCleanupRef.current = null;
+    }
     if (currentAudioRef.current) {
       const audio = currentAudioRef.current;
       audio.onended = null;
@@ -111,11 +121,12 @@ export function useAudio() {
   }, [stopAudio]);
 
   const playAudio = useCallback(
-    async (text: string) => {
+    async (text: string, opts?: { playbackRate?: number }) => {
       // Synchronously interrupt any currently playing audio across the page
       stopAudio();
       registerGlobalAudioStop(stopAudio);
 
+      const playbackRate = normalizePlaybackRate(opts?.playbackRate);
       const currentReqId = ++requestIdRef.current;
       setPlayingItem(text);
 
@@ -161,7 +172,7 @@ export function useAudio() {
           Haptics.impact({ style: ImpactStyle.Light }).catch(() => {});
         } catch {}
 
-        if (fileName && /\.wav$/i.test(fileName)) {
+        if (fileName && /\.wav$/i.test(fileName) && playbackRate === 1) {
           const assetId = encodeURIComponent(fileName.replace(/\.wav$/i, "")).replace(
             /[^a-zA-Z0-9]/g,
             "_"
@@ -202,11 +213,19 @@ export function useAudio() {
           const src = /^https?:\/\//i.test(fileName)
             ? fileName
             : encodeURI(`/sounds/${fileName.replace(/^\/+/, "").replace(/^sounds\//, "")}`);
-          const audio = new Audio(src);
+          const audio = new Audio();
+          applyAudioPlaybackRate(audio, playbackRate);
+          audio.src = src;
+          applyAudioPlaybackRate(audio, playbackRate);
           currentAudioRef.current = audio;
+          rateGuardCleanupRef.current = bindPlaybackRateGuards(audio, () => playbackRate);
 
           audio.onended = () => {
             if (currentReqId === requestIdRef.current) {
+              if (rateGuardCleanupRef.current) {
+                rateGuardCleanupRef.current();
+                rateGuardCleanupRef.current = null;
+              }
               currentAudioRef.current = null;
               setPlayingItem(null);
             }
@@ -214,12 +233,17 @@ export function useAudio() {
 
           audio.onerror = () => {
             if (currentReqId === requestIdRef.current) {
+              if (rateGuardCleanupRef.current) {
+                rateGuardCleanupRef.current();
+                rateGuardCleanupRef.current = null;
+              }
               currentAudioRef.current = null;
               setPlayingItem(null);
             }
           };
 
           await audio.play();
+          applyAudioPlaybackRate(audio, playbackRate);
           return;
         } catch (localErr) {
           console.warn("Local /sounds/ playback failed, falling back to /api/tts...", localErr);
@@ -232,11 +256,19 @@ export function useAudio() {
       const playBase64Audio = (base64String: string) => {
         if (currentReqId !== requestIdRef.current) return;
 
-        const audio = new Audio(`data:audio/wav;base64,${base64String}`);
+        const audio = new Audio();
+        applyAudioPlaybackRate(audio, playbackRate);
+        audio.src = `data:audio/wav;base64,${base64String}`;
+        applyAudioPlaybackRate(audio, playbackRate);
         currentAudioRef.current = audio;
+        rateGuardCleanupRef.current = bindPlaybackRateGuards(audio, () => playbackRate);
 
         audio.onended = () => {
           if (currentReqId === requestIdRef.current) {
+            if (rateGuardCleanupRef.current) {
+              rateGuardCleanupRef.current();
+              rateGuardCleanupRef.current = null;
+            }
             currentAudioRef.current = null;
             setPlayingItem(null);
           }
@@ -244,17 +276,30 @@ export function useAudio() {
 
         audio.onerror = () => {
           if (currentReqId === requestIdRef.current) {
+            if (rateGuardCleanupRef.current) {
+              rateGuardCleanupRef.current();
+              rateGuardCleanupRef.current = null;
+            }
             currentAudioRef.current = null;
             setPlayingItem(null);
           }
         };
 
-        audio.play().catch(() => {
-          if (currentReqId === requestIdRef.current) {
-            currentAudioRef.current = null;
-            setPlayingItem(null);
-          }
-        });
+        audio
+          .play()
+          .then(() => {
+            applyAudioPlaybackRate(audio, playbackRate);
+          })
+          .catch(() => {
+            if (currentReqId === requestIdRef.current) {
+              if (rateGuardCleanupRef.current) {
+                rateGuardCleanupRef.current();
+                rateGuardCleanupRef.current = null;
+              }
+              currentAudioRef.current = null;
+              setPlayingItem(null);
+            }
+          });
       };
 
       const cachedBase64 = audioCacheRef.current.get(cleanText);
@@ -310,13 +355,14 @@ export function useAudio() {
   );
 
   const playSoundFile = useCallback(
-    async (fileName: string, itemKey?: string) => {
+    async (fileName: string, itemKey?: string, opts?: { playbackRate?: number }) => {
       stopAudio();
       registerGlobalAudioStop(stopAudio);
 
       const raw = fileName.trim();
       if (!raw) return;
 
+      const playbackRate = normalizePlaybackRate(opts?.playbackRate);
       const isRemote = /^https?:\/\//i.test(raw);
       const normalized = isRemote
         ? raw
@@ -330,9 +376,9 @@ export function useAudio() {
           Haptics.impact({ style: ImpactStyle.Light }).catch(() => {});
         } catch {}
 
-        // Use NativeAudio ONLY for short local .wav clips; use HTML5 Audio for
-        // .mp3 phrases/vocab & remote CDN URLs so playback never hits a 3.5s cutoff.
-        if (!isRemote && /\.wav$/i.test(normalized)) {
+        // Use NativeAudio ONLY for short local .wav clips at 1x speed; use HTML5 Audio
+        // for slowed playback, .mp3 phrases/vocab & remote CDN URLs.
+        if (!isRemote && /\.wav$/i.test(normalized) && playbackRate === 1) {
           const assetId = encodeURIComponent(
             normalized.replace(/\.wav$/i, "")
           ).replace(/[^a-zA-Z0-9]/g, "_");
@@ -366,23 +412,36 @@ export function useAudio() {
       if (typeof window !== "undefined") {
         try {
           const audioUrl = isRemote ? normalized : encodeURI(`/sounds/${normalized}`);
-          const audio = new Audio(audioUrl);
+          const audio = new Audio();
+          applyAudioPlaybackRate(audio, playbackRate);
+          audio.src = audioUrl;
+          applyAudioPlaybackRate(audio, playbackRate);
           currentAudioRef.current = audio;
+          rateGuardCleanupRef.current = bindPlaybackRateGuards(audio, () => playbackRate);
 
           audio.onended = () => {
             if (currentReqId === requestIdRef.current) {
+              if (rateGuardCleanupRef.current) {
+                rateGuardCleanupRef.current();
+                rateGuardCleanupRef.current = null;
+              }
               currentAudioRef.current = null;
               setPlayingItem(null);
             }
           };
           audio.onerror = () => {
             if (currentReqId === requestIdRef.current) {
+              if (rateGuardCleanupRef.current) {
+                rateGuardCleanupRef.current();
+                rateGuardCleanupRef.current = null;
+              }
               currentAudioRef.current = null;
               setPlayingItem(null);
             }
           };
 
           await audio.play();
+          applyAudioPlaybackRate(audio, playbackRate);
           return;
         } catch (err) {
           console.warn("Sound file playback failed:", err);

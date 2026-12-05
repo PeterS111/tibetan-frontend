@@ -16,6 +16,7 @@ import {
   registerGlobalAudioStop,
   useAudio,
 } from "@/hooks/useAudio";
+import { applyAudioPlaybackRate } from "@/app/lib/audioPlayback";
 
 export interface StorySeekRequest {
   time: number;
@@ -75,7 +76,7 @@ export function StoryAudioPlayer({
   const [isLoading, setIsLoading] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(initialDuration);
-  const [speed, setSpeed] = useState<0.85 | 1>(1);
+  const [speed, setSpeed] = useState<0.75 | 1>(1);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const pausePlayer = useCallback(() => {
@@ -112,12 +113,10 @@ export function StoryAudioPlayer({
     };
   }, [pausePlayer]);
 
-  // Keep playbackRate synced
+  // Keep defaultPlaybackRate, playbackRate & preservesPitch synced across speed/src changes
   useEffect(() => {
-    if (audioRef.current) {
-      audioRef.current.playbackRate = speed;
-    }
-  }, [speed]);
+    applyAudioPlaybackRate(audioRef.current, speed);
+  }, [speed, src]);
 
   // Report active paragraph & playing status upward
   useEffect(() => {
@@ -137,11 +136,11 @@ export function StoryAudioPlayer({
     if (!audio) return;
     setErrorMsg(null);
     registerGlobalAudioStop(pausePlayer);
-    audio.playbackRate = speed;
+    applyAudioPlaybackRate(audio, speed);
     try {
       setIsLoading(true);
       await audio.play();
-      audio.playbackRate = speed;
+      applyAudioPlaybackRate(audio, speed);
       setIsPlaying(true);
     } catch (err) {
       console.warn("Story audio play failed:", err);
@@ -160,15 +159,17 @@ export function StoryAudioPlayer({
 
     const target = Math.max(0, seekRequest.time);
     setCurrentTime(target);
+    applyAudioPlaybackRate(audio, speed);
     if (audio.readyState >= 1) {
       audio.currentTime = target;
       startPlayback();
     } else {
       pendingSeekRef.current = target;
       audio.load();
+      applyAudioPlaybackRate(audio, speed);
       startPlayback();
     }
-  }, [seekRequest, startPlayback]);
+  }, [seekRequest, speed, startPlayback]);
 
   const togglePlay = () => {
     if (isPlaying) {
@@ -216,15 +217,18 @@ export function StoryAudioPlayer({
           if (Number.isFinite(el.duration) && el.duration > 0) {
             setDuration(el.duration);
           }
-          el.playbackRate = speed;
+          applyAudioPlaybackRate(el, speed);
           if (pendingSeekRef.current !== null) {
             el.currentTime = pendingSeekRef.current;
             pendingSeekRef.current = null;
           }
         }}
+        onCanPlay={(e) => {
+          applyAudioPlaybackRate(e.currentTarget, speed);
+        }}
         onWaiting={() => setIsLoading(true)}
-        onPlaying={() => {
-          if (audioRef.current) audioRef.current.playbackRate = speed;
+        onPlaying={(e) => {
+          applyAudioPlaybackRate(e.currentTarget, speed);
           setIsLoading(false);
           setIsPlaying(true);
         }}
@@ -276,15 +280,15 @@ export function StoryAudioPlayer({
         >
           <button
             type="button"
-            aria-pressed={speed === 0.85}
-            onClick={() => setSpeed(0.85)}
+            aria-pressed={speed === 0.75}
+            onClick={() => setSpeed(0.75)}
             className={`inline-flex items-center justify-center rounded-full px-3.5 py-2 min-h-[38px] sm:px-2.5 sm:py-1 sm:min-h-0 transition-colors cursor-pointer ${
-              speed === 0.85
+              speed === 0.75
                 ? "bg-brand text-ink shadow-2xs"
                 : "text-ink-muted hover:text-ink"
             }`}
           >
-            0.85× Slow
+            0.75× Slow
           </button>
           <button
             type="button"

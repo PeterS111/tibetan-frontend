@@ -2,7 +2,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { Volume2, VolumeX } from "lucide-react";
+import { Turtle, Volume2, VolumeX } from "lucide-react";
 import { getPhraseAudioFile } from "@/app/data/phrases";
 import { useAudio } from "@/hooks/useAudio";
 
@@ -11,6 +11,9 @@ interface PhraseAudioButtonProps {
   label?: string;
   large?: boolean;
   autoPlay?: boolean;
+  showSlow?: boolean;
+  slowRate?: number;
+  slowLayout?: "inline" | "stack-mobile";
 }
 
 export function PhraseAudioButton({
@@ -18,10 +21,15 @@ export function PhraseAudioButton({
   label = "Play phrase",
   large = false,
   autoPlay = false,
+  showSlow = false,
+  slowRate = 0.75,
+  slowLayout = "inline",
 }: PhraseAudioButtonProps) {
-  const { playSoundFile, playingItem } = useAudio();
+  const { playSoundFile, stopAudio, playingItem } = useAudio();
   const audioFile = getPhraseAudioFile(phraseId);
-  const isPlaying = Boolean(audioFile && playingItem === phraseId);
+  const slowItemKey = `${phraseId}:slow`;
+  const isPlayingNormal = Boolean(audioFile && playingItem === phraseId);
+  const isPlayingSlow = Boolean(audioFile && playingItem === slowItemKey);
 
   useEffect(() => {
     if (!autoPlay || !audioFile) return;
@@ -46,23 +54,102 @@ export function PhraseAudioButton({
     );
   }
 
+  const handleNormalClick = () => {
+    if (isPlayingNormal) {
+      stopAudio();
+      return;
+    }
+    playSoundFile(audioFile, phraseId, { playbackRate: 1 });
+  };
+
+  const handleSlowClick = () => {
+    if (isPlayingSlow) {
+      stopAudio();
+      return;
+    }
+    playSoundFile(audioFile, slowItemKey, { playbackRate: slowRate });
+  };
+
+  if (!showSlow) {
+    return (
+      <button
+        type="button"
+        aria-label={label}
+        aria-pressed={isPlayingNormal}
+        title={label}
+        onClick={handleNormalClick}
+        className={`inline-flex shrink-0 items-center justify-center gap-2 rounded-full border transition-all active:scale-95 cursor-pointer ${
+          large ? "min-h-11 px-4 text-xs font-bold" : "w-10 h-10"
+        } ${
+          isPlayingNormal
+            ? "border-brand bg-brand text-ink shadow-xs"
+            : "border-border-subtle bg-paper text-ink hover:border-brand hover:bg-brand-light"
+        }`}
+      >
+        <Volume2 size={16} className={isPlayingNormal ? "animate-pulse" : ""} />
+        {large && <span>{isPlayingNormal ? "Playing…" : "Play again"}</span>}
+      </button>
+    );
+  }
+
+  const slowLabel = `${label} slowly (${slowRate}×)`;
+  const isStackMobile = slowLayout === "stack-mobile";
+
   return (
-    <button
-      type="button"
-      aria-label={label}
-      aria-pressed={isPlaying}
-      title={label}
-      onClick={() => playSoundFile(audioFile, phraseId)}
-      className={`inline-flex shrink-0 items-center justify-center gap-2 rounded-full border transition-all active:scale-95 cursor-pointer ${
-        large ? "min-h-11 px-4 text-xs font-bold" : "w-10 h-10"
-      } ${
-        isPlaying
-          ? "border-brand bg-brand text-ink shadow-xs"
-          : "border-border-subtle bg-paper text-ink hover:border-brand hover:bg-brand-light"
-      }`}
+    <div
+      role="group"
+      aria-label={`${label} speed controls`}
+      className={
+        isStackMobile
+          ? "flex shrink-0 flex-col sm:flex-row items-center gap-1.5"
+          : "inline-flex shrink-0 items-center gap-1.5"
+      }
     >
-      <Volume2 size={16} className={isPlaying ? "animate-pulse" : ""} />
-      {large && <span>{isPlaying ? "Playing…" : "Play again"}</span>}
-    </button>
+      <button
+        type="button"
+        aria-label={label}
+        aria-pressed={isPlayingNormal}
+        title={label}
+        onClick={handleNormalClick}
+        className={`inline-flex shrink-0 items-center justify-center gap-2 rounded-full border transition-all active:scale-95 cursor-pointer ${
+          large ? "min-h-11 px-4 text-xs font-bold" : "h-11 w-11"
+        } ${
+          isPlayingNormal
+            ? "border-brand bg-brand text-ink shadow-xs"
+            : "border-border-subtle bg-paper text-ink hover:border-brand hover:bg-brand-light"
+        }`}
+      >
+        <Volume2 size={16} className={isPlayingNormal ? "animate-pulse" : ""} />
+        {large && <span>{isPlayingNormal ? "Playing…" : "Play again"}</span>}
+      </button>
+
+      <button
+        type="button"
+        aria-label={slowLabel}
+        aria-pressed={isPlayingSlow}
+        title={`Slow (${slowRate}×)`}
+        onClick={handleSlowClick}
+        className={`inline-flex shrink-0 items-center justify-center rounded-full border transition-all active:scale-95 cursor-pointer ${
+          isStackMobile
+            ? "h-11 w-11 flex-col gap-0.5 sm:h-11 sm:w-auto sm:flex-row sm:gap-1.5 sm:px-3"
+            : "min-h-11 gap-1.5 px-3"
+        } ${
+          isPlayingSlow
+            ? "border-brand bg-brand text-ink shadow-xs"
+            : "border-border-subtle bg-paper text-ink-light hover:border-brand hover:bg-brand-light hover:text-ink"
+        }`}
+      >
+        <Turtle size={14} className={isPlayingSlow ? "animate-pulse" : ""} />
+        <span
+          className={
+            isStackMobile
+              ? "text-[9px] leading-none font-bold tabular-nums sm:text-xs"
+              : "text-xs font-bold tabular-nums"
+          }
+        >
+          {slowRate}×
+        </span>
+      </button>
+    </div>
   );
 }
