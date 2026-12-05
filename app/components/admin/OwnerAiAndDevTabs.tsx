@@ -420,7 +420,7 @@ export function OwnerAiUsageTab({
       return;
     }
     stopDiagAudio();
-    const targetRate = playMode === "slow" ? 0.72 : 1.0;
+    const targetRate = playMode === "slow" ? 0.8 : 1.0;
     const mime = diagResult.mime_type || "audio/mpeg";
     const audio = new Audio();
     applyAudioPlaybackRate(audio, targetRate);
@@ -834,7 +834,7 @@ export function OwnerAiUsageTab({
                       ) : (
                         <Turtle size={13} />
                       )}
-                      {diagPlayingMode === "slow" ? "Stop" : "Play Slow (0.72×)"}
+                      {diagPlayingMode === "slow" ? "Stop" : "Play Slow (0.8×)"}
                     </button>
                   </div>
                 )}

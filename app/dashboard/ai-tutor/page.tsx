@@ -310,16 +310,13 @@ const DIALECT_OPTIONS: { id: DialectId; label: string }[] = [
 ];
 
 const SPEED_OPTIONS: { id: SpeedId; label: string; rate: number }[] = [
-  { id: "slow", label: "Slow (0.85×)", rate: 0.85 },
-  { id: "normal", label: "Normal (1×)", rate: 1.0 },
-  { id: "natural", label: "Natural (1.08×)", rate: 1.08 },
+  { id: "slow", label: "Slow pacing", rate: 1.0 },
+  { id: "normal", label: "Normal", rate: 1.0 },
+  { id: "natural", label: "Natural", rate: 1.0 },
 ];
 
-function getSlowButtonRate(activeSpeed: SpeedId): number {
-  if (activeSpeed === "slow") return 0.62;
-  if (activeSpeed === "natural") return 0.7;
-  return 0.68;
-}
+const NORMAL_PLAYBACK_RATE = 1.0;
+const SLOW_PLAYBACK_RATE = 0.8;
 
 const INPUT_KIND_CYCLE: { id: InputKind; label: string; shortLabel: string; placeholder: string }[] = [
   { id: "tibetan", label: "ཀ Tibetan", shortLabel: "ཀ", placeholder: "Tap mic, or type Tibetan…" },
@@ -794,7 +791,6 @@ export default function AiTutorPage() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const rateGuardCleanupRef = useRef<(() => void) | null>(null);
   const targetPlaybackRateRef = useRef<number>(1.0);
-  const isSlowPlaybackRef = useRef<boolean>(false);
   const ttsCacheRef = useRef<Map<string, string>>(new Map());
   const ttsReqIdRef = useRef<number>(0);
   const ttsAbortRef = useRef<AbortController | null>(null);
@@ -1014,18 +1010,9 @@ export default function AiTutorPage() {
       } catch {}
       audioRef.current = null;
     }
-    isSlowPlaybackRef.current = false;
     setLoadingAudioKey(null);
     setPlayingKey(null);
   }, []);
-
-  // Keep active non-slow playback synced if learner changes Settings -> Speaking speed mid-clip
-  useEffect(() => {
-    if (!audioRef.current || isSlowPlaybackRef.current) return;
-    const nextRate = SPEED_OPTIONS.find((s) => s.id === speed)?.rate ?? 1.0;
-    targetPlaybackRateRef.current = nextRate;
-    applyAudioPlaybackRate(audioRef.current, nextRate);
-  }, [speed]);
 
   const cleanupRecorder = useCallback(() => {
     if (rafMeterRef.current !== null) {
@@ -1382,11 +1369,9 @@ export default function AiTutorPage() {
       const myReqId = ++ttsReqIdRef.current;
       const cacheKey = `${dialect}:${voiceGender}:${voiceName}:${clean}`;
       const cachedUrl = ttsCacheRef.current.get(cacheKey);
-      const activeSpeedRate =
-        SPEED_OPTIONS.find((s) => s.id === speed)?.rate ?? 1.0;
       const playbackRate = opts?.slow
-        ? getSlowButtonRate(speed)
-        : activeSpeedRate;
+        ? SLOW_PLAYBACK_RATE
+        : NORMAL_PLAYBACK_RATE;
 
       const playBlobUrl = async (blobUrl: string) => {
         if (myReqId !== ttsReqIdRef.current) return;
@@ -1415,7 +1400,6 @@ export default function AiTutorPage() {
         }
 
         targetPlaybackRateRef.current = playbackRate;
-        isSlowPlaybackRef.current = Boolean(opts?.slow);
 
         // Set defaultPlaybackRate + playbackRate + preservesPitch BEFORE assigning src
         // so the browser's media load algorithm never resets playbackRate back to 1.0.
@@ -1441,7 +1425,6 @@ export default function AiTutorPage() {
               rateGuardCleanupRef.current = null;
             }
             audioRef.current = null;
-            isSlowPlaybackRef.current = false;
             setPlayingKey(null);
           }
         };
@@ -1452,7 +1435,6 @@ export default function AiTutorPage() {
               rateGuardCleanupRef.current = null;
             }
             audioRef.current = null;
-            isSlowPlaybackRef.current = false;
             setPlayingKey(null);
           }
         };
@@ -1473,7 +1455,6 @@ export default function AiTutorPage() {
             rateGuardCleanupRef.current = null;
           }
           if (audioRef.current === audio) audioRef.current = null;
-          isSlowPlaybackRef.current = false;
           setPlayingKey(null);
           const errName = playErr instanceof Error ? playErr.name : "";
           if (
@@ -1564,7 +1545,7 @@ export default function AiTutorPage() {
         }
       }
     },
-    [getToken, playingKey, mode, dialect, voiceGender, voiceName, speed, stopPlayback, updateModeMessages]
+    [getToken, playingKey, mode, dialect, voiceGender, voiceName, stopPlayback, updateModeMessages]
   );
 
   // ============================================================================
@@ -3003,10 +2984,6 @@ export default function AiTutorPage() {
                     </div>
                   ) : null;
 
-                const activePlayRate =
-                  SPEED_OPTIONS.find((s) => s.id === speed)?.rate ?? 1.0;
-                const slowBtnRate = getSlowButtonRate(speed);
-
                 const renderActionPills = (includeRepeatAfterMe: boolean) =>
                   msg.tibetan ? (
                     <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 mt-3.5">
@@ -3033,13 +3010,7 @@ export default function AiTutorPage() {
                         ) : (
                           <Play size={11} fill="currentColor" />
                         )}
-                        <span>
-                          {isPlayingNorm
-                            ? "Stop"
-                            : activePlayRate === 1
-                              ? "Play"
-                              : `Play · ${activePlayRate}×`}
-                        </span>
+                        <span>{isPlayingNorm ? "Stop" : "Play"}</span>
                       </button>
 
                       <button
@@ -3065,7 +3036,9 @@ export default function AiTutorPage() {
                         ) : (
                           <Turtle size={13} />
                         )}
-                        <span>{isPlayingSlow ? "Stop" : `Slow · ${slowBtnRate}×`}</span>
+                        <span>
+                          {isPlayingSlow ? "Stop" : `Slow · ${SLOW_PLAYBACK_RATE}×`}
+                        </span>
                       </button>
 
                       {includeRepeatAfterMe &&

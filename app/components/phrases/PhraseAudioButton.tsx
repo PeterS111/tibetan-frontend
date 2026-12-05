@@ -22,7 +22,7 @@ export function PhraseAudioButton({
   large = false,
   autoPlay = false,
   showSlow = false,
-  slowRate = 0.75,
+  slowRate = 0.8,
   slowLayout = "inline",
 }: PhraseAudioButtonProps) {
   const { playSoundFile, stopAudio, playingItem } = useAudio();

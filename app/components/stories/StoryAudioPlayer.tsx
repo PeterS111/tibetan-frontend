@@ -71,13 +71,21 @@ export function StoryAudioPlayer({
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const pendingSeekRef = useRef<number | null>(null);
   const lastReportedParaRef = useRef<number | null>(null);
+  const lastHandledSeekSeqRef = useRef<number | null>(null);
+  const speedRef = useRef<0.8 | 1>(1);
 
   const [isPlaying, setIsPlaying] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(initialDuration);
-  const [speed, setSpeed] = useState<0.75 | 1>(1);
+  const [speed, setSpeed] = useState<0.8 | 1>(1);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const handleSpeedChange = useCallback((nextSpeed: 0.8 | 1) => {
+    speedRef.current = nextSpeed;
+    setSpeed(nextSpeed);
+    applyAudioPlaybackRate(audioRef.current, nextSpeed);
+  }, []);
 
   const pausePlayer = useCallback(() => {
     const audio = audioRef.current;
@@ -96,6 +104,7 @@ export function StoryAudioPlayer({
     setErrorMsg(null);
     pendingSeekRef.current = null;
     lastReportedParaRef.current = null;
+    lastHandledSeekSeqRef.current = null;
     onActiveParagraphChange?.(null);
     onPlayingChange?.(false);
   }, [src, initialDuration, pausePlayer, onActiveParagraphChange, onPlayingChange]);
@@ -115,6 +124,7 @@ export function StoryAudioPlayer({
 
   // Keep defaultPlaybackRate, playbackRate & preservesPitch synced across speed/src changes
   useEffect(() => {
+    speedRef.current = speed;
     applyAudioPlaybackRate(audioRef.current, speed);
   }, [speed, src]);
 
@@ -136,11 +146,11 @@ export function StoryAudioPlayer({
     if (!audio) return;
     setErrorMsg(null);
     registerGlobalAudioStop(pausePlayer);
-    applyAudioPlaybackRate(audio, speed);
+    applyAudioPlaybackRate(audio, speedRef.current);
     try {
       setIsLoading(true);
       await audio.play();
-      applyAudioPlaybackRate(audio, speed);
+      applyAudioPlaybackRate(audio, speedRef.current);
       setIsPlaying(true);
     } catch (err) {
       console.warn("Story audio play failed:", err);
@@ -149,27 +159,30 @@ export function StoryAudioPlayer({
     } finally {
       setIsLoading(false);
     }
-  }, [pausePlayer, speed]);
+  }, [pausePlayer]);
 
-  // Respond to click-any-paragraph seek requests
+  // Respond to click-any-paragraph seek requests (only once per seq; never re-triggered by speed toggles)
   useEffect(() => {
     if (!seekRequest) return;
+    if (lastHandledSeekSeqRef.current === seekRequest.seq) return;
+    lastHandledSeekSeqRef.current = seekRequest.seq;
+
     const audio = audioRef.current;
     if (!audio) return;
 
     const target = Math.max(0, seekRequest.time);
     setCurrentTime(target);
-    applyAudioPlaybackRate(audio, speed);
+    applyAudioPlaybackRate(audio, speedRef.current);
     if (audio.readyState >= 1) {
       audio.currentTime = target;
       startPlayback();
     } else {
       pendingSeekRef.current = target;
       audio.load();
-      applyAudioPlaybackRate(audio, speed);
+      applyAudioPlaybackRate(audio, speedRef.current);
       startPlayback();
     }
-  }, [seekRequest, speed, startPlayback]);
+  }, [seekRequest, startPlayback]);
 
   const togglePlay = () => {
     if (isPlaying) {
@@ -217,25 +230,25 @@ export function StoryAudioPlayer({
           if (Number.isFinite(el.duration) && el.duration > 0) {
             setDuration(el.duration);
           }
-          applyAudioPlaybackRate(el, speed);
+          applyAudioPlaybackRate(el, speedRef.current);
           if (pendingSeekRef.current !== null) {
             el.currentTime = pendingSeekRef.current;
             pendingSeekRef.current = null;
           }
         }}
         onCanPlay={(e) => {
-          applyAudioPlaybackRate(e.currentTarget, speed);
+          applyAudioPlaybackRate(e.currentTarget, speedRef.current);
         }}
         onWaiting={() => setIsLoading(true)}
         onPlaying={(e) => {
-          applyAudioPlaybackRate(e.currentTarget, speed);
+          applyAudioPlaybackRate(e.currentTarget, speedRef.current);
           setIsLoading(false);
           setIsPlaying(true);
         }}
         onRateChange={(e) => {
           const el = e.currentTarget;
-          if (Math.abs(el.playbackRate - speed) > 0.001) {
-            applyAudioPlaybackRate(el, speed);
+          if (Math.abs(el.playbackRate - speedRef.current) > 0.001) {
+            applyAudioPlaybackRate(el, speedRef.current);
           }
         }}
         onPause={() => {
@@ -286,20 +299,20 @@ export function StoryAudioPlayer({
         >
           <button
             type="button"
-            aria-pressed={speed === 0.75}
-            onClick={() => setSpeed(0.75)}
+            aria-pressed={speed === 0.8}
+            onClick={() => handleSpeedChange(0.8)}
             className={`inline-flex items-center justify-center rounded-full px-3.5 py-2 min-h-[38px] sm:px-2.5 sm:py-1 sm:min-h-0 transition-colors cursor-pointer ${
-              speed === 0.75
+              speed === 0.8
                 ? "bg-brand text-ink shadow-2xs"
                 : "text-ink-muted hover:text-ink"
             }`}
           >
-            0.75× Slow
+            0.8× Slow
           </button>
           <button
             type="button"
             aria-pressed={speed === 1}
-            onClick={() => setSpeed(1)}
+            onClick={() => handleSpeedChange(1)}
             className={`inline-flex items-center justify-center rounded-full px-3.5 py-2 min-h-[38px] sm:px-2.5 sm:py-1 sm:min-h-0 transition-colors cursor-pointer ${
               speed === 1
                 ? "bg-ink text-white shadow-2xs"
