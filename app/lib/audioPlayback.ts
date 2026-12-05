@@ -56,16 +56,24 @@ export function bindPlaybackRateGuards(
   getRate: () => number
 ): () => void {
   const syncRate = () => {
-    applyAudioPlaybackRate(audio, getRate());
+    const expected = normalizePlaybackRate(getRate());
+    if (
+      Math.abs(audio.playbackRate - expected) > 0.001 ||
+      Math.abs(audio.defaultPlaybackRate - expected) > 0.001
+    ) {
+      applyAudioPlaybackRate(audio, expected);
+    }
   };
 
   audio.addEventListener("loadedmetadata", syncRate);
   audio.addEventListener("canplay", syncRate);
   audio.addEventListener("playing", syncRate);
+  audio.addEventListener("ratechange", syncRate);
 
   return () => {
     audio.removeEventListener("loadedmetadata", syncRate);
     audio.removeEventListener("canplay", syncRate);
     audio.removeEventListener("playing", syncRate);
+    audio.removeEventListener("ratechange", syncRate);
   };
 }

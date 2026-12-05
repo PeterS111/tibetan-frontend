@@ -310,10 +310,16 @@ const DIALECT_OPTIONS: { id: DialectId; label: string }[] = [
 ];
 
 const SPEED_OPTIONS: { id: SpeedId; label: string; rate: number }[] = [
-  { id: "slow", label: "Slow (0.78×)", rate: 0.78 },
+  { id: "slow", label: "Slow (0.85×)", rate: 0.85 },
   { id: "normal", label: "Normal (1×)", rate: 1.0 },
   { id: "natural", label: "Natural (1.08×)", rate: 1.08 },
 ];
+
+function getSlowButtonRate(activeSpeed: SpeedId): number {
+  if (activeSpeed === "slow") return 0.62;
+  if (activeSpeed === "natural") return 0.7;
+  return 0.68;
+}
 
 const INPUT_KIND_CYCLE: { id: InputKind; label: string; shortLabel: string; placeholder: string }[] = [
   { id: "tibetan", label: "ཀ Tibetan", shortLabel: "ཀ", placeholder: "Tap mic, or type Tibetan…" },
@@ -1379,22 +1385,34 @@ export default function AiTutorPage() {
       const activeSpeedRate =
         SPEED_OPTIONS.find((s) => s.id === speed)?.rate ?? 1.0;
       const playbackRate = opts?.slow
-        ? speed === "slow"
-          ? 0.7
-          : 0.72
+        ? getSlowButtonRate(speed)
         : activeSpeedRate;
 
       const playBlobUrl = async (blobUrl: string) => {
         if (myReqId !== ttsReqIdRef.current) return;
-        if (!persistentAudioRef.current) {
-          persistentAudioRef.current = new Audio();
-        }
-        const audio = persistentAudioRef.current;
         if (rateGuardCleanupRef.current) {
           rateGuardCleanupRef.current();
           rateGuardCleanupRef.current = null;
         }
-        audio.pause();
+
+        // Use a fresh HTMLAudioElement on direct user clicks (identical to Phrases/useAudio)
+        // so switching Play <-> Slow never inherits stale buffered audio-pipeline state.
+        // Keep persistentAudioRef only for background auto-play unlock on iOS.
+        let audio: HTMLAudioElement;
+        if (opts?.isAutoPlay) {
+          if (!persistentAudioRef.current) {
+            persistentAudioRef.current = new Audio();
+          }
+          audio = persistentAudioRef.current;
+          audio.pause();
+        } else {
+          if (persistentAudioRef.current) {
+            try {
+              persistentAudioRef.current.pause();
+            } catch {}
+          }
+          audio = new Audio();
+        }
 
         targetPlaybackRateRef.current = playbackRate;
         isSlowPlaybackRef.current = Boolean(opts?.slow);
@@ -1402,20 +1420,10 @@ export default function AiTutorPage() {
         // Set defaultPlaybackRate + playbackRate + preservesPitch BEFORE assigning src
         // so the browser's media load algorithm never resets playbackRate back to 1.0.
         applyAudioPlaybackRate(audio, playbackRate);
-
-        if (
-          persistentAudioSrcRef.current !== blobUrl ||
-          audio.error ||
-          audio.readyState === 0
-        ) {
-          audio.src = blobUrl;
+        audio.src = blobUrl;
+        if (opts?.isAutoPlay) {
           persistentAudioSrcRef.current = blobUrl;
-        } else {
-          try {
-            audio.currentTime = 0;
-          } catch {}
         }
-
         applyAudioPlaybackRate(audio, playbackRate);
         rateGuardCleanupRef.current = bindPlaybackRateGuards(
           audio,
@@ -2995,6 +3003,10 @@ export default function AiTutorPage() {
                     </div>
                   ) : null;
 
+                const activePlayRate =
+                  SPEED_OPTIONS.find((s) => s.id === speed)?.rate ?? 1.0;
+                const slowBtnRate = getSlowButtonRate(speed);
+
                 const renderActionPills = (includeRepeatAfterMe: boolean) =>
                   msg.tibetan ? (
                     <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 mt-3.5">
@@ -3021,7 +3033,13 @@ export default function AiTutorPage() {
                         ) : (
                           <Play size={11} fill="currentColor" />
                         )}
-                        <span>{isPlayingNorm ? "Stop" : "Play"}</span>
+                        <span>
+                          {isPlayingNorm
+                            ? "Stop"
+                            : activePlayRate === 1
+                              ? "Play"
+                              : `Play · ${activePlayRate}×`}
+                        </span>
                       </button>
 
                       <button
@@ -3047,7 +3065,7 @@ export default function AiTutorPage() {
                         ) : (
                           <Turtle size={13} />
                         )}
-                        <span>{isPlayingSlow ? "Stop" : "Slow"}</span>
+                        <span>{isPlayingSlow ? "Stop" : `Slow · ${slowBtnRate}×`}</span>
                       </button>
 
                       {includeRepeatAfterMe &&

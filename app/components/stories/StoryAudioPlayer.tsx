@@ -232,6 +232,12 @@ export function StoryAudioPlayer({
           setIsLoading(false);
           setIsPlaying(true);
         }}
+        onRateChange={(e) => {
+          const el = e.currentTarget;
+          if (Math.abs(el.playbackRate - speed) > 0.001) {
+            applyAudioPlaybackRate(el, speed);
+          }
+        }}
         onPause={() => {
           setIsPlaying(false);
           setIsLoading(false);
