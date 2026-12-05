@@ -76,10 +76,13 @@ export function MobileHome({
       : { courseLabel: courseName, percent: courseProgressPercent };
 
   return (
-    <div className="px-5 pt-12 pb-6 animate-in fade-in">
+    <div className="px-5 pt-[max(3rem,calc(env(safe-area-inset-top)+1rem))] pb-6 animate-in fade-in">
       {/* Greeting */}
       <div className="mb-7">
-        <div className="font-tibetan text-2xl text-brand-dark leading-normal pb-0.5 tracking-wider opacity-95">
+        <div
+          lang="bo"
+          className="font-tibetan text-2xl text-brand-dark leading-[1.8] pb-0.5 tracking-wider opacity-95"
+        >
           བཀྲ་ཤིས་བདེ་ལེགས།
         </div>
         <h1 className="font-serif text-[30px] text-ink leading-tight">
@@ -188,7 +191,10 @@ export function MobileHome({
             <div className="font-serif text-base text-ink leading-tight">
               Lessons
             </div>
-            <div className="font-tibetan text-sm text-ink-light leading-normal pb-0.5">
+            <div
+              lang="bo"
+              className="font-tibetan text-[15px] text-ink-light leading-[1.9] pb-0.5"
+            >
               སློབ་ཚན།
             </div>
           </div>
@@ -221,7 +227,10 @@ export function MobileHome({
             <div className="font-serif text-base text-ink leading-tight">
               Phrases
             </div>
-            <div className="font-tibetan text-sm text-ink-light leading-normal pb-0.5">
+            <div
+              lang="bo"
+              className="font-tibetan text-[15px] text-ink-light leading-[1.9] pb-0.5"
+            >
               རྒྱུན་སྤྱོད་བརྗོད་པ།
             </div>
           </div>
@@ -258,7 +267,10 @@ export function MobileHome({
             <div className="font-serif text-base text-ink leading-tight">
               Stories
             </div>
-            <div className="font-tibetan text-sm text-ink-light leading-normal pb-0.5">
+            <div
+              lang="bo"
+              className="font-tibetan text-[15px] text-ink-light leading-[1.9] pb-0.5"
+            >
               སྒྲུང་ཐུང་།
             </div>
           </div>
@@ -298,7 +310,10 @@ export function MobileHome({
               <div className="font-serif text-base text-white leading-tight">
                 AI Tutor
               </div>
-              <div className="font-tibetan text-sm text-brand/95 leading-normal pb-0.5">
+              <div
+                lang="bo"
+                className="font-tibetan text-[15px] text-brand/95 leading-[1.9] pb-0.5"
+              >
                 སློབ་སྟོན་པ།
               </div>
             </div>
@@ -320,7 +335,10 @@ export function MobileHome({
               <div className="font-serif text-base text-white leading-tight">
                 AI Tutor
               </div>
-              <div className="font-tibetan text-sm text-brand/95 leading-normal pb-0.5">
+              <div
+                lang="bo"
+                className="font-tibetan text-[15px] text-brand/95 leading-[1.9] pb-0.5"
+              >
                 སློབ་སྟོན་པ།
               </div>
             </div>

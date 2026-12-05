@@ -80,39 +80,35 @@ export function MobileLanding() {
           {!isCapacitor && (
             <nav
               aria-label="Explore Loplao"
-              className="mt-2 flex flex-wrap items-center justify-center gap-x-1 gap-y-0 text-[11px] font-medium text-ink-muted"
+              className="mt-2 flex flex-wrap items-center justify-center gap-x-1.5 gap-y-0 text-[11px] font-medium text-ink-muted"
             >
               <Link
                 href="/courses"
-                className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] px-2.5 hover:text-ink transition-colors"
+                className="inline-flex items-center justify-center min-h-[44px] px-1.5 hover:text-ink transition-colors"
               >
                 Courses
               </Link>
-              <span aria-hidden="true">·</span>
               <Link
                 href="/shop"
-                className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] px-2.5 hover:text-ink transition-colors"
+                className="inline-flex items-center justify-center min-h-[44px] px-1.5 hover:text-ink transition-colors"
               >
                 Shop
               </Link>
-              <span aria-hidden="true">·</span>
               <Link
                 href="/oxford-visitorship"
-                className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] px-2.5 hover:text-ink transition-colors"
+                className="inline-flex items-center justify-center min-h-[44px] px-1.5 hover:text-ink transition-colors"
               >
                 Visitorship
               </Link>
-              <span aria-hidden="true">·</span>
               <Link
                 href="/about"
-                className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] px-2.5 hover:text-ink transition-colors"
+                className="inline-flex items-center justify-center min-h-[44px] px-1.5 hover:text-ink transition-colors"
               >
                 About
               </Link>
-              <span aria-hidden="true">·</span>
               <Link
                 href="/support"
-                className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] px-2.5 hover:text-ink transition-colors"
+                className="inline-flex items-center justify-center min-h-[44px] px-1.5 hover:text-ink transition-colors"
               >
                 Contact
               </Link>
