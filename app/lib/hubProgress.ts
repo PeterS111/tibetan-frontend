@@ -2,6 +2,7 @@
 // Shared client-side helpers for the 4-Card Welcome Hub (Desktop & Mobile).
 
 import { isBeginner1Module, isBeginner2Module } from "@/app/data/syllabus";
+import { computeCourseQuizPercent } from "@/app/lib/progressSummary";
 
 export const PHRASE_TOTAL_CATEGORIES = 17;
 export const PHRASE_TOTAL_COUNT = 148;
@@ -94,23 +95,12 @@ export function computeActiveCourseSummary(modules: any[], nextModule: any): {
   const activeIsB2 = Number(nextModule?.module_id) >= 8 || allB1Completed;
 
   const targetMods = activeIsB2 && b2.length > 0 ? b2 : b1;
-  const totalSteps = targetMods.reduce(
-    (sum, m) => sum + Math.max(1, Number(m.lesson_count) || 1),
-    0
-  );
-  const doneSteps = targetMods.reduce((sum, m) => {
-    const cap = Math.max(1, Number(m.lesson_count) || 1);
-    const prog =
-      m.status === "completed" ? cap : Math.min(Number(m.progress) || 0, cap);
-    return sum + prog;
-  }, 0);
-
   const completedUnits = targetMods.filter(
     (m) => m.status === "completed"
   ).length;
   const totalUnits = activeIsB2 ? 10 : Math.max(targetMods.length, 7);
-  const percent =
-    totalSteps > 0 ? Math.round((doneSteps / totalSteps) * 100) : 0;
+  // Strictly quiz-based progress (identical across Desktop & Mobile)
+  const percent = computeCourseQuizPercent(targetMods, totalUnits);
 
   return {
     courseLabel: activeIsB2 ? "Beginner 2" : "Beginner 1",

@@ -69,6 +69,60 @@ export interface CourseProgressSummary {
   certificate: CertificateRecord | null;
 }
 
+// Expected number of quizzes per unit (Mastery Checks / Drills + Final Test / Capstone).
+// Used so partial unit progress only counts PASSED quizzes (>= 80%), never clicked-through sections.
+export const EXPECTED_QUIZZES_PER_MODULE: Record<number, number> = {
+  1: 3,
+  2: 4,
+  3: 5,
+  4: 6,
+  5: 7,
+  6: 5,
+  7: 1,
+  8: 11,
+  9: 12,
+};
+
+/**
+ * Single source of truth for a single unit's progress percentage (Desktop & Mobile).
+ * Strictly quiz-based: clicking through sections without passing quizzes gives 0%.
+ * - Passing the unit's Final Test / Capstone (status === "completed") = 100%.
+ * - Passing intermediate Mastery Check quizzes (>= 80%) gives proportional credit up to 90% until the Final Test is passed.
+ */
+export function computeUnitQuizPercent(mod: any): number {
+  if (!mod) return 0;
+  const quizzes = parseMasteryScores(mod.mastery_scores);
+  const passedFinal = quizzes.some((q) => q.isFinalOrCapstone && q.passed);
+  if (mod.status === "completed" || passedFinal) {
+    return 100;
+  }
+  const passedCount = quizzes.filter((q) => q.passed).length;
+  if (passedCount <= 0) {
+    return 0;
+  }
+  const modId = Number(mod.module_id ?? mod.moduleId ?? 0);
+  const expected = Math.max(
+    EXPECTED_QUIZZES_PER_MODULE[modId] || 1,
+    quizzes.length
+  );
+  return Math.min(90, Math.round((passedCount / expected) * 100));
+}
+
+/**
+ * Single source of truth for a course's overall progress percentage (Desktop & Mobile).
+ * Averages quiz-only unit completion across all units in the course (using totalUnitsDenominator if upcoming units exist).
+ */
+export function computeCourseQuizPercent(
+  mods: any[],
+  totalUnitsDenominator?: number
+): number {
+  const safeMods = Array.isArray(mods) ? mods : [];
+  const denom = Math.max(totalUnitsDenominator || safeMods.length, 1);
+  if (safeMods.length === 0) return 0;
+  const sum = safeMods.reduce((acc, m) => acc + computeUnitQuizPercent(m), 0);
+  return Math.min(100, Math.round(sum / denom));
+}
+
 function isFinalOrCapstoneTitle(title: string): boolean {
   const lower = title.trim().toLowerCase();
   return (
@@ -179,10 +233,7 @@ export function buildCourseSummaries(params: {
     const clampedProgress = isCompleted
       ? lessonCount
       : Math.min(Math.max(0, Number(mod.progress) || 0), lessonCount);
-    const completionPercent = Math.min(
-      100,
-      Math.round((clampedProgress / lessonCount) * 100)
-    );
+    const completionPercent = computeUnitQuizPercent(mod);
 
     const quizzes = parseMasteryScores(mod.mastery_scores);
     const quizScoreSum = quizzes.reduce((acc, q) => acc + q.score, 0);
@@ -238,10 +289,15 @@ export function buildCourseSummaries(params: {
     const completedUnits = units.filter((u) => u.isCompleted).length;
     const totalUnits = units.length;
 
-    const totalSteps = units.reduce((acc, u) => acc + u.lessonCount, 0);
-    const doneSteps = units.reduce((acc, u) => acc + u.clampedProgress, 0);
     const courseCompletionPercent =
-      totalSteps > 0 ? Math.min(100, Math.round((doneSteps / totalSteps) * 100)) : 0;
+      totalUnits > 0
+        ? Math.min(
+            100,
+            Math.round(
+              units.reduce((acc, u) => acc + u.completionPercent, 0) / totalUnits
+            )
+          )
+        : 0;
 
     const totalQuizScore = units.reduce((acc, u) => acc + u.quizScoreSum, 0);
     const totalQuizPossible = units.reduce((acc, u) => acc + u.quizTotalSum, 0);

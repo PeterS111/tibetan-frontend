@@ -16,6 +16,7 @@ import {
 import { useDevBypass } from "@/hooks/useDevBypass";
 import { AnnouncementBanner } from "@/app/components/announcements/AnnouncementBanner";
 import { isBeginner1Module } from "@/app/data/syllabus";
+import { computeUnitQuizPercent } from "@/app/lib/progressSummary";
 import {
   PHRASE_TOTAL_CATEGORIES,
   PHRASE_TOTAL_COUNT,
@@ -63,9 +64,7 @@ export function MobileHome({
     activeStep + 1,
     nextModule.lesson_count || 1
   );
-  const progressPercent = Math.round(
-    (activeStep / (nextModule.lesson_count || 1)) * 100
-  );
+  const progressPercent = computeUnitQuizPercent(nextModule);
   const b1Mods = (modules || []).filter((m) => isBeginner1Module(m.module_id));
   const hasB1Certificate =
     b1Mods.length >= 7 && b1Mods.every((m) => m.status === "completed");

@@ -11,6 +11,7 @@ import { WebDashboard } from "../components/dashboard/WebDashboard";
 import { MobileHome } from "../components/dashboard/MobileHome";
 import { FALLBACK_MODULES, mergeWithFallbackModules } from "@/app/data/syllabus";
 import { syncLearnedWordsIfNeeded } from "@/app/data/vocabCatalog";
+import { computeCourseQuizPercent } from "@/app/lib/progressSummary";
 
 export default function UnifiedDashboard() {
   const router = useRouter();
@@ -156,19 +157,7 @@ export default function UnifiedDashboard() {
     return { ...m, mastery_scores: combinedScores };
   });
 
-  const totalCourseSteps = mergedModules.reduce(
-    (sum, m) => sum + (Number(m.lesson_count) || 1),
-    0
-  );
-  const completedCourseSteps = mergedModules.reduce(
-    (sum, m) =>
-      sum + Math.min(Number(m.progress) || 0, Number(m.lesson_count) || 1),
-    0
-  );
-  const courseProgressPercent =
-    totalCourseSteps > 0
-      ? Math.round((completedCourseSteps / totalCourseSteps) * 100)
-      : 0;
+  const courseProgressPercent = computeCourseQuizPercent(mergedModules);
 
   let activeModuleId = 1;
   let activeStep = 0;

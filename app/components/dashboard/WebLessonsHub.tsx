@@ -18,6 +18,7 @@ import {
 import { Badge } from "@/app/components/ui/Badge";
 import { SiteFooter } from "@/app/components/ui/SiteFooter";
 import { useDevBypass } from "@/hooks/useDevBypass";
+import { computeCourseQuizPercent } from "@/app/lib/progressSummary";
 import {
   BEGINNER_2_UPCOMING,
   isBeginner1Module,
@@ -217,7 +218,7 @@ export function WebLessonsHub({
     (m) => m.status === "completed"
   ).length;
   const b2TotalSteps = 10;
-  const b2Percent = Math.round((b2PassedCount / b2TotalSteps) * 100);
+  const b2Percent = computeCourseQuizPercent(b2Modules, b2TotalSteps);
 
   const upcomingRegular = BEGINNER_2_UPCOMING.filter((u) => !u.isCapstone);
   const upcomingCapstone = BEGINNER_2_UPCOMING.find((u) => u.isCapstone);

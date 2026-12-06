@@ -6,6 +6,10 @@ import Link from "next/link";
 import { Check, Play, Lock, Star, Clock, Award, ArrowRight } from "lucide-react";
 import { useDevBypass } from "@/hooks/useDevBypass";
 import {
+  computeCourseQuizPercent,
+  computeUnitQuizPercent,
+} from "@/app/lib/progressSummary";
+import {
   BEGINNER_2_UPCOMING,
   isBeginner1Module,
   isBeginner2Module,
@@ -29,8 +33,9 @@ export function MobileLessons({ modules }: any) {
       : sorted.filter((m) => isBeginner2Module(m.module_id));
 
   const completedCount = visibleModules.filter((m) => m.status === "completed").length;
-  const totalCount = Math.max(visibleModules.length, 1);
-  const progressPercent = Math.round((completedCount / totalCount) * 100);
+  const totalCount =
+    selectedCourse === "b2" ? 10 : Math.max(visibleModules.length, 7);
+  const progressPercent = computeCourseQuizPercent(visibleModules, totalCount);
   const allB1Completed =
     selectedCourse === "b1" && visibleModules.length > 0 && completedCount === visibleModules.length;
 
@@ -117,7 +122,7 @@ export function MobileLessons({ modules }: any) {
                   <h3 className="font-serif text-[16px] sm:text-[17px] font-bold text-ink leading-snug line-clamp-2 mb-0.5">{module.title}</h3>
                   {isCurrent && (
                     <div className="w-24 h-1 bg-ink/10 rounded-full mt-2.5">
-                      <div className="h-full bg-brand rounded-full" style={{ width: `${Math.max((module.progress / module.lesson_count) * 100, 5)}%` }} />
+                      <div className="h-full bg-brand rounded-full" style={{ width: `${computeUnitQuizPercent(module)}%` }} />
                     </div>
                   )}
                 </div>
