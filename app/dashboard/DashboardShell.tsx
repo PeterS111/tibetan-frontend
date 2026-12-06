@@ -111,12 +111,15 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
     };
   }, [user, isLoaded, isSignedIn, getToken, router]);
 
-  const handleSignOut = () => {
+  const handleSignOut = async () => {
+    try {
+      await signOut();
+    } catch {}
     if (typeof window !== "undefined") {
       localStorage.clear();
       sessionStorage.clear();
     }
-    signOut({ redirectUrl: "/" });
+    router.replace("/");
   };
 
   const libraryItems = [

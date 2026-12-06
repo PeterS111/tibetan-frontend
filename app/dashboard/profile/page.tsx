@@ -3,6 +3,7 @@
 
 import { useUser, useClerk, useAuth } from "@clerk/clerk-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Settings,
   HelpCircle,
@@ -34,6 +35,7 @@ import { mergeWithFallbackModules, isBeginner1Module } from "@/app/data/syllabus
 import { syncLearnedWordsIfNeeded } from "@/app/data/vocabCatalog";
 
 export default function ProfilePage() {
+  const router = useRouter();
   const { user, isLoaded } = useUser();
   const { signOut, openUserProfile } = useClerk();
   const { getToken } = useAuth();
@@ -495,9 +497,16 @@ export default function ProfilePage() {
 
       {/* 6. Sign Out Button */}
       <button
-        onClick={() => {
-          if (typeof window !== "undefined") localStorage.clear();
-          signOut({ redirectUrl: "/" });
+        type="button"
+        onClick={async () => {
+          try {
+            await signOut();
+          } catch {}
+          if (typeof window !== "undefined") {
+            localStorage.clear();
+            sessionStorage.clear();
+          }
+          router.replace("/");
         }}
         className="w-full mt-4 bg-white border border-border-subtle rounded-full py-4 flex items-center justify-center gap-2 text-rose-600 font-bold active:bg-rose-50 transition-colors shadow-sm cursor-pointer"
       >

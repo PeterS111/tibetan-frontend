@@ -10,7 +10,12 @@ const clerkPubKey = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY;
 
 export default function ClerkClientProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
-  const [isCapacitor, setIsCapacitor] = useState(false);
+  // Detect Capacitor synchronously on client so ClerkProvider initializes with
+  // standardBrowser={false} on the very first render (prevents iOS WKWebView
+  // third-party cookie drops after Clerk's 60-second JWT refresh).
+  const isNativePlatformSync =
+    typeof window !== "undefined" && Capacitor.isNativePlatform();
+  const [isCapacitor, setIsCapacitor] = useState(isNativePlatformSync);
 
   // Hide the native splash screen once mounted, or register WebAPK service worker on web
   useEffect(() => {
@@ -26,6 +31,7 @@ export default function ClerkClientProvider({ children }: { children: React.Reac
   return (
     <ClerkProvider 
       publishableKey={clerkPubKey!}
+      standardBrowser={!isNativePlatformSync}
       routerPush={(to) => router.push(to)}
       routerReplace={(to) => router.replace(to)}
       signUpForceRedirectUrl="/onboarding"
