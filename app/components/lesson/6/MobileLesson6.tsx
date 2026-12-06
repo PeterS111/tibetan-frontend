@@ -9,10 +9,11 @@ import { Loader2, Volume2, ArrowRight, BookOpen, Info, Sparkles } from "lucide-r
 import { useAudio } from "@/hooks/useAudio";
 import { useLessonProgress } from "@/hooks/useLessonProgress";
 import { 
-  SUFFIXES, VOCAB, VOWEL_SHIFTS, 
+  SUFFIXES, VOCAB, VOWEL_SHIFTS, POST_SUFFIX_DA_PAIRS, POST_SUFFIX_SA_PAIRS,
   generateFinalQuiz, 
   POST_SUFFIX_QUESTIONS, ROOT_LETTER_QUESTIONS, 
-  type Suffix, type SuffixKey, type SuffixExample, type Family, FAMILY_META
+  type Suffix, type SuffixKey, type SuffixExample, type Family, FAMILY_META,
+  type VowelShiftCell, type PostSuffixPair
 } from "@/app/data/lesson6";
 
 import { MobileStepPlayer } from "../MobileStepPlayer";
@@ -40,6 +41,8 @@ export function MobileLesson6() {
   });
   
   const [selectedSuffix, setSelectedSuffix] = useState<Suffix | null>(null);
+  const [selectedVowelShift, setSelectedVowelShift] = useState<(VowelShiftCell & { baseVowel: string; baseLabel: string }) | null>(null);
+  const [selectedPostPair, setSelectedPostPair] = useState<PostSuffixPair | null>(null);
   const [activePost, setActivePost] = useState<"da" | "sa">("da");
   const [vocabFilter, setVocabFilter] = useState<"all" | SuffixKey>("all");
 
@@ -85,6 +88,26 @@ export function MobileLesson6() {
   const closeSuffixInspector = () => {
     stopAudio();
     setSelectedSuffix(null);
+  };
+
+  const openVowelShiftInspector = (cell: VowelShiftCell, baseVowel: string, baseLabel: string) => {
+    setSelectedVowelShift({ ...cell, baseVowel, baseLabel });
+    playAudio(cell.word);
+  };
+
+  const closeVowelShiftInspector = () => {
+    stopAudio();
+    setSelectedVowelShift(null);
+  };
+
+  const openPostPairInspector = (pair: PostSuffixPair) => {
+    setSelectedPostPair(pair);
+    playAudio(pair.second);
+  };
+
+  const closePostPairInspector = () => {
+    stopAudio();
+    setSelectedPostPair(null);
   };
 
   const practiceGroups = useMemo(() => [
@@ -267,31 +290,32 @@ export function MobileLesson6() {
       case 5:
         return (
           <div className="pb-6">
-            <p className="text-[15px] leading-relaxed text-ink/90 mb-6">Four suffixes — <span className="font-serif font-bold text-ink text-lg">ད ན ལ ས</span> — recolour the vowel that precedes them. Listen to how each suffix reshapes the base vowel.</p>
+            <p className="text-[15px] leading-relaxed text-ink/90 mb-5">Four suffixes — <span lang="bo" className="font-tibetan font-normal text-ink text-xl leading-[1.8]">ད ན ལ ས</span> — recolour the vowel that precedes them. Tap any card to open its pronunciation &amp; spelling walkthrough.</p>
             {VOWEL_SHIFTS.map((vs) => (
-               <div key={vs.label} className="bg-white rounded-[1.5rem] p-5 shadow-sm border border-border-subtle mb-4">
+               <div key={vs.label} className="bg-white rounded-[1.5rem] p-4 sm:p-5 shadow-sm border border-border-subtle mb-4">
                   <div className="flex items-center gap-3 mb-4 border-b border-border-subtle pb-3">
-                     <button onClick={() => playAudio(vs.audioTarget)} className="w-12 h-12 rounded-full bg-brand text-ink flex items-center justify-center relative active:scale-95 transition-transform">
-                        <span className="font-tibetan text-3xl pt-1.5">{vs.vowel}</span>
+                     <button type="button" onClick={() => playAudio(vs.audioTarget)} className="min-w-[48px] min-h-[48px] rounded-full bg-brand text-ink flex items-center justify-center relative active:scale-95 transition-transform shrink-0">
+                        <span lang="bo" className="font-tibetan text-3xl leading-[1.8]">{vs.vowel}</span>
                         {playingItem === vs.audioTarget && <Loader2 size={16} className="absolute -top-1 -right-1 animate-spin text-brand-dark" />}
                      </button>
                      <div>
                        <span className="block font-bold text-lg text-ink">{vs.label}</span>
-                       <span className="block text-[10px] font-bold uppercase tracking-widest text-ink-muted">Base Vowel</span>
+                       <span className="block text-[10px] font-bold uppercase tracking-widest text-ink-muted">Tap vowel to listen</span>
                      </div>
                   </div>
                   <div className="grid grid-cols-2 gap-3">
-                     {vs.cells.map((cell, i) => {
-                       const accents = ["#7c3aed", "#0369a1", "#0891b2", "#0284c7"];
-                       const sufs = ["ལ", "ན", "ད", "ས"];
-                       return (
-                         <button key={i} onClick={() => playAudio(cell.word)} className="bg-surface-muted rounded-2xl py-4 flex flex-col items-center justify-center active:scale-95 transition-transform relative">
-                           <span className="absolute top-2 left-2 text-[10px] font-bold font-serif opacity-50" style={{ color: accents[i] }}>{sufs[i]}</span>
-                           <span className="font-tibetan text-[2rem] font-bold leading-none mb-2" style={{ color: accents[i] }}>{cell.word}</span>
-                           <span className="text-xs font-mono font-bold text-ink-muted">[{cell.read}]</span>
-                         </button>
-                       )
-                     })}
+                     {vs.cells.map((cell) => (
+                       <button
+                         key={cell.word}
+                         type="button"
+                         onClick={() => openVowelShiftInspector(cell, vs.vowel, vs.label)}
+                         className="min-h-[88px] bg-surface-muted rounded-2xl py-3 px-2 flex flex-col items-center justify-center active:scale-95 transition-transform relative border border-border-subtle/70"
+                       >
+                         <span lang="bo" className="absolute top-2 left-2.5 text-sm font-tibetan opacity-65 leading-none" style={{ color: cell.accent }}>{cell.suffix}</span>
+                         <span lang="bo" className="font-tibetan font-normal text-[2rem] leading-[1.8]" style={{ color: cell.accent }}>{cell.word}</span>
+                         <span className="text-xs font-mono font-bold text-ink-muted">[{cell.read}]</span>
+                       </button>
+                     ))}
                   </div>
                </div>
             ))}
@@ -304,80 +328,76 @@ export function MobileLesson6() {
       case 6:
         return (
           <div className="space-y-4 pb-6">
-            <p className="text-[15px] leading-relaxed text-ink/90 mb-4">Only two letters — <span className="font-serif font-bold text-ink text-lg">ད</span> and <span className="font-serif font-bold text-ink text-lg">ས</span> — may sit <em>after</em> a suffix. They are <strong>silent</strong>.</p>
+            <p className="text-[15px] leading-relaxed text-ink/90 mb-4">Only two letters — <span lang="bo" className="font-tibetan font-normal text-ink text-xl leading-[1.8]">ད</span> and <span lang="bo" className="font-tibetan font-normal text-ink text-xl leading-[1.8]">ས</span> — may sit <em>after</em> a suffix. They are <strong>silent</strong>. Tap any card to hear pronunciation and spelling.</p>
 
             <div className="flex gap-2 mb-2">
-              <button onClick={() => setActivePost("da")} className={`flex-1 flex flex-col items-center justify-center py-3 rounded-2xl border transition-colors ${activePost === "da" ? "bg-fuchsia-50 text-fuchsia-800 border-fuchsia-300 shadow-sm" : "bg-white text-ink-muted border-border-subtle"}`}>
+              <button type="button" onClick={() => setActivePost("da")} className={`flex-1 min-h-[56px] flex flex-col items-center justify-center py-2.5 rounded-2xl border transition-colors ${activePost === "da" ? "bg-fuchsia-50 text-fuchsia-800 border-fuchsia-300 shadow-sm" : "bg-white text-ink-muted border-border-subtle"}`}>
                 <span className="text-[9px] font-bold uppercase tracking-widest mb-0.5">Historical</span>
-                <span className="font-serif text-[26px] leading-none pt-1" style={{ color: activePost === 'da' ? '#c026d3' : 'currentColor' }}>ད</span>
+                <span lang="bo" className="font-tibetan font-normal text-[24px] leading-[1.8]" style={{ color: activePost === "da" ? "#c026d3" : "currentColor" }}>ད</span>
               </button>
-              <button onClick={() => setActivePost("sa")} className={`flex-1 flex flex-col items-center justify-center py-3 rounded-2xl border transition-colors ${activePost === "sa" ? "bg-sky-50 text-sky-800 border-sky-300 shadow-sm" : "bg-white text-ink-muted border-border-subtle"}`}>
+              <button type="button" onClick={() => setActivePost("sa")} className={`flex-1 min-h-[56px] flex flex-col items-center justify-center py-2.5 rounded-2xl border transition-colors ${activePost === "sa" ? "bg-sky-50 text-sky-800 border-sky-300 shadow-sm" : "bg-white text-ink-muted border-border-subtle"}`}>
                 <span className="text-[9px] font-bold uppercase tracking-widest mb-0.5">Still in use</span>
-                <span className="font-serif text-[26px] leading-none pt-1" style={{ color: activePost === 'sa' ? '#0284c7' : 'currentColor' }}>ས</span>
+                <span lang="bo" className="font-tibetan font-normal text-[24px] leading-[1.8]" style={{ color: activePost === "sa" ? "#0284c7" : "currentColor" }}>ས</span>
               </button>
             </div>
 
             {activePost === "da" && (
-              <div className="bg-white rounded-[1.5rem] border border-border-subtle shadow-sm flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200 p-5">
-                <p className="text-[13px] font-bold leading-relaxed text-ink-light mb-5">No longer written in modern Tibetan spelling, but grammatically words behave <em>as if</em> it were there.</p>
-                <div className="space-y-4">
-                  {[
-                    ["སྒྱུརད་", "སྒྱུར་", "to change / translate"], 
-                    ["ཕྱིནད་", "ཕྱིན་", "went"], 
-                    ["སྐྱོནད་", "སྐྱོན་", "flaw"]
-                  ].map((r) => (
-                    <div key={r[0]} className="bg-surface rounded-[1.25rem] border border-border-subtle overflow-hidden">
+              <div className="bg-white rounded-[1.5rem] border border-border-subtle shadow-sm flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200 p-4 sm:p-5">
+                <p className="text-[13px] font-bold leading-relaxed text-ink-light mb-4">No longer written in modern Tibetan spelling, but grammatically words behave <em>as if</em> it were there.</p>
+                <div className="space-y-3">
+                  {POST_SUFFIX_DA_PAIRS.map((pair) => (
+                    <button
+                      key={pair.first}
+                      type="button"
+                      onClick={() => openPostPairInspector(pair)}
+                      className="w-full text-left bg-surface rounded-[1.25rem] border border-border-subtle overflow-hidden active:scale-[0.98] transition-transform shadow-xs"
+                    >
                       <div className="flex divide-x divide-border-subtle border-b border-border-subtle">
-                        <div className="flex-1 p-4 flex flex-col items-center justify-center bg-surface-muted">
-                          <span className="text-[11px] font-bold uppercase tracking-widest text-ink-muted mb-2">Former</span>
-                          <button onClick={() => playAudio(r[0])} className="flex items-center gap-2 text-ink-muted active:text-fuchsia-600 transition-colors">
-                            <span className="font-tibetan text-2xl pt-1 leading-none">{r[0]}</span>
-                          </button>
+                        <div className="flex-1 p-3.5 flex flex-col items-center justify-center bg-surface-muted">
+                          <span className="text-[10px] font-bold uppercase tracking-widest text-ink-muted mb-1">{pair.firstLabel}</span>
+                          <span lang="bo" className="font-tibetan font-normal text-2xl leading-[1.8] text-ink-muted">{pair.first}</span>
                         </div>
-                        <div className="flex-1 p-4 flex flex-col items-center justify-center bg-white">
-                          <span className="text-[11px] font-bold uppercase tracking-widest text-ink-muted mb-2">Current</span>
-                          <button onClick={() => playAudio(r[1])} className="flex items-center gap-2 text-ink active:text-fuchsia-600 transition-colors">
-                            <span className="font-tibetan text-2xl pt-1 leading-none">{r[1]}</span>
-                          </button>
+                        <div className="flex-1 p-3.5 flex flex-col items-center justify-center bg-white">
+                          <span className="text-[10px] font-bold uppercase tracking-widest text-fuchsia-700 mb-1">{pair.secondLabel}</span>
+                          <span lang="bo" className="font-tibetan font-normal text-2xl leading-[1.8] text-fuchsia-700">{pair.second}</span>
                         </div>
                       </div>
-                      <div className="p-3 text-center text-[13px] font-bold text-ink-light bg-white">Meaning: <span className="text-ink">{r[2]}</span></div>
-                    </div>
+                      <div className="px-3.5 py-2.5 flex items-center justify-between gap-2 text-[13px] font-bold text-ink-light bg-white">
+                        <span className="truncate">[{pair.read}] · <span className="text-ink">{pair.meaning}</span></span>
+                        <Volume2 size={15} className="text-fuchsia-700 shrink-0" />
+                      </div>
+                    </button>
                   ))}
                 </div>
               </div>
             )}
 
             {activePost === "sa" && (
-              <div className="bg-white rounded-[1.5rem] border border-border-subtle shadow-sm flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200 p-5">
-                <p className="text-[13px] font-bold leading-relaxed text-ink-light mb-5">Still written today to differentiate near-identical words. Pronunciation remains the same.</p>
-                <div className="space-y-4">
-                  {[
-                    ["མངག་", "མངགས་", "dispatches → dispatched"], 
-                    ["གང་", "གངས་", "what(ever) → snow"], 
-                    ["ཐབ་", "ཐབས་", "stove → method"]
-                  ].map((r) => (
-                    <div key={r[0]} className="bg-surface rounded-[1.25rem] border border-border-subtle overflow-hidden">
+              <div className="bg-white rounded-[1.5rem] border border-border-subtle shadow-sm flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200 p-4 sm:p-5">
+                <p className="text-[13px] font-bold leading-relaxed text-ink-light mb-4">Still written today to differentiate near-identical words. Pronunciation remains the same.</p>
+                <div className="space-y-3">
+                  {POST_SUFFIX_SA_PAIRS.map((pair) => (
+                    <button
+                      key={pair.first}
+                      type="button"
+                      onClick={() => openPostPairInspector(pair)}
+                      className="w-full text-left bg-surface rounded-[1.25rem] border border-border-subtle overflow-hidden active:scale-[0.98] transition-transform shadow-xs"
+                    >
                       <div className="flex divide-x divide-border-subtle border-b border-border-subtle">
-                        <div className="flex-1 p-4 flex flex-col items-center justify-center bg-surface-muted">
-                          <div className="text-[11px] font-bold uppercase tracking-widest text-ink-muted mb-3 flex items-center justify-center gap-1.5">
-                            <span>WITHOUT</span><span className="font-tibetan text-xl normal-case pt-1 leading-none">ས</span>
-                          </div>
-                          <button onClick={() => playAudio(r[0])} className="flex items-center gap-2 text-ink-muted active:text-sky-600 transition-colors">
-                            <span className="font-tibetan text-2xl pt-1 leading-none">{r[0]}</span>
-                          </button>
+                        <div className="flex-1 p-3.5 flex flex-col items-center justify-center bg-surface-muted">
+                          <span className="text-[10px] font-bold uppercase tracking-widest text-ink-muted mb-1">{pair.firstLabel}</span>
+                          <span lang="bo" className="font-tibetan font-normal text-2xl leading-[1.8] text-ink-muted">{pair.first}</span>
                         </div>
-                        <div className="flex-1 p-4 flex flex-col items-center justify-center bg-white">
-                          <div className="text-[11px] font-bold uppercase tracking-widest text-ink-muted mb-3 flex items-center justify-center gap-1.5">
-                            <span>WITH</span><span className="font-tibetan text-xl normal-case pt-1 leading-none">ས</span>
-                          </div>
-                          <button onClick={() => playAudio(r[1])} className="flex items-center gap-2 text-ink active:text-sky-600 transition-colors">
-                            <span className="font-tibetan text-2xl pt-1 leading-none">{r[1]}</span>
-                          </button>
+                        <div className="flex-1 p-3.5 flex flex-col items-center justify-center bg-white">
+                          <span className="text-[10px] font-bold uppercase tracking-widest text-sky-700 mb-1">{pair.secondLabel}</span>
+                          <span lang="bo" className="font-tibetan font-normal text-2xl leading-[1.8] text-sky-700">{pair.second}</span>
                         </div>
                       </div>
-                      <div className="p-3 text-center text-[13px] font-bold text-ink-light bg-white">Meaning: <span className="text-ink">{r[2]}</span></div>
-                    </div>
+                      <div className="px-3.5 py-2.5 flex items-center justify-between gap-2 text-[13px] font-bold text-ink-light bg-white">
+                        <span className="truncate">[{pair.read}] · <span className="text-ink">{pair.meaning}</span></span>
+                        <Volume2 size={15} className="text-sky-700 shrink-0" />
+                      </div>
+                    </button>
                   ))}
                 </div>
               </div>
@@ -586,6 +606,142 @@ export function MobileLesson6() {
             <div className="shrink-0 pt-4 bg-paper">
               <button onClick={closeSuffixInspector} className="w-full py-4 text-center font-bold text-ink hover:bg-ink/5 rounded-full transition-colors border border-border-strong">Close</button>
             </div>
+          </div>
+        </>
+      )}
+
+      {/* BOTTOM SHEET POP-UP CARD FOR VOWEL + SUFFIX */}
+      {selectedVowelShift && (
+        <>
+          <div className="fixed inset-0 bg-ink/40 backdrop-blur-sm z-[110] transition-opacity" onClick={closeVowelShiftInspector}></div>
+          <div className="fixed bottom-0 inset-x-0 bg-paper rounded-t-[2rem] z-[120] shadow-2xl p-5 sm:p-6 pb-safe animate-in slide-in-from-bottom-full duration-300 max-h-[85vh] overflow-y-auto">
+            <div className="w-12 h-1.5 bg-ink/10 rounded-full mx-auto mb-5"></div>
+
+            <div className="flex flex-col mb-5 bg-white p-5 rounded-[1.5rem] border border-border-subtle shadow-sm">
+              <div className="text-[10px] font-bold uppercase tracking-widest text-ink-muted text-center mb-2">
+                Base Vowel {selectedVowelShift.baseLabel} + Suffix {selectedVowelShift.suffixLatin}
+              </div>
+
+              <div className="flex items-center justify-center gap-4 mb-4">
+                <span lang="bo" className="font-tibetan font-normal text-[3.5rem] leading-[1.8]" style={{ color: selectedVowelShift.accent }}>
+                  {selectedVowelShift.word}
+                </span>
+                <span className="font-mono text-2xl font-bold text-ink">[{selectedVowelShift.read}]</span>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-center gap-2 mb-4">
+                <SpellingFormula parts={selectedVowelShift.parts} />
+                <span className="text-lg font-sans font-bold text-border-strong opacity-70 mt-1 mx-1">=</span>
+                <span className="flex items-center justify-center min-w-[28px] px-1">
+                  <TibetanPart part={selectedVowelShift.word} />
+                </span>
+              </div>
+
+              <div className="mx-auto w-fit px-3.5 py-1.5 rounded-full text-[11px] font-bold uppercase tracking-widest bg-surface-muted text-ink-light border border-border-subtle">
+                {selectedVowelShift.note}
+              </div>
+            </div>
+
+            <div className="flex gap-3">
+              <button
+                type="button"
+                onClick={() => playAudio(selectedVowelShift.word)}
+                className="flex-1 min-h-[48px] py-3.5 px-3 bg-ink text-white font-bold rounded-full active:bg-ink-light transition-colors flex items-center justify-center gap-2 shadow-sm"
+              >
+                {playingItem === selectedVowelShift.word ? <Loader2 size={18} className="animate-spin" /> : <Volume2 size={18} />}
+                <span className="text-sm">Pronunciation</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => playAudio(`${selectedVowelShift.word} spelling`)}
+                className="flex-1 min-h-[48px] py-3.5 px-3 bg-brand-light text-brand-dark font-bold rounded-full border border-brand/20 active:bg-brand/30 transition-colors flex items-center justify-center gap-2 shadow-sm"
+              >
+                {playingItem === `${selectedVowelShift.word} spelling` ? <Loader2 size={18} className="animate-spin" /> : <Volume2 size={18} />}
+                <span className="text-sm">Spelling</span>
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={closeVowelShiftInspector}
+              className="w-full min-h-[48px] mt-3 py-3.5 text-center font-bold text-ink hover:bg-ink/5 rounded-full transition-colors border border-border-strong"
+            >
+              Close
+            </button>
+          </div>
+        </>
+      )}
+
+      {/* BOTTOM SHEET POP-UP CARD FOR POST-SUFFIX PAIRS */}
+      {selectedPostPair && (
+        <>
+          <div className="fixed inset-0 bg-ink/40 backdrop-blur-sm z-[110] transition-opacity" onClick={closePostPairInspector}></div>
+          <div className="fixed bottom-0 inset-x-0 bg-paper rounded-t-[2rem] z-[120] shadow-2xl p-5 sm:p-6 pb-safe animate-in slide-in-from-bottom-full duration-300 max-h-[85vh] overflow-y-auto">
+            <div className="w-12 h-1.5 bg-ink/10 rounded-full mx-auto mb-5"></div>
+
+            <div className="bg-white p-5 rounded-[1.5rem] border border-border-subtle shadow-sm mb-5">
+              <div className="text-[10px] font-bold uppercase tracking-widest text-ink-muted text-center mb-3">
+                Post-suffix {selectedPostPair.kind === "da" ? "ད (Historical)" : "ས (Still in use)"}
+              </div>
+
+              <div className="grid grid-cols-2 divide-x divide-border-subtle mb-4">
+                <div className="flex flex-col items-center justify-center px-2">
+                  <span className="text-[10px] font-bold uppercase tracking-widest text-ink-muted mb-1">{selectedPostPair.firstLabel}</span>
+                  <span lang="bo" className="font-tibetan font-normal text-[2.25rem] leading-[1.8] text-ink-muted">
+                    {selectedPostPair.first}
+                  </span>
+                </div>
+                <div className="flex flex-col items-center justify-center px-2">
+                  <span className="text-[10px] font-bold uppercase tracking-widest mb-1" style={{ color: selectedPostPair.accent }}>{selectedPostPair.secondLabel}</span>
+                  <span lang="bo" className="font-tibetan font-normal text-[2.25rem] leading-[1.8]" style={{ color: selectedPostPair.accent }}>
+                    {selectedPostPair.second}
+                  </span>
+                </div>
+              </div>
+
+              <div className="text-center border-t border-border-subtle pt-3">
+                <span className="font-mono text-lg font-bold text-ink">[{selectedPostPair.read}]</span>
+                <p className="text-sm font-bold text-ink-light mt-1">{selectedPostPair.meaning}</p>
+              </div>
+            </div>
+
+            <div className="space-y-2.5">
+              <button
+                type="button"
+                onClick={() => playAudio(selectedPostPair.second)}
+                className="w-full min-h-[48px] py-3.5 px-4 bg-ink text-white font-bold rounded-full active:bg-ink-light transition-colors flex items-center justify-center gap-2 shadow-sm"
+              >
+                {playingItem === selectedPostPair.second ? <Loader2 size={18} className="animate-spin" /> : <Volume2 size={18} />}
+                <span className="text-sm">Pronunciation (same for both)</span>
+              </button>
+
+              <div className="flex gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => playAudio(`${selectedPostPair.first} spelling`)}
+                  className="flex-1 min-h-[48px] py-3 px-2 bg-brand-light text-brand-dark font-bold rounded-full border border-brand/20 active:bg-brand/30 transition-colors flex items-center justify-center gap-1.5 shadow-sm"
+                >
+                  {playingItem === `${selectedPostPair.first} spelling` ? <Loader2 size={16} className="animate-spin shrink-0" /> : <Volume2 size={16} className="shrink-0" />}
+                  <span className="text-xs">Spell <span lang="bo" className="font-tibetan font-normal text-base leading-[1.8]">{selectedPostPair.first}</span></span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => playAudio(`${selectedPostPair.second} spelling`)}
+                  className="flex-1 min-h-[48px] py-3 px-2 bg-brand-light text-brand-dark font-bold rounded-full border border-brand/20 active:bg-brand/30 transition-colors flex items-center justify-center gap-1.5 shadow-sm"
+                >
+                  {playingItem === `${selectedPostPair.second} spelling` ? <Loader2 size={16} className="animate-spin shrink-0" /> : <Volume2 size={16} className="shrink-0" />}
+                  <span className="text-xs">Spell <span lang="bo" className="font-tibetan font-normal text-base leading-[1.8]">{selectedPostPair.second}</span></span>
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={closePostPairInspector}
+              className="w-full min-h-[48px] mt-3 py-3.5 text-center font-bold text-ink hover:bg-ink/5 rounded-full transition-colors border border-border-strong"
+            >
+              Close
+            </button>
           </div>
         </>
       )}

@@ -64,6 +64,36 @@ export const SUFFIXES: Suffix[] = [
     ],
   },
   {
+    key: "da",
+    head: "ད",
+    latin: "da",
+    reads: "[e]",
+    hint: "Shifts the final sound to [e], as in “say”.",
+    family: "e-shift",
+    accent: "#0369a1",
+    vowelShift: "ད closes without a real consonant; the syllable ends on the fronted vowel: [i] → [i], [u] → [ü], [o] → [ö].",
+    examples: [
+      { word: "ནད་", parts: "ན + ད", read: "ne", gloss: "illness" },
+      { word: "རྒྱུད་", parts: "ར + ྒ + ྱ + ུ + ད", read: "gyü", gloss: "continuum" },
+      { word: "སྐད་", parts: "ས + ྐ + ད", read: "ke", gloss: "voice, language" },
+    ],
+  },
+  {
+    key: "na",
+    head: "ན",
+    latin: "na",
+    reads: "[en]",
+    hint: "Sounds like -en in “pen”.",
+    family: "e-shift",
+    accent: "#0369a1",
+    vowelShift: "After a vowel, ན keeps that vowel and closes with [n]: [i] + na → [in], [u] + na → [ün], [o] + na → [ön].",
+    examples: [
+      { word: "མན་", parts: "མ + ན", read: "men", gloss: "inferior" },
+      { word: "རྒྱུན་", parts: "ར + ྒ + ྱ + ུ + ན", read: "gyün", gloss: "continuous" },
+      { word: "སྤྱོན་", parts: "ས + ྤ + ྱ + ོ + ན", read: "chön", gloss: "arrival (hon.)" },
+    ],
+  },
+  {
     key: "ba",
     head: "བ",
     latin: "ba",
@@ -92,6 +122,21 @@ export const SUFFIXES: Suffix[] = [
     ],
   },
   {
+    key: "a",
+    head: "འ",
+    latin: "'a",
+    reads: "—",
+    hint: "Never pronounced and does not change the root’s sound.",
+    family: "silent",
+    accent: "#6b7280",
+    examples: [
+      { word: "མཐའ་", parts: "མ + ཐ + འ", read: "m'tha", gloss: "end, edge" },
+      { word: "མཁའ་", parts: "མ + ཁ + འ", read: "m'kha", gloss: "sky, space" },
+      { word: "གཟའ་", parts: "ག + ཟ + འ", read: "z'a", gloss: "planet, day" },
+    ],
+    note: "འ as a suffix is a writing-only sign. Its main use is licensing an ‘a-suffix root to also take a post-suffix ས.",
+  },
+  {
     key: "ra",
     head: "ར",
     latin: "ra",
@@ -106,21 +151,6 @@ export const SUFFIXES: Suffix[] = [
     ],
   },
   {
-    key: "a",
-    head: "འ",
-    latin: "'a",
-    reads: "—",
-    hint: "Never pronounced and does not change the root’s sound.",
-    family: "silent",
-    accent: "#6b7280",
-    examples: [
-        { word: "མཐའ་", parts: "མ + ཐ + འ", read: "m'tha", gloss: "end, edge" },
-        { word: "མཁའ་", parts: "མ + ཁ + འ", read: "m'kha", gloss: "sky, space" },
-        { word: "གཟའ་", parts: "ག + ཟ + འ", read: "z'a", gloss: "planet, day" },
-      ],
-    note: "འ as a suffix is a writing-only sign. Its main use is licensing an ‘a-suffix root to also take a post-suffix ས.",
-  },
-  {
     key: "la",
     head: "ལ",
     latin: "la",
@@ -133,36 +163,6 @@ export const SUFFIXES: Suffix[] = [
       { word: "གསལ་", parts: "ག + ས + ལ", read: "sel", gloss: "clear" },
       { word: "ཡུལ་", parts: "ཡ + ུ + ལ", read: "yül", gloss: "country" },
       { word: "འོལ་", parts: "འ + ོ + ལ", read: "öl", gloss: "vague" },
-    ],
-  },
-  {
-    key: "na",
-    head: "ན",
-    latin: "na",
-    reads: "[en]",
-    hint: "Sounds like -en in “pen”.",
-    family: "e-shift",
-    accent: "#0369a1",
-    vowelShift: "After a vowel, ན keeps that vowel and closes with [n]: [i] + na → [in], [u] + na → [ün], [o] + na → [ön].",
-    examples: [
-      { word: "མན་", parts: "མ + ན", read: "men", gloss: "inferior" },
-      { word: "རྒྱུན་", parts: "ར + ྒ + ྱ + ུ + ན", read: "gyün", gloss: "continuous" },
-      { word: "སྤྱོན་", parts: "ས + ྤ + ྱ + ོ + ན", read: "chön", gloss: "arrival (hon.)" },
-    ],
-  },
-  {
-    key: "da",
-    head: "ད",
-    latin: "da",
-    reads: "[e]",
-    hint: "Shifts the final sound to [e], as in “say”.",
-    family: "e-shift",
-    accent: "#0369a1",
-    vowelShift: "ད closes without a real consonant; the syllable ends on the fronted vowel: [i] → [i], [u] → [ü], [o] → [ö].",
-    examples: [
-      { word: "ནད་", parts: "ན + ད", read: "ne", gloss: "illness" },
-      { word: "རྒྱུད་", parts: "ར + ྒ + ྱ + ུ + ད", read: "gyü", gloss: "continuum" },
-      { word: "སྐད་", parts: "ས + ྐ + ད", read: "ke", gloss: "voice, language" },
     ],
   },
   {
@@ -182,31 +182,71 @@ export const SUFFIXES: Suffix[] = [
   },
 ];
 
-export const VOWEL_SHIFTS = [
+export interface VowelShiftCell {
+  word: string;
+  read: string;
+  parts: string;
+  suffix: string;
+  suffixLatin: string;
+  accent: string;
+  note: string;
+}
+
+export interface VowelShiftRow {
+  vowel: string;
+  label: string;
+  audioTarget: string;
+  cells: VowelShiftCell[];
+}
+
+export const VOWEL_SHIFTS: VowelShiftRow[] = [
   { vowel: "ཨི", label: "[i]", audioTarget: "I", cells: [
-    { word: "ཨིལ་", read: "il" },
-    { word: "ཨིན་", read: "in" },
-    { word: "ཨིད་", read: "i" },
-    { word: "ཨིས་", read: "i" }
+    { word: "ཨིལ་", read: "il", parts: "ཨ + ི + ལ", suffix: "ལ", suffixLatin: "la", accent: "#7c3aed", note: "keeps [l]" },
+    { word: "ཨིན་", read: "in", parts: "ཨ + ི + ན", suffix: "ན", suffixLatin: "na", accent: "#0369a1", note: "keeps [n]" },
+    { word: "ཨིད་", read: "i", parts: "ཨ + ི + ད", suffix: "ད", suffixLatin: "da", accent: "#0891b2", note: "silent · fronts vowel" },
+    { word: "ཨིས་", read: "i", parts: "ཨ + ི + ས", suffix: "ས", suffixLatin: "sa", accent: "#0284c7", note: "silent · fronts vowel" }
   ]},
   { vowel: "ཨུ", label: "[u]", audioTarget: "U", cells: [
-    { word: "ཨུལ་", read: "ül" },
-    { word: "ཨུན་", read: "ün" },
-    { word: "ཨུད་", read: "ü" },
-    { word: "ཨུས་", read: "ü" }
+    { word: "ཨུལ་", read: "ül", parts: "ཨ + ུ + ལ", suffix: "ལ", suffixLatin: "la", accent: "#7c3aed", note: "keeps [l]" },
+    { word: "ཨུན་", read: "ün", parts: "ཨ + ུ + ན", suffix: "ན", suffixLatin: "na", accent: "#0369a1", note: "keeps [n]" },
+    { word: "ཨུད་", read: "ü", parts: "ཨ + ུ + ད", suffix: "ད", suffixLatin: "da", accent: "#0891b2", note: "silent · fronts vowel" },
+    { word: "ཨུས་", read: "ü", parts: "ཨ + ུ + ས", suffix: "ས", suffixLatin: "sa", accent: "#0284c7", note: "silent · fronts vowel" }
   ]},
   { vowel: "ཨེ", label: "[e]", audioTarget: "E", cells: [
-    { word: "ཨེལ་", read: "el" },
-    { word: "ཨེན་", read: "en" },
-    { word: "ཨེད་", read: "e" },
-    { word: "ཨེས་", read: "e" }
+    { word: "ཨེལ་", read: "el", parts: "ཨ + ེ + ལ", suffix: "ལ", suffixLatin: "la", accent: "#7c3aed", note: "keeps [l]" },
+    { word: "ཨེན་", read: "en", parts: "ཨ + ེ + ན", suffix: "ན", suffixLatin: "na", accent: "#0369a1", note: "keeps [n]" },
+    { word: "ཨེད་", read: "e", parts: "ཨ + ེ + ད", suffix: "ད", suffixLatin: "da", accent: "#0891b2", note: "silent · fronts vowel" },
+    { word: "ཨེས་", read: "e", parts: "ཨ + ེ + ས", suffix: "ས", suffixLatin: "sa", accent: "#0284c7", note: "silent · fronts vowel" }
   ]},
   { vowel: "ཨོ", label: "[o]", audioTarget: "O", cells: [
-    { word: "ཨོལ་", read: "öl" },
-    { word: "ཨོན་", read: "ön" },
-    { word: "ཨོད་", read: "ö" },
-    { word: "ཨོས་", read: "ö" }
+    { word: "ཨོལ་", read: "öl", parts: "ཨ + ོ + ལ", suffix: "ལ", suffixLatin: "la", accent: "#7c3aed", note: "keeps [l]" },
+    { word: "ཨོན་", read: "ön", parts: "ཨ + ོ + ན", suffix: "ན", suffixLatin: "na", accent: "#0369a1", note: "keeps [n]" },
+    { word: "ཨོད་", read: "ö", parts: "ཨ + ོ + ད", suffix: "ད", suffixLatin: "da", accent: "#0891b2", note: "silent · fronts vowel" },
+    { word: "ཨོས་", read: "ö", parts: "ཨ + ོ + ས", suffix: "ས", suffixLatin: "sa", accent: "#0284c7", note: "silent · fronts vowel" }
   ]},
+];
+
+export interface PostSuffixPair {
+  kind: "da" | "sa";
+  first: string;
+  firstLabel: string;
+  second: string;
+  secondLabel: string;
+  read: string;
+  meaning: string;
+  accent: string;
+}
+
+export const POST_SUFFIX_DA_PAIRS: PostSuffixPair[] = [
+  { kind: "da", first: "སྒྱུརད་", firstLabel: "Former", second: "སྒྱུར་", secondLabel: "Current", read: "gyur", meaning: "to change / translate", accent: "#c026d3" },
+  { kind: "da", first: "ཕྱིནད་", firstLabel: "Former", second: "ཕྱིན་", secondLabel: "Current", read: "chin", meaning: "went", accent: "#c026d3" },
+  { kind: "da", first: "སྐྱོནད་", firstLabel: "Former", second: "སྐྱོན་", secondLabel: "Current", read: "kyön", meaning: "flaw", accent: "#c026d3" },
+];
+
+export const POST_SUFFIX_SA_PAIRS: PostSuffixPair[] = [
+  { kind: "sa", first: "མངག་", firstLabel: "Without ས", second: "མངགས་", secondLabel: "With ས", read: "ngak'", meaning: "dispatches → dispatched", accent: "#0284c7" },
+  { kind: "sa", first: "གང་", firstLabel: "Without ས", second: "གངས་", secondLabel: "With ས", read: "gang", meaning: "what(ever) → snow", accent: "#0284c7" },
+  { kind: "sa", first: "ཐབ་", firstLabel: "Without ས", second: "ཐབས་", secondLabel: "With ས", read: "thap", meaning: "stove → method", accent: "#0284c7" },
 ];
 
 export interface Vocab {

@@ -147,18 +147,16 @@ export function generatePrefixQuiz(prefixKey: PrefixKey): QuizQuestion[] {
   const prefix = PREFIXES.find(p => p.key === prefixKey)!;
 
   prefix.combos.forEach(c => {
-    // 1. Audio Spelling (skip གསོ་ until its spelling audio is recorded)
-    if (c.word !== "གསོ་") {
-      const spellWrongs = shuffle(prefix.combos.filter(x => x.word !== c.word)).slice(0, 3);
-      qs.push({
-        isAudioType: true,
-        questionText: "Listen to the spelling and select the matching stack.",
-        answer: c.word,
-        audioString: `${c.word} spelling`,
-        audioTarget: c.word,
-        choices: shuffle([c, ...spellWrongs]).map(x => ({ tib: x.word, value: x.word }))
-      });
-    }
+    // 1. Audio Spelling
+    const spellWrongs = shuffle(prefix.combos.filter(x => x.word !== c.word)).slice(0, 3);
+    qs.push({
+      isAudioType: true,
+      questionText: "Listen to the spelling and select the matching stack.",
+      answer: c.word,
+      audioString: `${c.word} spelling`,
+      audioTarget: c.word,
+      choices: shuffle([c, ...spellWrongs]).map(x => ({ tib: x.word, value: x.word }))
+    });
 
     // 2. Reading
     const romanWrongs = shuffle(Array.from(new Set(prefix.combos.map(x => x.read))).filter(r => r !== c.read)).slice(0, 3);
@@ -254,8 +252,8 @@ export function generateFinalQuiz(): QuizQuestion[] {
 
   const ALL_COMBOS = PREFIXES.flatMap(p => p.combos.map(c => ({ ...c, prefKey: p.key, head: p.head, latin: p.latin, family: p.family })));
   
-  // 1. Audio Spelling for Random Stacks (exclude གསོ་ until spelling audio is recorded)
-  shuffle(ALL_COMBOS.filter(c => c.word !== "གསོ་")).slice(0, 7).forEach(c => {
+  // 1. Audio Spelling for Random Stacks
+  shuffle(ALL_COMBOS).slice(0, 7).forEach(c => {
     qs.push({
       isAudioType: true, questionText: "Listen to the spelling and select the matching stack.", answer: c.word, audioString: `${c.word} spelling`, audioTarget: c.word,
       choices: shuffle([c.word, ...pickWrongs(ALL_COMBOS.map(x => x.word), c.word, 3)]).map(x => ({ value: x, tib: x }))

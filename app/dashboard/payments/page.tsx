@@ -193,6 +193,8 @@ export default function AdminPaymentsPage() {
     "payments" | "ai_usage" | "dev_access" | "announcements"
   >("payments");
   const [ownerEmailOptions, setOwnerEmailOptions] = useState<OwnerEmailOption[]>([]);
+  const [signedInOwnerEmail, setSignedInOwnerEmail] = useState<string | null>(null);
+  const activeClerkEmail = signedInOwnerEmail || user?.primaryEmailAddress?.emailAddress || null;
 
   // Unlock form state
   const [passwordInput, setPasswordInput] = useState("");
@@ -329,6 +331,9 @@ export default function AdminPaymentsPage() {
 
         const configured = Boolean(data?.password_configured);
         setPasswordConfigured(configured);
+        if (typeof data?.owner_email === "string" && data.owner_email) {
+          setSignedInOwnerEmail(data.owner_email);
+        }
         if (Array.isArray(data?.owner_email_options)) {
           setOwnerEmailOptions(data.owner_email_options);
         }
@@ -724,7 +729,32 @@ export default function AdminPaymentsPage() {
   }
 
   if (!isPaymentsOwner) {
-    return null;
+    return (
+      <div
+        className={`max-w-lg mx-auto py-12 animate-in fade-in duration-300 ${
+          isNative ? "px-4 pt-12" : ""
+        }`}
+      >
+        <div className="bg-surface border border-border-subtle rounded-3xl p-7 sm:p-9 shadow-sm text-center space-y-4">
+          <div className="w-12 h-12 rounded-2xl bg-rose-50 text-rose-700 border border-rose-200 flex items-center justify-center mx-auto">
+            <Lock size={22} />
+          </div>
+          <h1 className="font-serif font-normal text-2xl text-ink">Owner Access Required</h1>
+          <p className="text-sm text-ink-light leading-relaxed">
+            This account does not have Owner Vault access. Please sign out and sign in with your
+            authorised owner email.
+          </p>
+          {activeClerkEmail && (
+            <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-paper border border-border-subtle text-xs text-ink-light">
+              <Mail size={13} className="text-brand-dark shrink-0" />
+              <span>
+                Signed in as: <strong className="font-mono text-ink">{activeClerkEmail}</strong>
+              </span>
+            </div>
+          )}
+        </div>
+      </div>
+    );
   }
 
   // Reusable 2-step Email-Verified Password Setup / Change Panel
@@ -757,38 +787,40 @@ export default function AdminPaymentsPage() {
       {resetStep === "choose_email" ? (
         <div className="space-y-4">
           <p className="text-sm text-ink-light leading-relaxed">
-            For your security, setting or changing the Payments password requires a{" "}
-            <strong className="text-ink">6-digit verification code</strong> sent to an authorised
-            owner email address.
+            For your security, setting or changing your personal Owner Vault password requires a{" "}
+            <strong className="text-ink">6-digit verification code</strong> sent strictly to your
+            signed-in owner email. Updating your password only affects your own account and will
+            never overwrite another owner&apos;s password.
           </p>
 
           <div className="space-y-2">
             <label className="block text-[10px] font-bold uppercase tracking-widest text-ink-muted">
-              Send verification code to:
+              Verification code destination (your signed-in owner email):
             </label>
-            {ownerEmailOptions.map((opt) => (
-              <label
-                key={opt.index}
-                onClick={() => setSelectedEmailIndex(opt.index)}
-                className={`flex items-center justify-between px-4 py-3 rounded-xl border cursor-pointer transition-colors ${
-                  selectedEmailIndex === opt.index
-                    ? "bg-brand-light/70 border-brand text-ink"
-                    : "bg-paper/60 border-border-subtle text-ink-light hover:border-ink"
-                }`}
-              >
-                <div className="flex items-center gap-3">
-                  <input
-                    type="radio"
-                    name="ownerEmailChoice"
-                    checked={selectedEmailIndex === opt.index}
-                    onChange={() => setSelectedEmailIndex(opt.index)}
-                    className="accent-ink"
-                  />
-                  <span className="font-mono text-sm font-semibold">{opt.masked}</span>
+            {ownerEmailOptions.length > 0 ? (
+              ownerEmailOptions.map((opt) => (
+                <div
+                  key={opt.index}
+                  className="flex items-center justify-between px-4 py-3 rounded-xl border bg-brand-light/70 border-brand text-ink"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <ShieldCheck size={16} className="text-brand-dark shrink-0" />
+                    <span className="font-mono text-sm font-semibold truncate">
+                      {activeClerkEmail || opt.masked}
+                    </span>
+                  </div>
+                  <Mail size={15} className="text-ink-muted shrink-0" />
                 </div>
-                <Mail size={15} className="text-ink-muted" />
-              </label>
-            ))}
+              ))
+            ) : activeClerkEmail ? (
+              <div className="flex items-center justify-between px-4 py-3 rounded-xl border bg-brand-light/70 border-brand text-ink">
+                <div className="flex items-center gap-3 min-w-0">
+                  <ShieldCheck size={16} className="text-brand-dark shrink-0" />
+                  <span className="font-mono text-sm font-semibold truncate">{activeClerkEmail}</span>
+                </div>
+                <Mail size={15} className="text-ink-muted shrink-0" />
+              </div>
+            ) : null}
           </div>
 
           {resetError && (
@@ -958,9 +990,17 @@ export default function AdminPaymentsPage() {
                   Payments &amp; Orders
                 </h1>
                 <p className="text-sm text-ink-light leading-relaxed">
-                  Enter your private Payments password to view Course fees, Shop orders &amp;
-                  delivery addresses, and Donations.
+                  Enter your personal Owner Vault password to view Course fees, Shop orders &amp;
+                  delivery addresses, Donations, and admin controls.
                 </p>
+                {activeClerkEmail && (
+                  <div className="mt-4 inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-paper border border-border-subtle text-xs text-ink-light max-w-full">
+                    <Mail size={13} className="text-brand-dark shrink-0" />
+                    <span className="truncate">
+                      Signed in as: <strong className="font-mono text-ink">{activeClerkEmail}</strong>
+                    </span>
+                  </div>
+                )}
               </div>
 
               {authNotice && (
@@ -1060,6 +1100,14 @@ export default function AdminPaymentsPage() {
           <p className="text-sm text-ink-light">
             Manage Payments &amp; Orders, AI Tutor token costs, pre-approved Developer emails, and site Announcements in one secure vault.
           </p>
+          {activeClerkEmail && (
+            <div className="mt-2.5 inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface border border-border-subtle text-xs text-ink-light">
+              <Mail size={13} className="text-brand-dark shrink-0" />
+              <span>
+                Signed in as: <strong className="font-mono text-ink">{activeClerkEmail}</strong>
+              </span>
+            </div>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">

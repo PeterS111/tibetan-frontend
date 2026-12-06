@@ -612,12 +612,10 @@ export function MobileLesson5() {
                 {playingItem === selectedCombo.word ? <Loader2 size={20} className="animate-spin" /> : <Volume2 size={20} />}
                 <span className="text-sm">Pronunciation</span>
               </button>
-              {selectedCombo.word !== "གསོ་" && (
-                <button onClick={() => playAudio(selectedCombo.word + " spelling")} className="flex-1 py-4 bg-brand-light text-brand-dark font-bold rounded-full border border-brand/20 active:bg-brand/30 transition-colors flex items-center justify-center gap-2 shadow-sm">
-                  {playingItem === (selectedCombo.word + " spelling") ? <Loader2 size={20} className="animate-spin" /> : <Volume2 size={20} />} 
-                  <span className="text-sm">Spelling</span>
-                </button>
-              )}
+              <button onClick={() => playAudio(selectedCombo.word + " spelling")} className="flex-1 py-4 bg-brand-light text-brand-dark font-bold rounded-full border border-brand/20 active:bg-brand/30 transition-colors flex items-center justify-center gap-2 shadow-sm">
+                {playingItem === (selectedCombo.word + " spelling") ? <Loader2 size={20} className="animate-spin" /> : <Volume2 size={20} />} 
+                <span className="text-sm">Spelling</span>
+              </button>
             </div>
 
             <button onClick={closeComboInspector} className="w-full mt-4 py-4 text-center font-bold text-ink hover:bg-ink/5 rounded-full transition-colors">Close</button>

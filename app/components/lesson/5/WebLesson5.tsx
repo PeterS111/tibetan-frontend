@@ -615,15 +615,9 @@ function PrefixPanel({ p, playAudio, stopAudio, playingItem, playErrorBeep }: an
                 
                 <div className="ml-auto flex items-center gap-3">
                   <span className={`hidden xl:inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest px-3 py-1.5 rounded-full ${M.bg} ${M.text}`}><M.Icon size={14} strokeWidth={2.5} /> {M.label}</span>
-                  {c.word !== "གསོ་" ? (
-                    <Button variant="outline" onClick={() => playAudio(c.word + " spelling")} className="px-4 py-2 rounded-full">
-                      {playingItem === (c.word + " spelling") ? <Loader2 size={16} className="animate-spin" /> : <Volume2 size={16} className="text-brand-dark" />} Spelling Audio
-                    </Button>
-                  ) : (
-                    <Button variant="outline" onClick={() => playAudio(c.word)} className="px-4 py-2 rounded-full">
-                      {playingItem === c.word ? <Loader2 size={16} className="animate-spin" /> : <Volume2 size={16} className="text-brand-dark" />} Pronunciation
-                    </Button>
-                  )}
+                  <Button variant="outline" onClick={() => playAudio(c.word + " spelling")} className="px-4 py-2 rounded-full">
+                    {playingItem === (c.word + " spelling") ? <Loader2 size={16} className="animate-spin" /> : <Volume2 size={16} className="text-brand-dark" />} Spelling Audio
+                  </Button>
                 </div>
               </div>
             );
