@@ -23,6 +23,8 @@ import {
   ShieldCheck,
   Award,
   MessageSquarePlus,
+  Trash2,
+  AlertTriangle,
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { usePlatform } from "@/hooks/usePlatform";
@@ -35,7 +37,7 @@ export default function ProfilePage() {
   const { user, isLoaded } = useUser();
   const { signOut, openUserProfile } = useClerk();
   const { getToken } = useAuth();
-  const { isNative } = usePlatform();
+  const { isNative, isCapacitor } = usePlatform();
   const {
     isDevApproved,
     isPreviewingStudent,
@@ -50,6 +52,38 @@ export default function ProfilePage() {
     type: "error" | "success";
     msg: string;
   } | null>(null);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = useState("");
+  const [isDeletingAccount, setIsDeletingAccount] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  const handleDeleteAccount = async () => {
+    if (deleteConfirmText.trim().toUpperCase() !== "DELETE" || isDeletingAccount) {
+      return;
+    }
+    setIsDeletingAccount(true);
+    setDeleteError(null);
+    try {
+      const token = await getToken();
+      if (!token) throw new Error("Not signed in. Please refresh and try again.");
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/account`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || `Failed to delete account (${res.status}).`);
+      }
+      if (typeof window !== "undefined") {
+        localStorage.clear();
+        sessionStorage.clear();
+      }
+      await signOut({ redirectUrl: "/" });
+    } catch (err: any) {
+      setDeleteError(err?.message || "Could not delete account right now.");
+      setIsDeletingAccount(false);
+    }
+  };
 
   useEffect(() => {
     let isMounted = true;
@@ -409,7 +443,10 @@ export default function ProfilePage() {
           </div>
           <ChevronRight size={18} className="text-ink-muted" />
         </Link>
-        <Link href="/support" className={`${menuItemClass} border-b border-border-subtle`}>
+        <Link
+          href="/support"
+          className={`${menuItemClass} ${!isCapacitor ? "border-b border-border-subtle" : ""}`}
+        >
           <div className="flex items-center gap-3 text-ink">
             <div className="w-8 h-8 rounded-full bg-surface-muted text-ink-muted flex items-center justify-center">
               <HelpCircle size={16} />
@@ -418,15 +455,17 @@ export default function ProfilePage() {
           </div>
           <ChevronRight size={18} className="text-ink-muted" />
         </Link>
-        <Link href="/donate" className={menuItemClass}>
-          <div className="flex items-center gap-3 text-ink">
-            <div className="w-8 h-8 rounded-full bg-rose-50 text-rose-500 flex items-center justify-center">
-              <Heart size={16} />
+        {!isCapacitor && (
+          <Link href="/donate" className={menuItemClass}>
+            <div className="flex items-center gap-3 text-ink">
+              <div className="w-8 h-8 rounded-full bg-rose-50 text-rose-500 flex items-center justify-center">
+                <Heart size={16} />
+              </div>
+              <span className="font-medium text-[15px]">Donate to Project</span>
             </div>
-            <span className="font-medium text-[15px]">Donate to Project</span>
-          </div>
-          <ChevronRight size={18} className="text-ink-muted" />
-        </Link>
+            <ChevronRight size={18} className="text-ink-muted" />
+          </Link>
+        )}
       </div>
 
       {/* 5. Legal */}
@@ -460,13 +499,90 @@ export default function ProfilePage() {
           if (typeof window !== "undefined") localStorage.clear();
           signOut({ redirectUrl: "/" });
         }}
-        className="w-full mt-4 bg-white border border-border-subtle rounded-full py-4 flex items-center justify-center gap-2 text-rose-600 font-bold active:bg-rose-50 transition-colors shadow-sm"
+        className="w-full mt-4 bg-white border border-border-subtle rounded-full py-4 flex items-center justify-center gap-2 text-rose-600 font-bold active:bg-rose-50 transition-colors shadow-sm cursor-pointer"
       >
         <LogOut size={18} /> Sign Out
       </button>
 
+      {/* 7. Danger Zone — Permanent Account Deletion (Google Play & Apple Store compliance) */}
+      <div className="mt-8 pt-6 border-t border-border-subtle">
+        {!showDeleteConfirm ? (
+          <button
+            type="button"
+            onClick={() => {
+              setShowDeleteConfirm(true);
+              setDeleteConfirmText("");
+              setDeleteError(null);
+            }}
+            className="w-full py-3 rounded-full text-xs font-semibold text-ink-muted hover:text-rose-600 flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+          >
+            <Trash2 size={14} /> Delete Account &amp; Data
+          </button>
+        ) : (
+          <div className="bg-rose-50/70 border border-rose-200 rounded-2xl p-5 space-y-3">
+            <div className="flex items-start gap-2.5 text-rose-800">
+              <AlertTriangle size={18} className="shrink-0 mt-0.5 text-rose-600" />
+              <div className="text-xs leading-relaxed">
+                <p className="font-bold text-sm mb-1">Permanently delete your account?</p>
+                <p>
+                  This immediately erases your Loplao profile, lesson progress, learned words,
+                  certificates, and AI Tutor chats. This action cannot be undone.
+                </p>
+              </div>
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-rose-800 mb-1.5">
+                Type DELETE to confirm
+              </label>
+              <input
+                type="text"
+                value={deleteConfirmText}
+                onChange={(e) => setDeleteConfirmText(e.target.value)}
+                placeholder="DELETE"
+                disabled={isDeletingAccount}
+                className="w-full bg-white border border-rose-300 focus:border-rose-500 rounded-xl px-3.5 py-2.5 text-sm text-ink outline-none"
+              />
+            </div>
+            {deleteError && (
+              <p className="text-xs font-medium text-rose-700">{deleteError}</p>
+            )}
+            <div className="flex items-center gap-2 pt-1">
+              <button
+                type="button"
+                disabled={isDeletingAccount}
+                onClick={() => {
+                  setShowDeleteConfirm(false);
+                  setDeleteConfirmText("");
+                  setDeleteError(null);
+                }}
+                className="flex-1 py-2.5 rounded-full bg-white border border-border-subtle text-xs font-bold text-ink hover:bg-surface-muted transition-colors cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={
+                  deleteConfirmText.trim().toUpperCase() !== "DELETE" ||
+                  isDeletingAccount
+                }
+                onClick={handleDeleteAccount}
+                className="flex-1 py-2.5 rounded-full bg-rose-600 text-white text-xs font-bold hover:bg-rose-700 disabled:opacity-40 flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+              >
+                {isDeletingAccount ? (
+                  <>
+                    <Loader2 size={14} className="animate-spin" /> Deleting…
+                  </>
+                ) : (
+                  "Permanently Delete"
+                )}
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+
       <div className="mt-8 text-center text-xs text-ink-muted/50 font-mono">
-        v1.0.0 · Scholar&apos;s Edition
+        v1.3.0 · Scholar&apos;s Edition
       </div>
     </div>
   );

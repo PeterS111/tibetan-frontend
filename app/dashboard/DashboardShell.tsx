@@ -42,7 +42,7 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
   const [profile, setProfile] = useState<any>(null);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
-  const { isNative, isReady } = usePlatform();
+  const { isNative, isCapacitor, isReady } = usePlatform();
   useTimeTracker();
 
   useEffect(() => {
@@ -137,7 +137,8 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
     { name: "Settings", href: "/dashboard/profile", icon: Settings },
     { name: "Support", href: "/support", icon: HelpCircle },
     { name: "Feedback", href: "/dashboard/feedback", icon: MessageSquarePlus },
-    { name: "Donate", href: "/donate", icon: Heart },
+    // Hide external Stripe donation link inside native Capacitor app (Google Play / Apple Billing compliance)
+    ...(!isCapacitor ? [{ name: "Donate", href: "/donate", icon: Heart }] : []),
   ];
 
   const isNavItemActive = (href: string) => {
