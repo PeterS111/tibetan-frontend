@@ -2,7 +2,7 @@
 
 import { ClerkProvider } from "@clerk/clerk-react";
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Capacitor } from "@capacitor/core";
 import { SplashScreen } from "@capacitor/splash-screen";
 
@@ -10,10 +10,13 @@ const clerkPubKey = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY;
 
 export default function ClerkClientProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
+  const [isCapacitor, setIsCapacitor] = useState(false);
 
   // Hide the native splash screen once mounted, or register WebAPK service worker on web
   useEffect(() => {
-    if (Capacitor.isNativePlatform()) {
+    const native = Capacitor.isNativePlatform();
+    setIsCapacitor(native);
+    if (native) {
       SplashScreen.hide().catch(console.warn);
     } else if (typeof window !== "undefined" && "serviceWorker" in navigator) {
       navigator.serviceWorker.register("/sw.js").catch(() => {});
@@ -40,7 +43,13 @@ export default function ClerkClientProvider({ children }: { children: React.Reac
           formButtonPrimary: "bg-[#FFB600] hover:bg-[#D49700] text-ink font-bold rounded-none shadow-sm transition-colors border-none",
           formFieldInput: "rounded-none border-border-strong focus:border-[#FFB600] focus:ring-[#FFB600]/20 bg-white",
           footerActionLink: "text-ink-light hover:text-ink font-medium transition-colors", 
-          socialButtonsBlockButton: "rounded-none border border-stone-200 hover:bg-stone-50",
+          // Stage 1 Capacitor safety: hide WebView OAuth buttons inside native Capacitor
+          // (Google blocks embedded WebViews with 403 disallowed_useragent) until Stage 2 native login is wired.
+          socialButtonsRoot: isCapacitor ? "hidden" : undefined,
+          dividerRow: isCapacitor ? "hidden" : undefined,
+          socialButtonsBlockButton: isCapacitor
+            ? "hidden"
+            : "rounded-none border border-border-strong bg-white hover:bg-stone-50 text-ink font-medium transition-colors",
           userButtonAvatarBox: "rounded-full",
         }
       }}
