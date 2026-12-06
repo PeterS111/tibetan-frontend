@@ -7,7 +7,8 @@ const GOOGLE_WEB_CLIENT_ID =
   "547077621528-h9a9ufebdfflhbie7u6lrr3cicp26mct.apps.googleusercontent.com";
 
 const GOOGLE_IOS_CLIENT_ID =
-  process.env.NEXT_PUBLIC_GOOGLE_IOS_CLIENT_ID || "";
+  process.env.NEXT_PUBLIC_GOOGLE_IOS_CLIENT_ID ||
+  "547077621528-sb5lttlknqrc7vfdchhbmi5a1rdcueq6.apps.googleusercontent.com";
 
 let socialInitialized = false;
 
@@ -27,7 +28,8 @@ export async function requestNativeSocialTicket(
     await SocialLogin.initialize({
       google: {
         webClientId: GOOGLE_WEB_CLIENT_ID,
-        ...(GOOGLE_IOS_CLIENT_ID ? { iOSClientId: GOOGLE_IOS_CLIENT_ID } : {}),
+        iOSClientId: GOOGLE_IOS_CLIENT_ID,
+        iOSServerClientId: GOOGLE_WEB_CLIENT_ID,
       },
       apple: {
         clientId: "com.learntibetan.app",
