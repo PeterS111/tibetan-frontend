@@ -21,6 +21,11 @@ import { SiteFooter } from "@/app/components/ui/SiteFooter";
 import { usePlatform } from "@/hooks/usePlatform";
 import { RabjungCalculator } from "@/app/components/lists/RabjungCalculator";
 import { SegmentedProgress } from "@/app/components/lists/SegmentedProgress";
+import { ListAudioButton } from "@/app/components/lists/ListAudioButton";
+import {
+  getCulturalItemAudio,
+  getCulturalListTitleAudio,
+} from "@/app/data/culturalListAudio";
 import {
   culturalItemId,
   getCulturalList,
@@ -141,12 +146,21 @@ export function CulturalListWorkspace({ list }: { list: CulturalList }) {
                     : `${list.count} traditional · ${list.items.length} core study items`}
                 </span>
               </div>
-              <p
-                lang="bo"
-                className="mt-2.5 sm:mt-4 font-tibetan text-2xl sm:text-3xl leading-[1.9] text-ink/85"
-              >
-                {list.tibetan}
-              </p>
+              <div className="mt-2.5 sm:mt-4 flex flex-wrap items-center gap-3">
+                <p
+                  lang="bo"
+                  className="font-tibetan text-2xl sm:text-3xl leading-[1.9] text-ink/85"
+                >
+                  {list.tibetan}
+                </p>
+                <ListAudioButton
+                  audioKey={`title::${list.id}`}
+                  audioFile={getCulturalListTitleAudio(list.id)}
+                  label={`Play ${list.title} in Tibetan`}
+                  showSlow
+                  compact
+                />
+              </div>
               <h1 className="mt-0.5 sm:mt-1 font-serif font-normal text-3xl leading-tight text-ink sm:text-5xl">
                 {list.title}
               </h1>
@@ -530,6 +544,15 @@ function StudyPanel({
                   <Check className="size-3.5" />{" "}
                   {learned ? "Learned" : "Mark learned"}
                 </button>
+              </div>
+              <div className="mt-3 flex items-center justify-between gap-2">
+                <ListAudioButton
+                  audioKey={id}
+                  audioFile={getCulturalItemAudio(list.id, index)}
+                  label={`Play ${item.english} in Tibetan`}
+                  showSlow
+                  compact
+                />
               </div>
               <button
                 type="button"

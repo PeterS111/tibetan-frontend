@@ -56,7 +56,21 @@ if (vocabBlock) {
   while ((m = vRe.exec(vocabBlock[1])) !== null) vocabFiles.add(m[1].trim());
 }
 
-// 4. stories.ts (STORY_AUDIO_MAP — local vs remote CDN)
+// 4. culturalListAudio.ts (CULTURAL_LIST_AUDIO_MAP — local vs remote CDN)
+const listAudioSrc = read("app/data/culturalListAudio.ts");
+const listAudioBlock = listAudioSrc.match(/CULTURAL_LIST_AUDIO_MAP[\s\S]*?\{([\s\S]*?)\};/);
+const listAudioLocal = new Set();
+const listAudioCdn = new Set();
+if (listAudioBlock) {
+  const lRe = /:\s*"([^"]+\.(?:wav|mp3))"/gi;
+  while ((m = lRe.exec(listAudioBlock[1])) !== null) {
+    const val = m[1].trim();
+    if (/^https?:\/\//i.test(val)) listAudioCdn.add(val);
+    else listAudioLocal.add(val);
+  }
+}
+
+// 5. stories.ts (STORY_AUDIO_MAP — local vs remote CDN)
 const storiesSrc = read("app/data/stories.ts");
 const storyBlock = storiesSrc.match(/STORY_AUDIO_MAP[\s\S]*?\{([\s\S]*?)\};/);
 const storyLocal = new Set();
@@ -78,6 +92,12 @@ let totalMissing = 0;
 totalMissing += checkLocalSet("Alphabet & Lessons (audioMap)", audioMapFiles);
 totalMissing += checkLocalSet("Spoken Phrases (phrases.ts)", phraseFiles);
 totalMissing += checkLocalSet("Story Vocab (storyLessons)", vocabFiles);
+if (listAudioLocal.size > 0) {
+  totalMissing += checkLocalSet("Treasury of Lists (lists)", listAudioLocal);
+}
+if (listAudioCdn.size > 0) {
+  console.log(`☁️  Lists CDN (Supabase)        : ${listAudioCdn.size} remote MP3 URL(s) configured`);
+}
 if (storyLocal.size > 0) {
   totalMissing += checkLocalSet("Stories Local (stories.ts)", storyLocal);
 }

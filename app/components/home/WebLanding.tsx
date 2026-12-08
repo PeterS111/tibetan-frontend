@@ -59,7 +59,7 @@ const HERO_PHRASES: HeroPhrase[] = [
     en: "Tashi delek",
     posClass: "top-[2%] left-[2%] sm:left-[0%]",
     floatClass: "landing-float-1",
-    audioUrl: "/sounds/Tashi Delek.wav",
+    audioUrl: "/sounds/Tashi Delek.mp3",
   },
   {
     id: "p2",
@@ -67,7 +67,7 @@ const HERO_PHRASES: HeroPhrase[] = [
     en: "How are you?",
     posClass: "-top-[6%] right-[0%] sm:-right-[4%]",
     floatClass: "landing-float-2",
-    audioUrl: "/sounds/How are you.wav",
+    audioUrl: "/sounds/How are you.mp3",
   },
   {
     id: "p3",
@@ -75,7 +75,7 @@ const HERO_PHRASES: HeroPhrase[] = [
     en: "Good morning",
     posClass: "top-[19%] -left-[4%] sm:-left-[10%]",
     floatClass: "landing-float-3",
-    audioUrl: "/sounds/Good morning.wav",
+    audioUrl: "/sounds/Good morning.mp3",
   },
   {
     id: "p4",
@@ -83,7 +83,7 @@ const HERO_PHRASES: HeroPhrase[] = [
     en: "What is your name?",
     posClass: "top-[16%] -right-[4%] sm:-right-[10%]",
     floatClass: "landing-float-4",
-    audioUrl: "/sounds/What is your name.wav",
+    audioUrl: "/sounds/What is your name.mp3",
   },
   {
     id: "p5",
@@ -91,7 +91,7 @@ const HERO_PHRASES: HeroPhrase[] = [
     en: "Hello · Good day",
     posClass: "top-[39%] -left-[6%] sm:-left-[13%]",
     floatClass: "landing-float-5",
-    audioUrl: "/sounds/Hello.wav",
+    audioUrl: "/sounds/Hello.mp3",
   },
   {
     id: "p6",
@@ -99,7 +99,7 @@ const HERO_PHRASES: HeroPhrase[] = [
     en: "Where are you from?",
     posClass: "top-[37%] -right-[5%] sm:-right-[12%]",
     floatClass: "landing-float-1",
-    audioUrl: "/sounds/Where you from.wav",
+    audioUrl: "/sounds/Where you from.mp3",
   },
   {
     id: "p7",
@@ -107,7 +107,7 @@ const HERO_PHRASES: HeroPhrase[] = [
     en: "Goodbye",
     posClass: "bottom-[28%] -left-[4%] sm:-left-[10%]",
     floatClass: "landing-float-2",
-    audioUrl: "/sounds/Goodbye.wav",
+    audioUrl: "/sounds/Goodbye.mp3",
   },
   {
     id: "p8",
@@ -115,7 +115,7 @@ const HERO_PHRASES: HeroPhrase[] = [
     en: "Thank you",
     posClass: "bottom-[26%] -right-[4%] sm:-right-[9%]",
     floatClass: "landing-float-3",
-    audioUrl: "/sounds/Thank you.wav",
+    audioUrl: "/sounds/Thank you.mp3",
   },
   {
     id: "p9",
@@ -123,7 +123,7 @@ const HERO_PHRASES: HeroPhrase[] = [
     en: "Good night",
     posClass: "bottom-[7%] left-[0%] sm:-left-[4%]",
     floatClass: "landing-float-4",
-    audioUrl: "/sounds/Good night.wav",
+    audioUrl: "/sounds/Good night.mp3",
   },
   {
     id: "p10",
@@ -131,7 +131,7 @@ const HERO_PHRASES: HeroPhrase[] = [
     en: "See you later",
     posClass: "-bottom-[5%] left-[26%] sm:left-[28%]",
     floatClass: "landing-float-5",
-    audioUrl: "/sounds/See you later.wav",
+    audioUrl: "/sounds/See you later.mp3",
   },
 ];
 
@@ -199,19 +199,19 @@ const PROFICIENCY_LEVELS: LevelDetail[] = [
         tib: "བཀྲ་ཤིས་བདེ་ལེགས།",
         translit: "tashi delek",
         en: "Hello / Greetings",
-        audioUrl: "/sounds/Tashi Delek.wav",
+        audioUrl: "/sounds/Tashi Delek.mp3",
       },
       {
         tib: "ཐུགས་རྗེ་ཆེ།",
         translit: "thukje che",
         en: "Thank you",
-        audioUrl: "/sounds/Thank you.wav",
+        audioUrl: "/sounds/Thank you.mp3",
       },
       {
         tib: "ག་ལེར་ཕེབས།",
         translit: "galer phep",
         en: "Goodbye",
-        audioUrl: "/sounds/Goodbye.wav",
+        audioUrl: "/sounds/Goodbye.mp3",
       },
     ],
   },

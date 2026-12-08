@@ -14,6 +14,8 @@ import {
   X,
 } from "lucide-react";
 import { SegmentedProgress } from "@/app/components/lists/SegmentedProgress";
+import { ListAudioButton } from "@/app/components/lists/ListAudioButton";
+import { getCulturalListTitleAudio } from "@/app/data/culturalListAudio";
 import { SiteFooter } from "@/app/components/ui/SiteFooter";
 import { usePlatform } from "@/hooks/usePlatform";
 import {
@@ -417,12 +419,21 @@ export default function TreasuryOfListsPage() {
                   className="border-l-2 border-brand pl-5"
                   aria-label="Selected collection"
                 >
-                  <p
-                    lang="bo"
-                    className="font-tibetan text-xl leading-[1.9] text-ink/75"
-                  >
-                    {selected.tibetan}
-                  </p>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p
+                      lang="bo"
+                      className="font-tibetan text-xl leading-[1.9] text-ink/75"
+                    >
+                      {selected.tibetan}
+                    </p>
+                    <ListAudioButton
+                      audioKey={`preview::${selected.id}`}
+                      audioFile={getCulturalListTitleAudio(selected.id)}
+                      label={`Play ${selected.title} in Tibetan`}
+                      showSlow
+                      compact
+                    />
+                  </div>
                   <div className="flex flex-wrap items-center gap-3">
                     <h3 className="font-serif font-normal text-2xl leading-tight text-ink">
                       {selected.title}
