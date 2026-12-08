@@ -198,9 +198,13 @@ export function WebLesson9() {
     <div className="w-full max-w-[1440px] mx-auto pb-16 text-ink">
       {/* TOP BAR */}
       <div className="mb-5 space-y-3">
-        <div>
-          <Link href="/dashboard?hub=beginner2" className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-ink-muted hover:text-ink transition-colors">
-            <ArrowLeft size={13} /> Back to Lessons
+        <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-ink-muted">
+          <Link href="/dashboard/lessons?hub=beginner-2" className="inline-flex items-center gap-1.5 hover:text-ink transition-colors">
+            <ArrowLeft size={13} /> Beginner 2 Hub
+          </Link>
+          <span className="opacity-40">·</span>
+          <Link href="/dashboard/lessons" className="hover:text-ink transition-colors">
+            All Courses
           </Link>
         </div>
 

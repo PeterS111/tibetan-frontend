@@ -8,22 +8,26 @@ import {
   BookOpen,
   MessagesSquare,
   BookOpenText,
+  ListOrdered,
   Sparkles,
   Play,
-  Clock,
   Award,
 } from "lucide-react";
 import { useDevBypass } from "@/hooks/useDevBypass";
 import { SiteFooter } from "@/app/components/ui/SiteFooter";
 import { AnnouncementBanner } from "@/app/components/announcements/AnnouncementBanner";
+import { SegmentedProgress } from "@/app/components/lists/SegmentedProgress";
 import { getDisplayUnitNumber, isBeginner1Module } from "@/app/data/syllabus";
 import {
+  CULTURAL_ITEM_TOTAL_COUNT,
+  CULTURAL_LIST_TOTAL_COUNT,
   PHRASE_TOTAL_CATEGORIES,
   PHRASE_TOTAL_COUNT,
   STORY_TOTAL_COUNT,
   computeActiveCourseSummary,
   readLocalHubProgress,
 } from "@/app/lib/hubProgress";
+import { CULTURAL_LIST_PROGRESS_EVENT } from "@/app/lib/culturalProgress";
 
 const AI_TUTOR_CHIPS = ["Quiz me", "Order tea", "Grammar"];
 
@@ -42,19 +46,25 @@ export function WebDashboard({
   isBrandNew,
   activeStep = 0,
 }: WebDashboardProps) {
-  const { isDevUnlocked } = useDevBypass();
+  const { isDevUnlocked, isChecking } = useDevBypass();
   const [phrasesMastered, setPhrasesMastered] = useState(0);
   const [storiesUnderstood, setStoriesUnderstood] = useState(0);
+  const [listsMastered, setListsMastered] = useState(0);
 
   useEffect(() => {
     const syncLocal = () => {
       const counts = readLocalHubProgress();
       setPhrasesMastered(counts.phrasesMastered);
       setStoriesUnderstood(counts.storiesUnderstood);
+      setListsMastered(counts.listsMastered);
     };
     syncLocal();
     window.addEventListener("storage", syncLocal);
-    return () => window.removeEventListener("storage", syncLocal);
+    window.addEventListener(CULTURAL_LIST_PROGRESS_EVENT, syncLocal);
+    return () => {
+      window.removeEventListener("storage", syncLocal);
+      window.removeEventListener(CULTURAL_LIST_PROGRESS_EVENT, syncLocal);
+    };
   }, []);
 
   const b1Mods = (modules || []).filter((m) => isBeginner1Module(m.module_id));
@@ -77,88 +87,7 @@ export function WebDashboard({
     resumeLessonCount
   );
 
-  const aiCardInner = (
-    <>
-      <img
-        src="/motif_mandala_gold.png"
-        alt=""
-        aria-hidden="true"
-        className="pointer-events-none select-none absolute -right-10 -top-10 w-44 h-44 object-contain opacity-[0.08] transition-transform duration-500 group-hover:scale-105"
-      />
-      <div className="relative z-10 flex flex-col h-full justify-between">
-        <div>
-          <div className="flex items-center justify-between gap-2 mb-4">
-            <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-brand">
-              Practice partner
-            </span>
-            {isDevUnlocked ? (
-              <span className="font-serif text-xs text-white/50">IV</span>
-            ) : (
-              <span className="px-2 py-0.5 rounded-full bg-white/10 border border-white/15 text-[9px] font-bold uppercase tracking-widest text-brand">
-                Coming Soon
-              </span>
-            )}
-          </div>
-
-          <div className="flex items-center gap-3 mb-2">
-            <div className="w-10 h-10 rounded-xl bg-white/10 border border-white/15 text-brand flex items-center justify-center shrink-0">
-              <Sparkles size={18} />
-            </div>
-            <div>
-              <h2 className="font-serif font-normal text-xl text-white leading-tight">
-                AI Tutor
-              </h2>
-              <div
-                lang="bo"
-                className="font-tibetan text-lg text-brand/95 leading-[1.8] pb-0.5"
-              >
-                རིག་ནུས་དགེ་རྒན།
-              </div>
-            </div>
-          </div>
-
-          <p className="text-xs sm:text-[13px] text-white/80 leading-relaxed mb-4">
-            Practise speaking, reading, and grammar anytime with{" "}
-            <span className="text-white font-semibold">Gen-la</span>.
-          </p>
-
-          <div className="flex flex-wrap gap-1.5 mb-5">
-            {AI_TUTOR_CHIPS.map((chip) => (
-              <span
-                key={chip}
-                className="px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-medium text-white/90"
-              >
-                {chip}
-              </span>
-            ))}
-          </div>
-        </div>
-
-        <div className="pt-4 border-t border-white/10 flex items-center justify-between">
-          {isDevUnlocked ? (
-            <>
-              <span className="text-xs font-bold text-brand group-hover:text-brand-light transition-colors">
-                Open chat
-              </span>
-              <span className="w-7 h-7 rounded-full bg-brand text-ink flex items-center justify-center transition-transform group-hover:translate-x-0.5">
-                <ArrowRight size={14} />
-              </span>
-            </>
-          ) : (
-            <>
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-white/65">
-                <Clock size={13} className="text-brand/80" />
-                Coming Soon · Gen-la
-              </span>
-              <span className="text-[10px] font-bold uppercase tracking-widest text-white/40">
-                Preview
-              </span>
-            </>
-          )}
-        </div>
-      </div>
-    </>
-  );
+  const showAiTutor = !isChecking && isDevUnlocked;
 
   return (
     <div className="min-h-full flex flex-col justify-between animate-in fade-in duration-500">
@@ -424,23 +353,154 @@ export function WebDashboard({
             </div>
           </Link>
 
-          {/* CARD IV — AI TUTOR */}
-          {isDevUnlocked ? (
-            <Link
-              href="/dashboard/ai-tutor"
-              className="group bg-ink text-white border border-ink hover:border-brand rounded-2xl p-6 shadow-md hover:shadow-lg transition-all relative overflow-hidden flex flex-col justify-between"
-            >
-              {aiCardInner}
-            </Link>
-          ) : (
-            <div
-              aria-label="AI Tutor with Gen-la — Coming Soon"
-              className="bg-ink text-white border border-ink rounded-2xl p-6 shadow-md relative overflow-hidden flex flex-col justify-between select-none"
-            >
-              {aiCardInner}
+          {/* CARD IV — TREASURY OF LISTS */}
+          <Link
+            href="/dashboard/lists"
+            className="group bg-surface border border-border-subtle hover:border-brand rounded-2xl p-6 shadow-2xs hover:shadow-md transition-all flex flex-col justify-between"
+          >
+            <div>
+              <div className="flex items-center justify-between gap-2 mb-4">
+                <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-brand-dark">
+                  Tradition &amp; culture
+                </span>
+                <span className="font-serif text-xs text-ink-muted">IV</span>
+              </div>
+
+              <div className="flex items-center gap-3 mb-2">
+                <div className="w-10 h-10 rounded-xl bg-brand-light border border-brand/30 text-brand-dark flex items-center justify-center shrink-0">
+                  <ListOrdered size={18} />
+                </div>
+                <div>
+                  <h2 className="font-serif font-normal text-xl text-ink leading-tight">
+                    Treasury of Lists
+                  </h2>
+                  <div
+                    lang="bo"
+                    className="font-tibetan text-lg text-ink-light leading-[1.85] pb-0.5"
+                  >
+                    གྲངས་འདྲེན་གྱི་མཛོད།
+                  </div>
+                </div>
+              </div>
+
+              <p className="text-xs sm:text-[13px] text-ink-light leading-relaxed mb-5">
+                Explore traditional numbered collections with study cards,
+                recall quizzes, practice, and mastery checks.
+              </p>
             </div>
-          )}
+
+            <div>
+              <div className="mb-4">
+                <div className="flex items-center justify-between text-[11px] font-semibold mb-1.5">
+                  <span className="text-ink">
+                    {CULTURAL_ITEM_TOTAL_COUNT} study items
+                  </span>
+                  <span className="text-ink-muted tabular-nums">
+                    {listsMastered} / {CULTURAL_LIST_TOTAL_COUNT}
+                  </span>
+                </div>
+                <SegmentedProgress
+                  value={listsMastered}
+                  total={CULTURAL_LIST_TOTAL_COUNT}
+                  label={`${listsMastered} of ${CULTURAL_LIST_TOTAL_COUNT} collections mastered`}
+                />
+              </div>
+
+              <div className="pt-4 border-t border-border-subtle/80 flex items-center justify-between">
+                <span className="text-xs font-bold text-ink group-hover:text-brand-dark transition-colors">
+                  Explore lists
+                </span>
+                <span className="w-7 h-7 rounded-full bg-paper border border-border-subtle group-hover:bg-brand group-hover:border-brand text-ink flex items-center justify-center transition-all group-hover:translate-x-0.5">
+                  <ArrowRight size={14} />
+                </span>
+              </div>
+            </div>
+          </Link>
         </div>
+
+        {/* 2b. Full-Width Horizontal AI Tutor Card (V) — Strictly Developer Access Only */}
+        {showAiTutor && (
+          <Link
+            href="/dashboard/ai-tutor"
+            className="group mb-8 block bg-ink text-white border border-ink hover:border-brand rounded-2xl p-6 sm:p-7 shadow-md hover:shadow-lg transition-all relative overflow-hidden"
+          >
+            <img
+              src="/motif_mandala_gold.png"
+              alt=""
+              aria-hidden="true"
+              className="pointer-events-none select-none absolute -right-12 -top-12 w-56 h-56 object-contain opacity-[0.07] transition-transform duration-500 group-hover:scale-105"
+            />
+            <div className="relative z-10 grid gap-6 md:grid-cols-[minmax(0,1.25fr)_minmax(0,0.85fr)] md:items-center">
+              <div>
+                <div className="flex items-center gap-3 mb-3">
+                  <div className="w-10 h-10 rounded-xl bg-white/10 border border-white/15 text-brand flex items-center justify-center shrink-0">
+                    <Sparkles size={18} />
+                  </div>
+                  <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-brand">
+                    Practice partner
+                  </span>
+                  <span className="px-2 py-0.5 rounded-full bg-white/10 border border-white/15 text-[9px] font-bold uppercase tracking-widest text-brand">
+                    Dev Only
+                  </span>
+                  <span className="ml-auto font-serif text-sm italic text-white/50">
+                    V
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                  <h2 className="font-serif font-normal text-2xl sm:text-3xl text-white leading-tight">
+                    AI Tutor
+                  </h2>
+                  <span
+                    lang="bo"
+                    className="font-tibetan text-xl text-brand/95 leading-[1.85]"
+                  >
+                    སློབ་སྟོན་པ།
+                  </span>
+                </div>
+
+                <p className="mt-2.5 max-w-2xl text-xs sm:text-sm text-white/80 leading-relaxed">
+                  Talk it through with{" "}
+                  <span className="text-white font-semibold">Lobsang</span>. Ask
+                  him to quiz you on this week&apos;s vocabulary, roleplay
+                  ordering tea, or explain a grammar point again.
+                </p>
+              </div>
+
+              <div className="border-t border-white/15 pt-5 md:border-l md:border-t-0 md:pl-7 md:pt-0 flex flex-col justify-between gap-4">
+                <div>
+                  <div className="flex items-baseline justify-between gap-2 mb-3">
+                    <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/70">
+                      Try asking
+                    </span>
+                    <span className="font-serif italic text-sm text-brand">
+                      Lobsang
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {AI_TUTOR_CHIPS.map((chip) => (
+                      <span
+                        key={chip}
+                        className="px-3 py-1.5 rounded-full bg-white/10 border border-white/20 text-[10px] font-bold uppercase tracking-[0.12em] text-white/90"
+                      >
+                        {chip}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="pt-3 border-t border-white/10 flex items-center justify-between">
+                  <span className="text-xs sm:text-sm font-bold text-brand group-hover:text-brand-light transition-colors">
+                    Open chat
+                  </span>
+                  <span className="w-8 h-8 rounded-full bg-brand text-ink flex items-center justify-center transition-transform group-hover:translate-x-0.5">
+                    <ArrowRight size={15} />
+                  </span>
+                </div>
+              </div>
+            </div>
+          </Link>
+        )}
 
         {/* 3. Compact Resume Where You Left Off Banner */}
         <div className="bg-surface border border-border-subtle rounded-2xl p-5 sm:p-6 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-5">

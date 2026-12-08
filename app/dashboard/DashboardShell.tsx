@@ -19,6 +19,7 @@ import {
   BookOpen,
   MessagesSquare,
   BookOpenText,
+  ListOrdered,
   Dumbbell,
   BarChart2,
   User,
@@ -127,6 +128,7 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
     { name: "Lessons", href: "/dashboard/lessons", icon: BookOpen },
     { name: "Phrases", href: "/dashboard/phrases", icon: MessagesSquare },
     { name: "Stories", href: "/dashboard/stories", icon: BookOpenText },
+    { name: "Treasury of Lists", href: "/dashboard/lists", icon: ListOrdered },
     { name: "Progress", href: "/dashboard/progress", icon: BarChart2 },
   ];
   const ownerItems = isPaymentsOwner

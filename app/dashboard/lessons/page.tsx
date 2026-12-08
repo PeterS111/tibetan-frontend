@@ -2,17 +2,34 @@
 "use client";
 
 import { useUser, useAuth } from "@clerk/clerk-react";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { usePlatform } from "@/hooks/usePlatform";
 import { MobileLessons } from "@/app/components/dashboard/MobileLessons";
 import { WebLessonsHub } from "@/app/components/dashboard/WebLessonsHub";
 import { FALLBACK_MODULES, mergeWithFallbackModules } from "@/app/data/syllabus";
 
-export default function LessonsPageRouter() {
+type HubParam = "beginner-1" | "beginner-2" | null;
+
+function parseHubParam(raw: string | null): HubParam {
+  if (!raw) return null;
+  const normalized = raw.trim().toLowerCase();
+  if (normalized === "beginner-1" || normalized === "beginner1") {
+    return "beginner-1";
+  }
+  if (normalized === "beginner-2" || normalized === "beginner2") {
+    return "beginner-2";
+  }
+  return null;
+}
+
+function LessonsPageRouterInner() {
   const { user, isLoaded } = useUser();
   const { getToken } = useAuth();
   const { isNative, isReady } = usePlatform();
+  const searchParams = useSearchParams();
+  const initialHub = parseHubParam(searchParams.get("hub"));
 
   const [modules, setModules] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -76,7 +93,7 @@ export default function LessonsPageRouter() {
   }
 
   if (isNative) {
-    return <MobileLessons modules={modules} />;
+    return <MobileLessons modules={modules} initialHub={initialHub} />;
   }
 
   const sorted = [...modules].sort(
@@ -99,6 +116,21 @@ export default function LessonsPageRouter() {
       modules={sorted}
       nextModule={nextModule}
       isBrandNew={isBrandNew}
+      initialHub={initialHub}
     />
+  );
+}
+
+export default function LessonsPageRouter() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex items-center justify-center h-[60vh]">
+          <Loader2 size={40} className="animate-spin text-brand" />
+        </div>
+      }
+    >
+      <LessonsPageRouterInner />
+    </Suspense>
   );
 }

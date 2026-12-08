@@ -132,7 +132,7 @@ export function MobileLesson8() {
       }
     } else {
       if (typeof window !== "undefined") localStorage.setItem(`tibetan_mobile_lesson_${MODULE_ID}_step`, "0");
-      router.push("/dashboard/lessons");
+      router.push("/dashboard/lessons?hub=beginner-2");
     }
   };
 
@@ -149,7 +149,7 @@ export function MobileLesson8() {
 
   const handleClose = () => {
     stopAudio();
-    router.push("/dashboard/lessons");
+    router.push("/dashboard/lessons?hub=beginner-2");
   };
 
   const filteredVocab = useMemo(
@@ -651,7 +651,7 @@ export function MobileLesson8() {
               playingItem={playingItem}
               playErrorBeep={playErrorBeep}
               isUnlockTest={true}
-              nextLessonPath="/dashboard/lessons"
+              nextLessonPath="/dashboard/lessons/9"
               onPass={() => markComplete(7)}
               hideHeader={true}
             />

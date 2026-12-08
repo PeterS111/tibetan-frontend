@@ -75,7 +75,7 @@ export function MobileLesson5() {
 
   const handleClose = () => {
     stopAudio();
-    router.push("/dashboard/lessons");
+    router.push("/dashboard/lessons?hub=beginner-1");
   };
 
   const practiceGroups = useMemo(() => [

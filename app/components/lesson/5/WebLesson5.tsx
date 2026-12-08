@@ -118,8 +118,10 @@ export default function WebLesson5() {
       <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 md:py-12">
         
 
-        <div className="mb-6 flex items-center gap-2 text-eyebrow">
-          <Link href="/dashboard/lessons" className="hover:text-ink transition-colors">My Steps</Link>
+        <div className="mb-6 flex flex-wrap items-center gap-2 text-eyebrow">
+          <Link href="/dashboard/lessons" className="hover:text-ink transition-colors">All Courses</Link>
+          <ChevronRight className="size-3" />
+          <Link href="/dashboard/lessons?hub=beginner-1" className="hover:text-ink transition-colors">Beginner 1</Link>
           <ChevronRight className="size-3" />
           <span>Unit 05</span>
           <ChevronRight className="size-3" />

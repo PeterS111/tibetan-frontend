@@ -172,26 +172,34 @@ interface WebLessonsHubProps {
   modules: any[];
   nextModule: any;
   isBrandNew: boolean;
+  initialHub?: "beginner-1" | "beginner-2" | null;
 }
 
 export function WebLessonsHub({
   modules,
   nextModule,
   isBrandNew,
+  initialHub = null,
 }: WebLessonsHubProps) {
   const { isDevUnlocked } = useDevBypass();
   const [activeView, setActiveView] = useState<
     "progression" | "beginner1_hub" | "beginner2_hub"
-  >("progression");
+  >(() => {
+    if (initialHub === "beginner-2") return "beginner2_hub";
+    if (initialHub === "beginner-1") return "beginner1_hub";
+    return "progression";
+  });
 
-  // Support direct return links such as /dashboard/lessons?hub=beginner2 without SSR/Suspense constraints
+  // Sync activeView reactively when navigating via ?hub=beginner-1 | beginner-2 or /dashboard/lessons
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    const params = new URLSearchParams(window.location.search);
-    const hub = params.get("hub");
-    if (hub === "beginner2") setActiveView("beginner2_hub");
-    else if (hub === "beginner1") setActiveView("beginner1_hub");
-  }, []);
+    if (initialHub === "beginner-2") {
+      setActiveView("beginner2_hub");
+    } else if (initialHub === "beginner-1") {
+      setActiveView("beginner1_hub");
+    } else {
+      setActiveView("progression");
+    }
+  }, [initialHub]);
 
   const visibleModules = [...modules].sort(
     (a, b) => Number(a.module_id) - Number(b.module_id)
@@ -227,7 +235,7 @@ export function WebLessonsHub({
     const nextHub = levelId === 2 ? "beginner2_hub" : "beginner1_hub";
     setActiveView(nextHub);
     if (typeof window !== "undefined") {
-      const slug = levelId === 2 ? "beginner2" : "beginner1";
+      const slug = levelId === 2 ? "beginner-2" : "beginner-1";
       window.history.replaceState({}, "", `/dashboard/lessons?hub=${slug}`);
       window.scrollTo({ top: 0, behavior: "smooth" });
     }

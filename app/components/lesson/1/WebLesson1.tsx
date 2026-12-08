@@ -67,8 +67,10 @@ export function WebLesson1() {
         
 
         {/* Breadcrumb */}
-        <div className="mb-6 flex items-center gap-2 text-eyebrow">
-          <Link href="/dashboard/lessons" className="hover:text-ink transition-colors">My Steps</Link>
+        <div className="mb-6 flex flex-wrap items-center gap-2 text-eyebrow">
+          <Link href="/dashboard/lessons" className="hover:text-ink transition-colors">All Courses</Link>
+          <ChevronRight className="size-3" />
+          <Link href="/dashboard/lessons?hub=beginner-1" className="hover:text-ink transition-colors">Beginner 1</Link>
           <ChevronRight className="size-3" />
           <span>Unit 01</span>
           <ChevronRight className="size-3" />
@@ -445,8 +447,8 @@ export function WebLesson1() {
 
       <div className="fixed bottom-0 right-0 w-full md:w-[calc(100%-16rem)] bg-paper border-t border-border-subtle p-4 shadow-[0_-10px_40px_rgba(0,0,0,0.05)] z-40">
         <div className="max-w-5xl mx-auto flex items-center justify-between gap-4">
-          <Link href="/dashboard/lessons" className="hidden sm:flex items-center gap-2 text-sm font-bold text-ink-light hover:text-ink transition-colors">
-            <ChevronLeft size={16} /> Syllabus
+          <Link href="/dashboard/lessons?hub=beginner-1" className="hidden sm:flex items-center gap-2 text-sm font-bold text-ink-light hover:text-ink transition-colors">
+            <ChevronLeft size={16} /> Beginner 1 Hub
           </Link>
           {expandedStep !== STEPS.length - 1 && (
             <Button className="flex-1 sm:flex-none" onClick={() => markComplete(expandedStep)}>

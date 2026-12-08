@@ -108,7 +108,7 @@ export function MobileLesson1() {
 
   const handleClose = () => {
     stopAudio();
-    router.push("/dashboard/lessons");
+    router.push("/dashboard/lessons?hub=beginner-1");
   };
 
   // Filter consonants according to the active tab

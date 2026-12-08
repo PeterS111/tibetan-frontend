@@ -8,9 +8,9 @@ import {
   BookOpen,
   MessagesSquare,
   BookOpenText,
+  ListOrdered,
   Sparkles,
   ChevronRight,
-  Clock,
   Award,
 } from "lucide-react";
 import { useDevBypass } from "@/hooks/useDevBypass";
@@ -18,12 +18,15 @@ import { AnnouncementBanner } from "@/app/components/announcements/AnnouncementB
 import { isBeginner1Module } from "@/app/data/syllabus";
 import { computeUnitQuizPercent } from "@/app/lib/progressSummary";
 import {
+  CULTURAL_ITEM_TOTAL_COUNT,
+  CULTURAL_LIST_TOTAL_COUNT,
   PHRASE_TOTAL_CATEGORIES,
   PHRASE_TOTAL_COUNT,
   STORY_TOTAL_COUNT,
   computeActiveCourseSummary,
   readLocalHubProgress,
 } from "@/app/lib/hubProgress";
+import { CULTURAL_LIST_PROGRESS_EVENT } from "@/app/lib/culturalProgress";
 
 interface MobileHomeProps {
   nextModule: any;
@@ -43,19 +46,25 @@ export function MobileHome({
   activeStep,
   isBrandNew,
 }: MobileHomeProps) {
-  const { isDevUnlocked } = useDevBypass();
+  const { isDevUnlocked, isChecking } = useDevBypass();
   const [phrasesMastered, setPhrasesMastered] = useState(0);
   const [storiesUnderstood, setStoriesUnderstood] = useState(0);
+  const [listsMastered, setListsMastered] = useState(0);
 
   useEffect(() => {
     const syncLocal = () => {
       const counts = readLocalHubProgress();
       setPhrasesMastered(counts.phrasesMastered);
       setStoriesUnderstood(counts.storiesUnderstood);
+      setListsMastered(counts.listsMastered);
     };
     syncLocal();
     window.addEventListener("storage", syncLocal);
-    return () => window.removeEventListener("storage", syncLocal);
+    window.addEventListener(CULTURAL_LIST_PROGRESS_EVENT, syncLocal);
+    return () => {
+      window.removeEventListener("storage", syncLocal);
+      window.removeEventListener(CULTURAL_LIST_PROGRESS_EVENT, syncLocal);
+    };
   }, []);
 
   const isB2 = Number(nextModule?.module_id) >= 8;
@@ -293,61 +302,83 @@ export function MobileHome({
           </div>
         </Link>
 
-        {/* Card IV — AI Tutor */}
-        {isDevUnlocked ? (
-          <Link
-            href="/dashboard/ai-tutor"
-            className="bg-ink text-white rounded-2xl p-4 border border-ink shadow-sm active:scale-[0.98] transition-transform flex flex-col justify-between min-h-[146px] relative overflow-hidden"
-          >
-            <div className="relative z-10">
-              <div className="flex items-center justify-between mb-2.5">
-                <div className="w-8 h-8 rounded-xl bg-white/10 text-brand flex items-center justify-center">
-                  <Sparkles size={16} />
-                </div>
-                <ChevronRight size={15} className="text-brand" />
+        {/* Card IV — Treasury of Lists */}
+        <Link
+          href="/dashboard/lists"
+          className="bg-surface rounded-2xl p-4 border border-border-subtle shadow-2xs active:scale-[0.98] transition-transform flex flex-col justify-between min-h-[146px]"
+        >
+          <div>
+            <div className="flex items-center justify-between mb-2.5">
+              <div className="w-8 h-8 rounded-xl bg-brand-light text-brand-dark flex items-center justify-center">
+                <ListOrdered size={16} />
               </div>
-              <div className="font-serif text-base text-white leading-tight">
-                AI Tutor
-              </div>
-              <div
-                lang="bo"
-                className="font-tibetan text-[15px] text-brand/95 leading-[1.9] pb-0.5"
-              >
-                རིག་ནུས་དགེ་རྒན།
-              </div>
+              <ChevronRight size={15} className="text-ink-muted" />
             </div>
-            <div className="relative z-10 text-[10px] font-bold text-brand mt-2">
-              Open chat · Gen-la
+            <div className="font-serif text-base text-ink leading-tight">
+              Treasury of Lists
             </div>
-          </Link>
-        ) : (
-          <div className="bg-ink text-white rounded-2xl p-4 border border-ink shadow-sm flex flex-col justify-between min-h-[146px] relative overflow-hidden select-none">
-            <div className="relative z-10">
-              <div className="flex items-center justify-between mb-2.5">
-                <div className="w-8 h-8 rounded-xl bg-white/10 text-brand flex items-center justify-center">
-                  <Sparkles size={16} />
-                </div>
-                <span className="text-[8px] font-bold uppercase tracking-widest px-1.5 py-0.5 rounded-full bg-white/10 text-brand">
-                  Soon
-                </span>
-              </div>
-              <div className="font-serif text-base text-white leading-tight">
-                AI Tutor
-              </div>
-              <div
-                lang="bo"
-                className="font-tibetan text-[15px] text-brand/95 leading-[1.9] pb-0.5"
-              >
-                རིག་ནུས་དགེ་རྒན།
-              </div>
-            </div>
-            <div className="relative z-10 inline-flex items-center gap-1 text-[10px] font-semibold text-white/65 mt-2">
-              <Clock size={11} className="text-brand/80" />
-              Coming Soon
+            <div
+              lang="bo"
+              className="font-tibetan text-[15px] text-ink-light leading-[1.9] pb-0.5"
+            >
+              གྲངས་འདྲེན་གྱི་མཛོད།
             </div>
           </div>
-        )}
+          <div className="mt-2">
+            <div className="flex items-center justify-between text-[10px] font-semibold text-ink-muted mb-1">
+              <span>{CULTURAL_ITEM_TOTAL_COUNT} items</span>
+              <span>
+                {listsMastered}/{CULTURAL_LIST_TOTAL_COUNT}
+              </span>
+            </div>
+            <div className="h-1 bg-surface-muted rounded-full overflow-hidden">
+              <div
+                className="h-full bg-brand rounded-full"
+                style={{
+                  width: `${Math.round(
+                    (listsMastered / Math.max(CULTURAL_LIST_TOTAL_COUNT, 1)) *
+                      100
+                  )}%`,
+                }}
+              />
+            </div>
+          </div>
+        </Link>
       </div>
+
+      {/* Card V — AI Tutor (Strictly Developer Access Only) */}
+      {!isChecking && isDevUnlocked && (
+        <Link
+          href="/dashboard/ai-tutor"
+          className="mb-4 bg-ink text-white rounded-2xl p-4 border border-ink shadow-sm active:scale-[0.98] transition-transform flex items-center justify-between gap-3 relative overflow-hidden"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-white/10 border border-white/15 text-brand flex items-center justify-center shrink-0">
+              <Sparkles size={18} />
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <span className="font-serif text-base text-white leading-tight">
+                  AI Tutor
+                </span>
+                <span className="text-[8px] font-bold uppercase tracking-widest px-1.5 py-0.5 rounded-full bg-white/10 text-brand">
+                  Dev
+                </span>
+              </div>
+              <div
+                lang="bo"
+                className="font-tibetan text-[15px] text-brand/95 leading-[1.85]"
+              >
+                སློབ་སྟོན་པ།
+              </div>
+              <div className="text-[11px] text-white/75 truncate">
+                Open chat with Lobsang
+              </div>
+            </div>
+          </div>
+          <ChevronRight size={18} className="text-brand shrink-0" />
+        </Link>
+      )}
     </div>
   );
 }

@@ -103,7 +103,7 @@ export function MobileLesson9() {
       }
     } else {
       if (typeof window !== "undefined") localStorage.setItem(`tibetan_mobile_lesson_${MODULE_ID}_step`, "0");
-      router.push("/dashboard/lessons");
+      router.push("/dashboard/lessons?hub=beginner-2");
     }
   };
 
@@ -116,7 +116,7 @@ export function MobileLesson9() {
     }
   };
 
-  const handleClose = () => { stopAudio(); router.push("/dashboard/lessons"); };
+  const handleClose = () => { stopAudio(); router.push("/dashboard/lessons?hub=beginner-2"); };
 
   const filteredVocab = useMemo(
     () => (vocabFilter === "all" ? VOCAB : VOCAB.filter((v) => v.category === vocabFilter)),
@@ -370,7 +370,7 @@ export function MobileLesson9() {
       case 12:
         return (
           <div className="pb-6">
-            <QuizModule moduleId={9} title="Final Test" intro="40 questions across numbers, linking particles, weekdays, clock time, phrases, and dialogues. Score 80% or higher to pass." questions={finalQuiz} playAudio={playAudio} stopAudio={stopAudio} playingItem={playingItem} playErrorBeep={playErrorBeep} isUnlockTest={true} nextLessonPath="/dashboard/lessons" onPass={() => markComplete(7)} hideHeader={true} />
+            <QuizModule moduleId={9} title="Final Test" intro="40 questions across numbers, linking particles, weekdays, clock time, phrases, and dialogues. Score 80% or higher to pass." questions={finalQuiz} playAudio={playAudio} stopAudio={stopAudio} playingItem={playingItem} playErrorBeep={playErrorBeep} isUnlockTest={true} nextLessonPath="/dashboard/lessons?hub=beginner-2" onPass={() => markComplete(7)} hideHeader={true} />
           </div>
         );
     }

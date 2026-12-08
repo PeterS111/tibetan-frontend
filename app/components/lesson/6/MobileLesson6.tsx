@@ -82,7 +82,7 @@ export function MobileLesson6() {
 
   const handleClose = () => {
     stopAudio();
-    router.push("/dashboard/lessons");
+    router.push("/dashboard/lessons?hub=beginner-1");
   };
 
   const closeSuffixInspector = () => {

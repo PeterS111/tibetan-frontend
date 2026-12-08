@@ -1,7 +1,7 @@
 // app/components/dashboard/MobileLessons.tsx
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Check, Play, Lock, Star, Clock, Award, ArrowRight } from "lucide-react";
 import { useDevBypass } from "@/hooks/useDevBypass";
@@ -16,15 +16,28 @@ import {
   getDisplayUnitNumber,
 } from "@/app/data/syllabus";
 
-export function MobileLessons({ modules }: any) {
+export function MobileLessons({
+  modules,
+  initialHub = null,
+}: {
+  modules: any[];
+  initialHub?: "beginner-1" | "beginner-2" | null;
+}) {
   const { isDevUnlocked } = useDevBypass();
   const [selectedCourse, setSelectedCourse] = useState<"b1" | "b2">(() => {
+    if (initialHub === "beginner-1") return "b1";
+    if (initialHub === "beginner-2") return "b2";
     if (typeof window !== "undefined") {
       const last = parseInt(localStorage.getItem("tibetan_last_active_lesson") || "1", 10);
       if (last >= 8) return "b2";
     }
     return "b1";
   });
+
+  useEffect(() => {
+    if (initialHub === "beginner-1") setSelectedCourse("b1");
+    else if (initialHub === "beginner-2") setSelectedCourse("b2");
+  }, [initialHub]);
 
   const sorted = [...modules].sort((a, b) => Number(a.module_id) - Number(b.module_id));
   const visibleModules =
