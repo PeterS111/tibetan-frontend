@@ -54,22 +54,22 @@ export function ThemeCheckWorkspace({ check }: { check: ThemeCheck }) {
           </Link>
         </div>
 
-        <section className="rounded-2xl bg-ink p-6 text-white shadow-md sm:p-8">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <section className="rounded-2xl bg-ink p-4 text-white shadow-md sm:p-8">
+          <div className="flex flex-col gap-3 sm:gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div className="min-w-0">
               <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-brand">
                 {check.category ? "Theme mastery check" : "All five themes"}
               </p>
               <p
                 lang="bo"
-                className="mt-3 font-tibetan text-2xl leading-[1.9] text-brand"
+                className="mt-1.5 sm:mt-3 font-tibetan text-xl sm:text-2xl leading-[1.9] text-brand"
               >
                 {check.tibetan}
               </p>
-              <h1 className="font-serif font-normal text-3xl leading-tight sm:text-4xl">
+              <h1 className="font-serif font-normal text-2xl leading-tight sm:text-4xl">
                 {heading}
               </h1>
-              <p className="mt-3 max-w-2xl text-sm leading-relaxed text-white/75">
+              <p className="mt-2 sm:mt-3 max-w-2xl text-xs sm:text-sm leading-relaxed text-white/75">
                 {check.category
                   ? `${check.questionCount} questions drawn from all ${check.lists.length} collections in this theme. Score 80% or higher to earn the theme badge.`
                   : `One question from each of the ${check.lists.length} collections across all five themes. Score 80% or higher to earn the Grand Treasury badge.`}
@@ -81,7 +81,7 @@ export function ThemeCheckWorkspace({ check }: { check: ThemeCheck }) {
               </span>
             )}
           </div>
-          <div className="mt-6 grid grid-cols-3 gap-3 border-t border-white/15 pt-5 text-center">
+          <div className="mt-4 sm:mt-6 grid grid-cols-3 gap-3 border-t border-white/15 pt-3.5 sm:pt-5 text-center">
             <Info label="Questions" value={String(exercises.length)} />
             <Info label="Pass mark" value="80%" />
             <Info

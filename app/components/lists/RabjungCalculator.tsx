@@ -13,8 +13,8 @@ export function RabjungCalculator() {
     <section className="mt-6 overflow-hidden rounded-2xl bg-ink text-white shadow-md">
       <div className="grid gap-6 p-6 sm:p-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
         <div>
-          <p className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.22em] text-brand">
-            <Calculator className="size-4" /> Interactive tool · Rabjung calculator
+          <p className="inline-flex items-start sm:items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] sm:tracking-[0.22em] text-brand">
+            <Calculator className="size-4 shrink-0" /> Interactive tool · Rabjung calculator
           </p>
           <h2 className="mt-3 font-serif font-normal text-2xl text-white">
             Find your Tibetan element and animal year

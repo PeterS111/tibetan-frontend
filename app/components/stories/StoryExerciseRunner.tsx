@@ -138,8 +138,8 @@ export function StoryExerciseRunner({
 
   return (
     <div className="rounded-2xl border border-border-subtle bg-surface p-6 lg:p-8 shadow-sm">
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4">
-        <p className="min-w-0 truncate text-[11px] font-bold uppercase tracking-[0.2em] text-brand-dark">
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+        <p className="text-[11px] font-bold uppercase tracking-[0.12em] sm:tracking-[0.2em] text-brand-dark">
           {KIND_LABEL[ex.kind]}
         </p>
         <p className="shrink-0 text-xs sm:text-sm font-medium text-ink-muted tabular-nums">

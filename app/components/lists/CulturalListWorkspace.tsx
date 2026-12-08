@@ -59,6 +59,7 @@ export function CulturalListWorkspace({ list }: { list: CulturalList }) {
   const [activeTab, setActiveTab] = useState<WorkspaceTab>("study");
   const [reviewSessionIds, setReviewSessionIds] = useState<string[]>([]);
   const answers = useRef(new Map<string, CulturalResult>());
+  const workspaceRef = useRef<HTMLDivElement>(null);
   const { record, setLearned, savePractice, saveMastery } =
     useCulturalListProgress(list.id);
 
@@ -86,7 +87,14 @@ export function CulturalListWorkspace({ list }: { list: CulturalList }) {
     if (tab === "review") setReviewSessionIds(reviewIds);
     setActiveTab(tab);
     if (typeof window !== "undefined") {
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      const scroller = workspaceRef.current?.closest(
+        "main, .overflow-y-auto"
+      ) as HTMLElement | null;
+      if (scroller && scroller.scrollTop > 0) {
+        scroller.scrollTo({ top: 0, behavior: "smooth" });
+      } else {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
     }
   };
 
@@ -103,12 +111,13 @@ export function CulturalListWorkspace({ list }: { list: CulturalList }) {
 
   return (
     <div
+      ref={workspaceRef}
       className={`min-h-full flex flex-col justify-between animate-in fade-in duration-300 ${
-        isNative ? "px-4 pt-8 pb-8" : ""
+        isNative ? "px-4 pt-6 pb-8" : ""
       }`}
     >
       <div className="mx-auto w-full max-w-5xl">
-        <div className="mb-5">
+        <div className="mb-3 sm:mb-5">
           <Link
             href="/dashboard/lists"
             className="inline-flex min-h-11 -my-2.5 items-center gap-2 py-2.5 text-[11px] font-bold uppercase tracking-[0.16em] text-ink-muted hover:text-ink transition-colors"
@@ -118,12 +127,14 @@ export function CulturalListWorkspace({ list }: { list: CulturalList }) {
         </div>
 
         {/* Collection Hero Card */}
-        <section className="rounded-2xl border border-border-subtle bg-surface p-6 shadow-sm sm:p-8">
-          <div className="flex flex-col gap-5 md:flex-row md:items-start md:justify-between">
+        <section className="rounded-2xl border border-border-subtle bg-surface p-4 shadow-sm sm:p-8">
+          <div className="flex flex-col gap-4 sm:gap-5 md:flex-row md:items-start md:justify-between">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-brand-dark">
                 <span>{list.category}</span>
-                <span aria-hidden="true">·</span>
+                <span aria-hidden="true" className="hidden sm:inline">
+                  ·
+                </span>
                 <span className="rounded-full bg-brand-light border border-brand/30 px-2.5 py-0.5 tracking-normal text-ink">
                   {list.count === list.items.length
                     ? `${list.items.length} study items`
@@ -132,17 +143,17 @@ export function CulturalListWorkspace({ list }: { list: CulturalList }) {
               </div>
               <p
                 lang="bo"
-                className="mt-4 font-tibetan text-3xl leading-[1.9] text-ink/85"
+                className="mt-2.5 sm:mt-4 font-tibetan text-2xl sm:text-3xl leading-[1.9] text-ink/85"
               >
                 {list.tibetan}
               </p>
-              <h1 className="mt-1 font-serif font-normal text-3xl leading-tight text-ink sm:text-5xl">
+              <h1 className="mt-0.5 sm:mt-1 font-serif font-normal text-3xl leading-tight text-ink sm:text-5xl">
                 {list.title}
               </h1>
-              <p className="mt-2 text-sm italic text-ink-light">
+              <p className="mt-1 sm:mt-2 text-sm italic text-ink-light">
                 {list.phonetic}
               </p>
-              <p className="mt-4 max-w-3xl text-sm leading-relaxed text-ink-light sm:text-base">
+              <p className="mt-2.5 sm:mt-4 max-w-3xl text-sm leading-relaxed text-ink-light sm:text-base">
                 {list.desc}
               </p>
             </div>
@@ -152,7 +163,7 @@ export function CulturalListWorkspace({ list }: { list: CulturalList }) {
               </span>
             )}
           </div>
-          <div className="mt-7 grid gap-3 border-t border-border-subtle pt-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+          <div className="mt-4 sm:mt-7 grid gap-2.5 sm:gap-3 border-t border-border-subtle pt-4 sm:pt-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
             <SegmentedProgress
               value={learnedCount}
               total={list.items.length}
@@ -168,7 +179,7 @@ export function CulturalListWorkspace({ list }: { list: CulturalList }) {
         {list.id === "rabjung-cycle" && <RabjungCalculator />}
 
         {/* 4-Step Tab Bar */}
-        <div className="mt-7 border-b border-border-subtle">
+        <div className="mt-4 sm:mt-7 border-b border-border-subtle">
           <div
             role="tablist"
             aria-label="Cultural list learning steps"
@@ -220,7 +231,7 @@ export function CulturalListWorkspace({ list }: { list: CulturalList }) {
           id={`cultural-panel-${activeTab}`}
           role="tabpanel"
           aria-labelledby={`cultural-tab-${activeTab}`}
-          className="pt-7"
+          className="pt-5 sm:pt-7"
         >
           {activeTab === "study" && (
             <StudyPanel
@@ -420,7 +431,7 @@ function StudyPanel({
         <div
           role="group"
           aria-label="Study mode"
-          className="flex shrink-0 self-start sm:self-auto rounded-xl border border-border-subtle bg-surface p-1 shadow-2xs"
+          className="grid w-full grid-cols-2 sm:flex sm:w-auto shrink-0 rounded-xl border border-border-subtle bg-surface p-1 shadow-2xs"
         >
           {(["study", "recall"] as const).map((value) => (
             <button

@@ -178,8 +178,8 @@ export default function TreasuryOfListsPage() {
         </section>
 
         {/* Category & Number Filters */}
-        <section aria-label="Collection filters" className="py-6">
-          <div className="flex flex-wrap gap-2">
+        <section aria-label="Collection filters" className="py-5 sm:py-6">
+          <div className="flex flex-nowrap gap-2 overflow-x-auto pb-1 -mx-4 px-4 md:mx-0 md:px-0 md:flex-wrap md:overflow-visible [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {(["All", ...CULTURAL_CATEGORIES] as CategoryFilter[]).map(
               (entry) => {
                 const active = category === entry;
@@ -217,11 +217,11 @@ export default function TreasuryOfListsPage() {
           </div>
 
           <div className="mt-3.5 flex flex-col gap-4 rounded-2xl border border-border-subtle bg-surface p-4 shadow-2xs lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-3">
+            <div className="flex min-w-0 items-center gap-2 sm:gap-3">
               <span className="shrink-0 text-[10px] font-bold uppercase tracking-widest text-ink-muted">
                 By number
               </span>
-              <div className="flex flex-wrap gap-1">
+              <div className="flex flex-nowrap gap-1 overflow-x-auto pb-0.5 lg:flex-wrap lg:overflow-visible [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 {NUMBER_FILTERS.map((entry) => (
                   <button
                     key={String(entry)}
@@ -291,7 +291,7 @@ export default function TreasuryOfListsPage() {
               {/* Left: Collapsible Subject Accordions */}
               <nav
                 aria-label="Treasury subjects"
-                className="max-h-[28rem] space-y-4 overflow-y-auto pr-1 custom-scrollbar md:max-h-[70vh]"
+                className="space-y-4 md:max-h-[70vh] md:overflow-y-auto md:pr-1 custom-scrollbar"
               >
                 {CULTURAL_CATEGORIES.map((subject) => {
                   const lists = filtered.filter(
@@ -584,9 +584,9 @@ export default function TreasuryOfListsPage() {
 
 function Stat({ value, label }: { value: string; label: string }) {
   return (
-    <div className="px-3 text-center sm:px-5">
+    <div className="px-1.5 text-center sm:px-5">
       <p className="font-serif text-2xl text-ink tabular-nums">{value}</p>
-      <p className="mt-1 text-[9px] font-bold uppercase tracking-widest text-ink-muted">
+      <p className="mt-1 text-[9px] font-bold uppercase tracking-wider sm:tracking-widest whitespace-nowrap text-ink-muted">
         {label}
       </p>
     </div>
