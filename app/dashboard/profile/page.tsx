@@ -26,6 +26,7 @@ import {
   MessageSquarePlus,
   Trash2,
   AlertTriangle,
+  ShoppingBag,
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { usePlatform } from "@/hooks/usePlatform";
@@ -413,7 +414,53 @@ export default function ProfilePage() {
         )}
       </div>
 
-      {/* 4. Support & About */}
+      {/* 4. Shop & Support (Mobile Web & Desktop Web only — hidden in native Capacitor builds) */}
+      {!isCapacitor && (
+        <>
+          <div className="text-[11px] font-bold uppercase tracking-widest text-ink-muted mb-3 pl-2">
+            Shop &amp; Support
+          </div>
+          <div className={menuGroupClass}>
+            <Link
+              href="/shop"
+              className={`${menuItemClass} min-h-[56px] border-b border-border-subtle`}
+            >
+              <div className="flex items-center gap-3 text-ink min-w-0">
+                <div className="w-8 h-8 rounded-full bg-brand-light text-brand-dark flex items-center justify-center shrink-0">
+                  <ShoppingBag size={16} />
+                </div>
+                <div className="min-w-0">
+                  <div className="font-medium text-[15px] leading-tight">
+                    Loplao Shop
+                  </div>
+                  <div className="text-xs text-ink-muted truncate">
+                    Books, playing cards &amp; mugs
+                  </div>
+                </div>
+              </div>
+              <ChevronRight size={18} className="text-ink-muted shrink-0" />
+            </Link>
+            <Link href="/donate" className={`${menuItemClass} min-h-[56px]`}>
+              <div className="flex items-center gap-3 text-ink min-w-0">
+                <div className="w-8 h-8 rounded-full bg-rose-50 text-rose-500 flex items-center justify-center shrink-0">
+                  <Heart size={16} />
+                </div>
+                <div className="min-w-0">
+                  <div className="font-medium text-[15px] leading-tight">
+                    Donate to Project
+                  </div>
+                  <div className="text-xs text-ink-muted truncate">
+                    Support Tibetan learning &amp; heritage
+                  </div>
+                </div>
+              </div>
+              <ChevronRight size={18} className="text-ink-muted shrink-0" />
+            </Link>
+          </div>
+        </>
+      )}
+
+      {/* 5. Support & About */}
       <div className="text-[11px] font-bold uppercase tracking-widest text-ink-muted mb-3 pl-2">
         About &amp; Help
       </div>
@@ -445,10 +492,7 @@ export default function ProfilePage() {
           </div>
           <ChevronRight size={18} className="text-ink-muted" />
         </Link>
-        <Link
-          href="/support"
-          className={`${menuItemClass} ${!isCapacitor ? "border-b border-border-subtle" : ""}`}
-        >
+        <Link href="/support" className={menuItemClass}>
           <div className="flex items-center gap-3 text-ink">
             <div className="w-8 h-8 rounded-full bg-surface-muted text-ink-muted flex items-center justify-center">
               <HelpCircle size={16} />
@@ -457,17 +501,6 @@ export default function ProfilePage() {
           </div>
           <ChevronRight size={18} className="text-ink-muted" />
         </Link>
-        {!isCapacitor && (
-          <Link href="/donate" className={menuItemClass}>
-            <div className="flex items-center gap-3 text-ink">
-              <div className="w-8 h-8 rounded-full bg-rose-50 text-rose-500 flex items-center justify-center">
-                <Heart size={16} />
-              </div>
-              <span className="font-medium text-[15px]">Donate to Project</span>
-            </div>
-            <ChevronRight size={18} className="text-ink-muted" />
-          </Link>
-        )}
       </div>
 
       {/* 5. Legal */}

@@ -9,6 +9,8 @@ import {
   Loader2,
   CheckCircle2,
   ShieldCheck,
+  Menu,
+  X,
 } from "lucide-react";
 import {
   SignedIn,
@@ -57,6 +59,7 @@ export default function DonatePage() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isSuccess, setIsSuccess] = useState(false);
   const [donationRef, setDonationRef] = useState<string | null>(null);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -142,15 +145,15 @@ export default function DonatePage() {
           1. FIXED TOP NAVIGATION BAR
       ==================================================================== */}
       <nav className="fixed top-0 left-0 right-0 w-full z-50 bg-ink/95 backdrop-blur-md border-b border-white/10 text-white">
-        <div className="max-w-6xl mx-auto px-6 h-20 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-3.5 group">
+        <div className="max-w-6xl mx-auto px-3 sm:px-6 h-20 flex items-center justify-between gap-2">
+          <Link href="/" className="flex items-center gap-2 sm:gap-3.5 group shrink-0">
             <img
               src="/icon_t.png"
               onError={(e) => {
                 e.currentTarget.src = "/icon.png";
               }}
               alt="Loplao Logo"
-              className="w-10 h-10 object-contain brightness-0 invert opacity-95 group-hover:opacity-100 transition-opacity"
+              className="w-8 h-8 sm:w-10 sm:h-10 object-contain brightness-0 invert opacity-95 group-hover:opacity-100 transition-opacity"
             />
             <div className="flex flex-col justify-center">
               <span className="font-tibetan text-base leading-none text-brand tracking-wide pb-1">
@@ -187,15 +190,15 @@ export default function DonatePage() {
             </Link>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
             <SignedOut>
               <SignInButton mode="modal">
-                <button className="px-4 py-2 text-xs sm:text-sm font-medium text-white border border-white/30 hover:border-white hover:bg-white/10 rounded-lg transition-all cursor-pointer">
+                <button className="hidden min-[400px]:inline-flex items-center justify-center px-3 sm:px-4 min-h-[44px] text-xs sm:text-sm font-medium text-white border border-white/30 hover:border-white hover:bg-white/10 rounded-lg transition-all whitespace-nowrap cursor-pointer">
                   Log in
                 </button>
               </SignInButton>
               <SignUpButton mode="modal">
-                <button className="px-5 py-2 text-xs sm:text-sm font-bold bg-brand hover:bg-brand-dark text-ink rounded-lg transition-all shadow-sm cursor-pointer">
+                <button className="inline-flex items-center justify-center px-3 sm:px-5 min-h-[44px] text-xs sm:text-sm font-bold bg-brand hover:bg-brand-dark text-ink rounded-lg transition-all shadow-sm whitespace-nowrap cursor-pointer">
                   Sign up
                 </button>
               </SignUpButton>
@@ -203,13 +206,64 @@ export default function DonatePage() {
 
             <SignedIn>
               <Link href="/dashboard">
-                <button className="px-5 py-2.5 text-xs sm:text-sm font-bold bg-brand hover:bg-brand-dark text-ink rounded-lg transition-all shadow-sm flex items-center gap-2 cursor-pointer">
-                  Dashboard <ArrowRight size={15} strokeWidth={2.5} />
+                <button className="px-3 sm:px-5 min-h-[44px] text-xs sm:text-sm font-bold bg-brand hover:bg-brand-dark text-ink rounded-lg transition-all shadow-sm flex items-center gap-1.5 sm:gap-2 whitespace-nowrap cursor-pointer">
+                  App <ArrowRight size={15} strokeWidth={2.5} />
                 </button>
               </Link>
             </SignedIn>
+
+            <button
+              type="button"
+              onClick={() => setIsMobileMenuOpen((prev) => !prev)}
+              aria-label={isMobileMenuOpen ? "Close menu" : "Open menu"}
+              aria-expanded={isMobileMenuOpen}
+              className="md:hidden min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg border border-white/25 hover:border-white hover:bg-white/10 text-white transition-all cursor-pointer"
+            >
+              {isMobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
+            </button>
           </div>
         </div>
+
+        {isMobileMenuOpen && (
+          <div className="md:hidden border-t border-white/10 bg-ink/98 backdrop-blur-md px-4 py-3 space-y-1">
+            {[
+              { href: "/#levels", label: "Curriculum" },
+              { href: "/courses", label: "Live Courses" },
+              { href: "/shop", label: "Shop" },
+              { href: "/oxford-visitorship", label: "Visitorship" },
+              { href: "/#faq", label: "FAQ" },
+              { href: "/about", label: "About" },
+              { href: "/support", label: "Contact" },
+              { href: "/donate", label: "Donate", active: true },
+            ].map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={() => setIsMobileMenuOpen(false)}
+                className={`flex items-center min-h-[44px] px-3 rounded-lg text-sm font-medium transition-colors ${
+                  item.active
+                    ? "text-brand font-semibold bg-white/5"
+                    : "text-white/85 hover:text-white hover:bg-white/5"
+                }`}
+              >
+                {item.label}
+              </Link>
+            ))}
+            <SignedOut>
+              <div className="min-[400px]:hidden pt-2 mt-2 border-t border-white/10">
+                <SignInButton mode="modal">
+                  <button
+                    type="button"
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className="w-full min-h-[44px] px-3 rounded-lg text-sm font-medium text-white border border-white/25 hover:bg-white/10 transition-colors cursor-pointer"
+                  >
+                    Log in
+                  </button>
+                </SignInButton>
+              </div>
+            </SignedOut>
+          </div>
+        )}
       </nav>
 
       {/* ====================================================================
@@ -398,7 +452,7 @@ export default function DonatePage() {
                           setSelectedAmount(amt);
                           setCustomAmount("");
                         }}
-                        className={`min-h-[46px] px-1 py-2.5 rounded-xl border font-serif text-[15px] sm:text-lg tabular-nums whitespace-nowrap transition-all cursor-pointer ${
+                        className={`min-h-[46px] px-1 py-2.5 rounded-xl border font-serif text-sm sm:text-lg tabular-nums whitespace-nowrap transition-all cursor-pointer ${
                           active
                             ? "bg-brand-light border-brand text-ink font-semibold shadow-2xs"
                             : "bg-surface border-border-subtle text-ink-light hover:border-brand/60"

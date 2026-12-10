@@ -12,8 +12,11 @@ import {
   Sparkles,
   ChevronRight,
   Award,
+  ShoppingBag,
+  Heart,
 } from "lucide-react";
 import { useDevBypass } from "@/hooks/useDevBypass";
+import { usePlatform } from "@/hooks/usePlatform";
 import { AnnouncementBanner } from "@/app/components/announcements/AnnouncementBanner";
 import { isBeginner1Module } from "@/app/data/syllabus";
 import { computeUnitQuizPercent } from "@/app/lib/progressSummary";
@@ -47,6 +50,7 @@ export function MobileHome({
   isBrandNew,
 }: MobileHomeProps) {
   const { isDevUnlocked, isChecking } = useDevBypass();
+  const { isCapacitor } = usePlatform();
   const [phrasesMastered, setPhrasesMastered] = useState(0);
   const [storiesUnderstood, setStoriesUnderstood] = useState(0);
   const [listsMastered, setListsMastered] = useState(0);
@@ -378,6 +382,52 @@ export function MobileHome({
           </div>
           <ChevronRight size={18} className="text-brand shrink-0" />
         </Link>
+      )}
+
+      {/* Mobile-Web-Only Shop & Donate Row (hidden in native Capacitor builds for store compliance) */}
+      {!isCapacitor && (
+        <div className="mt-6">
+          <div className="mb-3 flex items-center justify-between px-1">
+            <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-ink-muted">
+              Shop &amp; Support
+            </span>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <Link
+              href="/shop"
+              className="bg-surface rounded-2xl p-3.5 border border-border-subtle shadow-2xs active:scale-[0.98] transition-transform flex items-center gap-2.5 min-h-[64px]"
+            >
+              <div className="w-9 h-9 rounded-xl bg-brand-light text-brand-dark flex items-center justify-center shrink-0">
+                <ShoppingBag size={17} />
+              </div>
+              <div className="min-w-0">
+                <div className="font-serif text-[15px] text-ink leading-tight truncate">
+                  Shop
+                </div>
+                <div className="text-[11px] text-ink-muted truncate mt-0.5">
+                  Books &amp; gifts
+                </div>
+              </div>
+            </Link>
+
+            <Link
+              href="/donate"
+              className="bg-surface rounded-2xl p-3.5 border border-border-subtle shadow-2xs active:scale-[0.98] transition-transform flex items-center gap-2.5 min-h-[64px]"
+            >
+              <div className="w-9 h-9 rounded-xl bg-rose-50 text-rose-500 flex items-center justify-center shrink-0">
+                <Heart size={17} />
+              </div>
+              <div className="min-w-0">
+                <div className="font-serif text-[15px] text-ink leading-tight truncate">
+                  Donate
+                </div>
+                <div className="text-[11px] text-ink-muted truncate mt-0.5">
+                  Support Loplao
+                </div>
+              </div>
+            </Link>
+          </div>
+        </div>
       )}
     </div>
   );

@@ -26,6 +26,7 @@ import {
   Sparkles,
   Receipt,
   Award,
+  ShoppingBag,
 } from "lucide-react";
 
 import { usePlatform } from "@/hooks/usePlatform";
@@ -142,8 +143,13 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
     { name: "Settings", href: "/dashboard/profile", icon: Settings },
     { name: "Support", href: "/support", icon: HelpCircle },
     { name: "Feedback", href: "/dashboard/feedback", icon: MessageSquarePlus },
-    // Hide external Stripe donation link inside native Capacitor app (Google Play / Apple Billing compliance)
-    ...(!isCapacitor ? [{ name: "Donate", href: "/donate", icon: Heart }] : []),
+    // Hide external Stripe shop & donation links inside native Capacitor app (Google Play / Apple Billing compliance)
+    ...(!isCapacitor
+      ? [
+          { name: "Shop", href: "/shop", icon: ShoppingBag },
+          { name: "Donate", href: "/donate", icon: Heart },
+        ]
+      : []),
   ];
 
   const isNavItemActive = (href: string) => {

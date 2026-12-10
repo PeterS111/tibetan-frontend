@@ -522,7 +522,7 @@ export default function ShopPage() {
               type="button"
               onClick={() => setIsCartOpen(true)}
               aria-label="Open shopping cart"
-              className="relative px-2.5 sm:px-3.5 py-2 rounded-lg border border-white/25 hover:border-brand hover:bg-white/5 text-white flex items-center gap-1.5 sm:gap-2 transition-all cursor-pointer"
+              className="relative px-2.5 sm:px-3.5 min-w-[44px] min-h-[44px] rounded-lg border border-white/25 hover:border-brand hover:bg-white/5 text-white flex items-center justify-center gap-1.5 sm:gap-2 transition-all cursor-pointer"
             >
               <ShoppingBag size={17} className="text-brand" />
               <span className="text-xs font-bold">{totalItemsCount}</span>
@@ -530,12 +530,12 @@ export default function ShopPage() {
 
             <SignedOut>
               <SignInButton mode="modal">
-                <button className="px-2.5 sm:px-4 py-2 text-xs sm:text-sm font-medium text-white border border-white/30 hover:border-white hover:bg-white/10 rounded-lg transition-all whitespace-nowrap cursor-pointer">
+                <button className="hidden min-[400px]:inline-flex items-center justify-center px-3 sm:px-4 min-h-[44px] text-xs sm:text-sm font-medium text-white border border-white/30 hover:border-white hover:bg-white/10 rounded-lg transition-all whitespace-nowrap cursor-pointer">
                   Log in
                 </button>
               </SignInButton>
               <SignUpButton mode="modal">
-                <button className="px-2.5 sm:px-4 py-2 text-xs sm:text-sm font-bold bg-brand hover:bg-brand-dark text-ink rounded-lg transition-all shadow-sm whitespace-nowrap cursor-pointer">
+                <button className="inline-flex items-center justify-center px-3 sm:px-4 min-h-[44px] text-xs sm:text-sm font-bold bg-brand hover:bg-brand-dark text-ink rounded-lg transition-all shadow-sm whitespace-nowrap cursor-pointer">
                   Sign up
                 </button>
               </SignUpButton>
@@ -543,7 +543,7 @@ export default function ShopPage() {
 
             <SignedIn>
               <Link href="/dashboard">
-                <button className="px-3 sm:px-4 py-2 text-xs sm:text-sm font-bold bg-brand hover:bg-brand-dark text-ink rounded-lg transition-all shadow-sm flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
+                <button className="px-3 sm:px-4 min-h-[44px] text-xs sm:text-sm font-bold bg-brand hover:bg-brand-dark text-ink rounded-lg transition-all shadow-sm flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
                   App <ArrowRight size={14} strokeWidth={2.5} />
                 </button>
               </Link>
@@ -554,7 +554,7 @@ export default function ShopPage() {
               onClick={() => setIsMobileMenuOpen((prev) => !prev)}
               aria-label={isMobileMenuOpen ? "Close menu" : "Open menu"}
               aria-expanded={isMobileMenuOpen}
-              className="md:hidden min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg border border-white/25 hover:border-white hover:bg-white/10 text-white transition-all cursor-pointer"
+              className="md:hidden min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg border border-white/25 hover:border-white hover:bg-white/10 text-white transition-all cursor-pointer"
             >
               {isMobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
             </button>
@@ -571,6 +571,7 @@ export default function ShopPage() {
               { href: "/#faq", label: "FAQ" },
               { href: "/about", label: "About" },
               { href: "/support", label: "Contact" },
+              { href: "/donate", label: "Donate", highlight: true },
             ].map((item) => (
               <Link
                 key={item.href}
@@ -579,12 +580,27 @@ export default function ShopPage() {
                 className={`flex items-center min-h-[44px] px-3 rounded-lg text-sm font-medium transition-colors ${
                   item.active
                     ? "text-brand font-semibold bg-white/5"
+                    : item.highlight
+                    ? "text-brand font-semibold hover:bg-white/5"
                     : "text-white/85 hover:text-white hover:bg-white/5"
                 }`}
               >
                 {item.label}
               </Link>
             ))}
+            <SignedOut>
+              <div className="min-[400px]:hidden pt-2 mt-2 border-t border-white/10">
+                <SignInButton mode="modal">
+                  <button
+                    type="button"
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className="w-full min-h-[44px] px-3 rounded-lg text-sm font-medium text-white border border-white/25 hover:bg-white/10 transition-colors cursor-pointer"
+                  >
+                    Log in
+                  </button>
+                </SignInButton>
+              </div>
+            </SignedOut>
           </div>
         )}
       </nav>
@@ -649,7 +665,7 @@ export default function ShopPage() {
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveCategory(tab.id)}
-                className={`shrink-0 inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[40px] sm:py-1.5 sm:min-h-0 rounded-full text-xs font-medium transition-all cursor-pointer ${
+                className={`shrink-0 inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[44px] sm:py-1.5 sm:min-h-0 rounded-full text-xs font-medium transition-all cursor-pointer ${
                   active
                     ? "bg-ink text-white font-semibold shadow-2xs"
                     : "bg-surface border border-border-subtle text-ink-light hover:border-ink hover:text-ink"
@@ -863,7 +879,7 @@ export default function ShopPage() {
                                   [product.cardId]: idx,
                                 }))
                               }
-                              className={`px-4 py-2 min-h-[36px] rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                              className={`px-4 py-2 min-h-[44px] rounded-full text-xs font-semibold transition-all cursor-pointer ${
                                 isSelected
                                   ? "bg-ink text-white shadow-2xs"
                                   : "bg-surface border border-border-subtle text-ink-light hover:border-ink"
@@ -886,7 +902,7 @@ export default function ShopPage() {
                     <button
                       type="button"
                       onClick={() => addToCart(currentVariant.sku, 1)}
-                      className="bg-ink hover:bg-ink-light text-white font-bold text-xs px-4 py-2.5 rounded-lg transition-all shadow-2xs inline-flex items-center gap-1.5 cursor-pointer active:scale-95"
+                      className="bg-ink hover:bg-ink-light text-white font-bold text-xs px-4 min-h-[44px] py-2.5 rounded-lg transition-all shadow-2xs inline-flex items-center gap-1.5 cursor-pointer active:scale-95"
                     >
                       <ShoppingCart size={13} />
                       <span>Add to Cart</span>
@@ -966,7 +982,7 @@ export default function ShopPage() {
               type="button"
               onClick={() => setModalProduct(null)}
               aria-label="Close product details"
-              className="absolute top-4 right-4 w-9 h-9 rounded-full bg-surface border border-border-subtle flex items-center justify-center text-ink-muted hover:text-ink cursor-pointer z-10"
+              className="absolute top-4 right-4 w-11 h-11 rounded-full bg-surface border border-border-subtle flex items-center justify-center text-ink-muted hover:text-ink cursor-pointer z-10"
             >
               <X size={18} />
             </button>
@@ -1049,7 +1065,7 @@ export default function ShopPage() {
                             [modalProduct.cardId]: idx,
                           }));
                         }}
-                        className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                        className={`px-4 min-h-[44px] py-2 rounded-full text-xs font-bold transition-all cursor-pointer ${
                           modalVariantIdx === idx
                             ? "bg-ink text-white"
                             : "bg-surface border border-border-strong text-ink-light hover:border-ink"
@@ -1067,21 +1083,23 @@ export default function ShopPage() {
                 <div className="text-[10px] font-bold uppercase tracking-widest text-ink-muted mb-2">
                   Quantity
                 </div>
-                <div className="inline-flex items-center border border-border-strong rounded-full bg-surface px-2 py-1 gap-4">
+                <div className="inline-flex items-center border border-border-strong rounded-full bg-surface px-1 py-0.5 gap-2">
                   <button
                     type="button"
+                    aria-label="Decrease quantity"
                     onClick={() => setModalQty((q) => Math.max(1, q - 1))}
-                    className="w-7 h-7 rounded-full hover:bg-paper flex items-center justify-center text-ink cursor-pointer"
+                    className="w-11 h-11 rounded-full hover:bg-paper flex items-center justify-center text-ink cursor-pointer"
                   >
                     <Minus size={14} />
                   </button>
-                  <span className="text-sm font-bold text-ink min-w-[20px] text-center">
+                  <span className="text-sm font-bold text-ink min-w-[24px] text-center">
                     {modalQty}
                   </span>
                   <button
                     type="button"
+                    aria-label="Increase quantity"
                     onClick={() => setModalQty((q) => Math.min(50, q + 1))}
-                    className="w-7 h-7 rounded-full hover:bg-paper flex items-center justify-center text-ink cursor-pointer"
+                    className="w-11 h-11 rounded-full hover:bg-paper flex items-center justify-center text-ink cursor-pointer"
                   >
                     <Plus size={14} />
                   </button>
@@ -1126,7 +1144,8 @@ export default function ShopPage() {
               <button
                 type="button"
                 onClick={() => setIsCartOpen(false)}
-                className="p-1.5 text-ink-muted hover:text-ink cursor-pointer"
+                aria-label="Close cart"
+                className="w-11 h-11 flex items-center justify-center rounded-lg text-ink-muted hover:text-ink cursor-pointer -mr-2"
               >
                 <X size={20} />
               </button>
@@ -1174,7 +1193,7 @@ export default function ShopPage() {
                           type="button"
                           onClick={() => removeItem(item.id)}
                           aria-label="Remove item"
-                          className="text-ink-muted hover:text-rose-600 p-1 cursor-pointer"
+                          className="min-w-[44px] min-h-[44px] flex items-center justify-center -mr-2 -mt-2 text-ink-muted hover:text-rose-600 cursor-pointer"
                         >
                           <Trash2 size={15} />
                         </button>
@@ -1184,23 +1203,25 @@ export default function ShopPage() {
                       </div>
 
                       <div className="flex items-center justify-between">
-                        <div className="inline-flex items-center border border-border-strong rounded-lg px-2 py-1 gap-3 bg-paper/60">
+                        <div className="inline-flex items-center border border-border-strong rounded-lg bg-paper/60 min-h-[44px]">
                           <button
                             type="button"
+                            aria-label="Decrease quantity"
                             onClick={() => updateQty(item.id, -1)}
-                            className="text-ink-light hover:text-ink cursor-pointer"
+                            className="w-10 h-11 flex items-center justify-center text-ink-light hover:text-ink cursor-pointer"
                           >
-                            <Minus size={13} />
+                            <Minus size={14} />
                           </button>
-                          <span className="text-xs font-bold text-ink min-w-[16px] text-center">
+                          <span className="text-xs font-bold text-ink min-w-[20px] text-center">
                             {item.quantity}
                           </span>
                           <button
                             type="button"
+                            aria-label="Increase quantity"
                             onClick={() => updateQty(item.id, 1)}
-                            className="text-ink-light hover:text-ink cursor-pointer"
+                            className="w-10 h-11 flex items-center justify-center text-ink-light hover:text-ink cursor-pointer"
                           >
-                            <Plus size={13} />
+                            <Plus size={14} />
                           </button>
                         </div>
 
@@ -1215,7 +1236,7 @@ export default function ShopPage() {
             </div>
 
             {detailedCart.length > 0 && (
-              <div className="p-6 border-t border-border-subtle bg-paper/70 space-y-4">
+              <div className="p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] border-t border-border-subtle bg-paper/70 space-y-4">
                 {cartHasMug && (
                   <div className="flex items-start gap-2 text-[11px] text-amber-900 bg-brand-light/70 border border-brand/30 rounded-xl px-3.5 py-2.5">
                     <Truck
