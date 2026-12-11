@@ -24,6 +24,7 @@ import {
   Layers,
   Coffee,
   Star,
+  Download,
 } from "lucide-react";
 import {
   SignedIn,
@@ -296,6 +297,9 @@ export default function ShopPage() {
   const [orderSuccess, setOrderSuccess] = useState(false);
   const [orderKind, setOrderKind] = useState<"physical" | "ebook" | "mixed">("physical");
   const [orderedItemSummary, setOrderedItemSummary] = useState<string[]>([]);
+  const [digitalDownloads, setDigitalDownloads] = useState<
+    Array<{ id: string; title: string; filename: string; download_url: string }>
+  >([]);
   const successBannerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -317,7 +321,14 @@ export default function ShopPage() {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ sessionId }),
-        }).catch(() => {});
+        })
+          .then((res) => (res.ok ? res.json() : null))
+          .then((data) => {
+            if (Array.isArray(data?.digital_downloads) && data.digital_downloads.length > 0) {
+              setDigitalDownloads(data.digital_downloads);
+            }
+          })
+          .catch(() => {});
       }
       const kindParam = params.get("kind");
       if (kindParam === "ebook" || kindParam === "mixed" || kindParam === "physical") {
@@ -713,18 +724,17 @@ export default function ShopPage() {
               <p className="text-sm text-emerald-800 leading-relaxed">
                 {orderKind === "ebook" ? (
                   <>
-                    Your payment has been confirmed and a receipt has been sent
-                    to your email. We will deliver your digital copy of{" "}
+                    Your payment has been confirmed! We have automatically emailed
+                    a receipt and your secure download link for{" "}
                     <strong>My First 650 Tibetan Words (PDF)</strong> straight
-                    to your inbox.
+                    to your inbox (check spam/promotions if it doesn&rsquo;t appear within a minute).
                   </>
                 ) : orderKind === "mixed" ? (
                   <>
-                    Your payment has been confirmed and a receipt has been sent
-                    to your email. Your physical items are now being prepared
-                    for dispatch, and your digital copy of{" "}
-                    <strong>My First 650 Tibetan Words (PDF)</strong> will be
-                    delivered straight to your inbox.
+                    Your payment has been confirmed! A secure download link for{" "}
+                    <strong>My First 650 Tibetan Words (PDF)</strong> has been
+                    emailed straight to your inbox, and your physical items are
+                    now being prepared for dispatch.
                   </>
                 ) : (
                   <>
@@ -734,6 +744,22 @@ export default function ShopPage() {
                   </>
                 )}
               </p>
+              {digitalDownloads.length > 0 && (
+                <div className="mt-4 flex flex-wrap gap-2.5">
+                  {digitalDownloads.map((dl) => (
+                    <a
+                      key={dl.id}
+                      href={dl.download_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-ink hover:bg-ink-light text-white text-xs sm:text-sm font-bold shadow-xs transition-colors"
+                    >
+                      <Download size={15} />
+                      Download {dl.title}
+                    </a>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         )}

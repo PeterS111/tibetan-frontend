@@ -64,6 +64,10 @@ interface PaymentRecord {
     items?: PaymentItemDetail[];
     order_kind?: string;
     has_ebook?: boolean;
+    digital_delivery_status?: string;
+    digital_delivered_at?: string;
+    digital_resent_at?: string;
+    digital_delivery_error?: string;
     course_category?: string;
     packages?: string[];
     level?: string;
@@ -234,6 +238,8 @@ export default function AdminPaymentsPage() {
   const [savingId, setSavingId] = useState<number | null>(null);
   const [noteDrafts, setNoteDrafts] = useState<Record<number, string>>({});
   const [savedNoteId, setSavedNoteId] = useState<number | null>(null);
+  const [resendingEbookId, setResendingEbookId] = useState<number | null>(null);
+  const [resentEbookId, setResentEbookId] = useState<number | null>(null);
 
   const lockVault = useCallback((notice?: string) => {
     if (typeof window !== "undefined") {
@@ -661,6 +667,60 @@ export default function AdminPaymentsPage() {
       setErrorMsg(msg);
     } finally {
       setSavingId(null);
+    }
+  };
+
+  const handleResendEbook = async (payment: PaymentRecord) => {
+    if (!vaultToken) return;
+    setResendingEbookId(payment.id);
+    setErrorMsg(null);
+    try {
+      const clerkToken = await getToken();
+      if (!clerkToken) throw new Error("Authentication unavailable.");
+
+      const res = await fetch(
+        `${process.env.NEXT_PUBLIC_API_URL}/api/admin/payments/${payment.id}/resend-ebook`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${clerkToken}`,
+            "X-Payments-Token": vaultToken,
+          },
+        }
+      );
+
+      if (res.status === 401) {
+        lockVault("Your Payments session expired. Please unlock again.");
+        return;
+      }
+
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error || "Could not resend e-book link.");
+
+      const updatedPayment = data?.payment as PaymentRecord | undefined;
+      if (updatedPayment) {
+        setPayments((prev) => {
+          const updatedList = prev.map((row) =>
+            row.id === payment.id ? { ...row, ...updatedPayment } : row
+          );
+          const actionCount = updatedList.filter(
+            (r) =>
+              r.category === "shop" &&
+              r.status !== "refunded" &&
+              (r.fulfillment_status === "to_dispatch" || r.fulfillment_status === "digital_to_send")
+          ).length;
+          setSummary((s) => ({ ...s, shop_action_needed: actionCount }));
+          return updatedList;
+        });
+      }
+
+      setResentEbookId(payment.id);
+      setTimeout(() => setResentEbookId((curr) => (curr === payment.id ? null : curr)), 3000);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Could not resend e-book link.";
+      setErrorMsg(msg);
+    } finally {
+      setResendingEbookId(null);
     }
   };
 
@@ -1739,15 +1799,21 @@ export default function AdminPaymentsPage() {
                           )}
 
                           {p.details?.has_ebook && p.shipping_address_text && (
-                            <div className="mt-2 text-[11px] font-semibold text-amber-900 bg-brand-light/70 border border-brand/40 rounded-lg px-2.5 py-1.5">
-                              Also includes E-book PDF — please email to {p.payer_email}.
-                            </div>
+                            p.details?.digital_delivery_status === "sent" ? (
+                              <div className="mt-2 text-[11px] font-semibold text-emerald-900 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1.5">
+                                E-book PDF link auto-sent to {p.payer_email}.
+                              </div>
+                            ) : (
+                              <div className="mt-2 text-[11px] font-semibold text-amber-900 bg-brand-light/70 border border-brand/40 rounded-lg px-2.5 py-1.5">
+                                Also includes E-book PDF — {p.details?.digital_delivery_error ? "auto-delivery failed; click Resend E-book below." : `email to ${p.payer_email}.`}
+                              </div>
+                            )
                           )}
                         </div>
 
                         {!isRefunded && (
                           <div className="pt-2 border-t border-border-subtle space-y-2.5">
-                            <div className="flex items-center justify-between gap-2">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
                               {needsAction ? (
                                 <span className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-800">
                                   <Package size={14} />
@@ -1760,41 +1826,61 @@ export default function AdminPaymentsPage() {
                                 </span>
                               )}
 
-                              {needsAction ? (
-                                <button
-                                  type="button"
-                                  disabled={isSavingThis}
-                                  onClick={() =>
-                                    handleUpdateFulfillment(
-                                      p,
-                                      isEbookOnly ? "digital_sent" : "dispatched"
-                                    )
-                                  }
-                                  className="px-4 py-2 rounded-full bg-ink hover:bg-ink-light text-white text-xs font-bold transition-colors cursor-pointer disabled:opacity-50"
-                                >
-                                  {isSavingThis ? (
-                                    <Loader2 size={13} className="animate-spin" />
-                                  ) : isEbookOnly ? (
-                                    "Mark E-book Sent"
-                                  ) : (
-                                    "Mark as Dispatched"
-                                  )}
-                                </button>
-                              ) : (
-                                <button
-                                  type="button"
-                                  disabled={isSavingThis}
-                                  onClick={() =>
-                                    handleUpdateFulfillment(
-                                      p,
-                                      isEbookOnly ? "digital_to_send" : "to_dispatch"
-                                    )
-                                  }
-                                  className="px-3 py-1.5 rounded-full bg-surface border border-border-strong hover:border-ink text-[11px] font-bold text-ink-muted hover:text-ink transition-colors cursor-pointer disabled:opacity-50"
-                                >
-                                  Undo
-                                </button>
-                              )}
+                              <div className="flex items-center gap-1.5">
+                                {(p.details?.has_ebook || p.sub_type === "ebook" || p.sub_type === "mixed") && p.payer_email && (
+                                  <button
+                                    type="button"
+                                    disabled={resendingEbookId === p.id}
+                                    onClick={() => handleResendEbook(p)}
+                                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-surface border border-border-strong hover:border-ink text-[11px] font-bold text-ink transition-colors cursor-pointer disabled:opacity-50"
+                                  >
+                                    {resendingEbookId === p.id ? (
+                                      <Loader2 size={12} className="animate-spin" />
+                                    ) : resentEbookId === p.id ? (
+                                      <Check size={12} className="text-emerald-600" />
+                                    ) : (
+                                      <Mail size={12} />
+                                    )}
+                                    {resentEbookId === p.id ? "Link Sent!" : "Resend E-book"}
+                                  </button>
+                                )}
+
+                                {needsAction ? (
+                                  <button
+                                    type="button"
+                                    disabled={isSavingThis}
+                                    onClick={() =>
+                                      handleUpdateFulfillment(
+                                        p,
+                                        isEbookOnly ? "digital_sent" : "dispatched"
+                                      )
+                                    }
+                                    className="px-4 py-2 rounded-full bg-ink hover:bg-ink-light text-white text-xs font-bold transition-colors cursor-pointer disabled:opacity-50"
+                                  >
+                                    {isSavingThis ? (
+                                      <Loader2 size={13} className="animate-spin" />
+                                    ) : isEbookOnly ? (
+                                      "Mark E-book Sent"
+                                    ) : (
+                                      "Mark as Dispatched"
+                                    )}
+                                  </button>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    disabled={isSavingThis}
+                                    onClick={() =>
+                                      handleUpdateFulfillment(
+                                        p,
+                                        isEbookOnly ? "digital_to_send" : "to_dispatch"
+                                      )
+                                    }
+                                    className="px-3 py-1.5 rounded-full bg-surface border border-border-strong hover:border-ink text-[11px] font-bold text-ink-muted hover:text-ink transition-colors cursor-pointer disabled:opacity-50"
+                                  >
+                                    Undo
+                                  </button>
+                                )}
+                              </div>
                             </div>
 
                             <div className="flex items-center gap-1.5">
