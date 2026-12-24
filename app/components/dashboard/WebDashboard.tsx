@@ -31,7 +31,7 @@ import {
 } from "@/app/lib/hubProgress";
 import { CULTURAL_LIST_PROGRESS_EVENT } from "@/app/lib/culturalProgress";
 
-const AI_TUTOR_CHIPS = ["Converse", "Translate", "Read & Speak", "Ask"];
+const AI_TUTOR_CHIPS = ["AI Translator", "Gen-la Tutor", "Bilingual Voice", "Pronunciation"];
 
 interface WebDashboardProps {
   modules: any[];

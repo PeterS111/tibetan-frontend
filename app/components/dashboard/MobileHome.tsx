@@ -421,7 +421,7 @@ export function MobileHome({
                 སློབ་སྟོན་པ།
               </div>
               <div className="text-[11px] text-white/75 truncate">
-                Converse, Translate, Read &amp; Ask with Gen-la
+                Translate, Chat, Read &amp; Ask with Gen-la
               </div>
             </div>
           </div>

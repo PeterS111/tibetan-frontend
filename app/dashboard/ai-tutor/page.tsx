@@ -57,7 +57,8 @@ import {
 // TYPES & V5 SPEC CONFIGURATION
 // ============================================================================
 type LevelId = "beginner1" | "beginner2" | "pre_intermediate" | "intermediate";
-type ModeId = "converse" | "translate" | "read" | "ask";
+type ModeId = "translate" | "tutor";
+type TutorSubtab = "chat" | "scenes" | "read" | "ask";
 type DialectId = "lhasa_colloquial" | "lhasa_honorific" | "amdo" | "kham";
 type SpeedId = "slow" | "normal" | "natural";
 type InputKind = "tibetan" | "phonetic" | "english";
@@ -66,15 +67,7 @@ type TranslateDir = "bo_to_en" | "en_to_bo" | "chat_en" | "chat_bo";
 
 function normalizeModeId(raw: string | undefined | null): ModeId {
   const s = (raw || "").trim().toLowerCase();
-  if (s === "situations" || s === "conversation" || s === "beginner_drill" || s === "converse") {
-    return "converse";
-  }
-  if (s === "translate") return "translate";
-  if (s === "pronounce" || s === "pronunciation" || s === "reading" || s === "read") {
-    return "read";
-  }
-  if (s === "ask" || s === "grammar") return "ask";
-  return "converse";
+  return s === "translate" ? "translate" : "tutor";
 }
 
 interface GlossWord {
@@ -132,8 +125,9 @@ interface ChatMessage {
   suggestedReplies?: string[];
   lessonSuggestion?: LessonSuggestion | null;
   isVoice?: boolean;
-  inputKind?: InputKind | "speech" | TranslateDir;
+  inputKind?: InputKind | "speech" | TranslateDir | "explanation" | "tibetan";
   translateDirection?: TranslateDir;
+  replyStyle?: "tibetan" | "explanation";
   needsTapToPlay?: boolean;
 }
 
@@ -195,10 +189,8 @@ interface LevelConfig {
 }
 
 const createEmptyThreads = (): MessagesByMode => ({
-  converse: [],
   translate: [],
-  read: [],
-  ask: [],
+  tutor: [],
 });
 
 const LEVELS: LevelConfig[] = [
@@ -210,7 +202,7 @@ const LEVELS: LevelConfig[] = [
     defaultGloss: true,
     defaultPhonetics: true,
     defaultSpeed: "slow",
-    recommendedModes: ["read", "converse"],
+    recommendedModes: [],
     courseName: "Beginner 1 Course",
   },
   {
@@ -221,7 +213,7 @@ const LEVELS: LevelConfig[] = [
     defaultGloss: true,
     defaultPhonetics: true,
     defaultSpeed: "slow",
-    recommendedModes: ["converse", "translate"],
+    recommendedModes: [],
     courseName: "Beginner 2 Course",
   },
   {
@@ -232,7 +224,7 @@ const LEVELS: LevelConfig[] = [
     defaultGloss: true,
     defaultPhonetics: false,
     defaultSpeed: "normal",
-    recommendedModes: ["converse", "read"],
+    recommendedModes: [],
     courseName: "Pre-Intermediate Course",
   },
   {
@@ -243,7 +235,7 @@ const LEVELS: LevelConfig[] = [
     defaultGloss: false,
     defaultPhonetics: false,
     defaultSpeed: "natural",
-    recommendedModes: ["converse", "read"],
+    recommendedModes: [],
     courseName: "Intermediate Course",
   },
 ];
@@ -267,19 +259,6 @@ interface ModeConfig {
 
 const MODES: ModeConfig[] = [
   {
-    id: "converse",
-    label: "Converse",
-    tierDescriptions: [
-      "Chat & short role-play scenes",
-      "Mostly Tibetan chat & role-play",
-      "Tibetan-only chat & honorific scenes",
-    ],
-    greetingTib: "གླེང་མོལ།",
-    greetingPho: "Chat or pick a scene",
-    cardsLabel: "Try saying",
-    hint: "Tap the mic and speak · Tap underlined words for their meaning",
-  },
-  {
     id: "translate",
     label: "Translate",
     tierDescriptions: [
@@ -293,38 +272,23 @@ const MODES: ModeConfig[] = [
     hint: "བོད་སྐད་དམ་དབྱིན་སྐད་ཤོད་དང་རང་འགུལ་གྱིས་སྒྱུར་ཡོང་། · Speak Tibetan or English — auto-detects language",
   },
   {
-    id: "read",
-    label: "Read & Speak",
+    id: "tutor",
+    label: "Tutor",
     tierDescriptions: [
-      "Sound drills, alphabet & first lines",
-      "Phrase drills, dialogues & stories",
-      "Tone, prayers & classical texts",
+      "དགེ་རྒན་དང་སློབ་སྦྱོང་། · Speak or type — chat, role-play, read & ask Gen-la",
+      "དགེ་རྒན་དང་སློབ་སྦྱོང་། · Mostly Tibetan chat, scenes, reading & Q&A",
+      "དགེ་རྒན་དང་སློབ་སྦྱོང་། · Natural Tibetan chat, pecha reading & Dharma Q&A",
     ],
-    greetingTib: "ཀློག་རྩལ།",
-    greetingPho: "Read or pronounce aloud",
-    cardsLabel: "Pick a drill or text",
-    hint: "Tap Play to listen, then tap the gold Mic or Repeat after me for acoustic feedback",
-  },
-  {
-    id: "ask",
-    label: "Ask",
-    tierDescriptions: [
-      "Answers in simple English",
-      "Mixed English & Tibetan",
-      "Can answer in Tibetan",
-    ],
-    greetingTib: "དྲི་བ།",
-    greetingPho: "Ask anything",
-    cardsLabel: "Popular questions",
-    hint: "Ask in English or Tibetan about grammar, vocabulary, culture, or Dharma",
+    greetingTib: "དགེ་རྒན།",
+    greetingPho: "Chat, read, practice & ask Gen-la",
+    cardsLabel: "Try with Gen-la",
+    hint: "Speak or type Tibetan or English · Tap underlined words for meaning · Tap Repeat after me for pronunciation scoring",
   },
 ];
 
 const MODE_MAP: Record<ModeId, ModeConfig> = {
-  converse: MODES[0],
-  translate: MODES[1],
-  read: MODES[2],
-  ask: MODES[3],
+  translate: MODES[0],
+  tutor: MODES[1],
 };
 
 const DIALECT_OPTIONS: { id: DialectId; label: string }[] = [
@@ -475,8 +439,8 @@ const TRANSLATE_STARTER_CARDS: StarterCard[] = [
   },
 ];
 
-const STARTER_CARDS: Record<ModeId, [StarterCard[], StarterCard[], StarterCard[]]> = {
-  converse: [
+const TUTOR_STARTER_CARDS: Record<TutorSubtab, [StarterCard[], StarterCard[], StarterCard[]]> = {
+  chat: [
     [
       {
         tibetan: "བཀྲ་ཤིས་བདེ་ལེགས། ང་བོད་སྐད་སྦྱོང་གི་ཡོད།",
@@ -529,27 +493,23 @@ const STARTER_CARDS: Record<ModeId, [StarterCard[], StarterCard[], StarterCard[]
       },
     ],
   ],
-  translate: [
-    TRANSLATE_STARTER_CARDS,
-    TRANSLATE_STARTER_CARDS,
-    TRANSLATE_STARTER_CARDS,
-  ],
+  scenes: CONVERSE_SCENE_CARDS,
   read: [
     [
       {
-        tibetan: "ཀ་ཁ་ག་ང་།",
-        phonetic: "ka · kha · ga · nga",
-        english: "The alphabet",
+        tibetan: "ཀ་བ། ཁ་བ།",
+        phonetic: "ka-wa · kha-wa",
+        english: "Drill: unaspirated k vs. aspirated kh (pillar · snow)",
       },
       {
-        tibetan: "བཀྲ་ཤིས་བདེ་ལེགས།",
-        phonetic: "Tashi delek",
-        english: "First syllables",
+        tibetan: "ཀ་ཁ་ག་ང་།",
+        phonetic: "ka · kha · ga · nga",
+        english: "Read & pronounce: first four letters",
       },
       {
         tibetan: "ང་བོད་སྐད་སྦྱོང་གི་ཡོད།",
         phonetic: "Nga Bö-ke jong-gi yö",
-        english: "A one-line text",
+        english: "A one-line reading text",
       },
     ],
     [
@@ -606,6 +566,15 @@ const STARTER_CARDS: Record<ModeId, [StarterCard[], StarterCard[], StarterCard[]
   ],
 };
 
+const STARTER_CARDS: Record<ModeId, [StarterCard[], StarterCard[], StarterCard[]]> = {
+  translate: [
+    TRANSLATE_STARTER_CARDS,
+    TRANSLATE_STARTER_CARDS,
+    TRANSLATE_STARTER_CARDS,
+  ],
+  tutor: TUTOR_STARTER_CARDS.chat,
+};
+
 const SESSION_THREADS_KEY = "loplao_ai_tutor_v5_threads";
 const SESSION_CONV_IDS_KEY = "loplao_ai_tutor_v5_conv_ids";
 const PREFS_KEY = "loplao_ai_tutor_v5_prefs";
@@ -617,10 +586,8 @@ const makeMessageId = (prefix: "u" | "a" | "c") =>
   `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
 
 const createInitialConvIds = (): Record<ModeId, string> => ({
-  converse: makeConversationId("converse"),
   translate: makeConversationId("translate"),
-  read: makeConversationId("read"),
-  ask: makeConversationId("ask"),
+  tutor: makeConversationId("tutor"),
 });
 
 const SILENT_AUDIO_UNLOCK_URI =
@@ -659,14 +626,10 @@ function dialectGroupOf(dialect: DialectId): "lhasa" | "amdo" | "kham" {
 
 function renderModeIcon(id: ModeId) {
   switch (id) {
-    case "converse":
-      return <MessageCircle size={15} />;
     case "translate":
       return <ArrowLeftRight size={15} />;
-    case "read":
-      return <ScrollText size={15} />;
-    case "ask":
-      return <HelpCircle size={15} />;
+    case "tutor":
+      return <GraduationCap size={15} />;
   }
 }
 
@@ -781,7 +744,7 @@ export default function AiTutorPage() {
 
   // Core v5 state
   const [level, setLevel] = useState<LevelId>("beginner1");
-  const [mode, setMode] = useState<ModeId>("converse");
+  const [mode, setMode] = useState<ModeId>("tutor");
   const [dialect, setDialect] = useState<DialectId>("lhasa_colloquial");
   const [voiceGender, setVoiceGender] = useState<"female" | "male">("female");
   const [voiceName, setVoiceName] = useState<string>("");
@@ -798,9 +761,8 @@ export default function AiTutorPage() {
   const [translateAutoSpeak, setTranslateAutoSpeak] = useState<boolean>(true);
   const [autoSendVoice, setAutoSendVoice] = useState<boolean>(true);
 
-  // Sub-tabs inside consolidated modes + Translate dock state
-  const [converseSubtab, setConverseSubtab] = useState<"chat" | "scenes">("chat");
-  const [readSubtab, setReadSubtab] = useState<"drills" | "texts">("drills");
+  // Sub-tab inside Tutor + Translate dock state
+  const [tutorSubtab, setTutorSubtab] = useState<TutorSubtab>("chat");
   const [translateKeyboardOpen, setTranslateKeyboardOpen] = useState<boolean>(false);
   const [translateDirectionMode, setTranslateDirectionMode] =
     useState<TranslateRecordDir>("auto");
@@ -924,15 +886,25 @@ export default function AiTutorPage() {
       if (savedThreads) {
         const parsed = JSON.parse(savedThreads);
         if (parsed && typeof parsed === "object") {
+          const tutorArr = Array.isArray(parsed.tutor) ? parsed.tutor : [];
           const convArr = Array.isArray(parsed.converse) ? parsed.converse : [];
           const sitArr = Array.isArray(parsed.situations) ? parsed.situations : [];
           const readArr = Array.isArray(parsed.read) ? parsed.read : [];
           const proArr = Array.isArray(parsed.pronounce) ? parsed.pronounce : [];
+          const askArr = Array.isArray(parsed.ask) ? parsed.ask : [];
+          const legacyTutor =
+            convArr.length > 0
+              ? convArr
+              : sitArr.length > 0
+              ? sitArr
+              : readArr.length > 0
+              ? readArr
+              : proArr.length > 0
+              ? proArr
+              : askArr;
           setMessagesByMode({
-            converse: convArr.length > 0 ? convArr : sitArr,
             translate: Array.isArray(parsed.translate) ? parsed.translate : [],
-            read: readArr.length > 0 ? readArr : proArr,
-            ask: Array.isArray(parsed.ask) ? parsed.ask : [],
+            tutor: tutorArr.length > 0 ? tutorArr : legacyTutor,
           });
         }
       }
@@ -941,21 +913,22 @@ export default function AiTutorPage() {
         const parsedIds = JSON.parse(savedConvIds);
         if (parsedIds && typeof parsedIds === "object") {
           setConvIdsByMode((prev) => ({
-            converse:
-              typeof parsedIds.converse === "string"
+            translate:
+              typeof parsedIds.translate === "string" ? parsedIds.translate : prev.translate,
+            tutor:
+              typeof parsedIds.tutor === "string"
+                ? parsedIds.tutor
+                : typeof parsedIds.converse === "string"
                 ? parsedIds.converse
                 : typeof parsedIds.situations === "string"
                 ? parsedIds.situations
-                : prev.converse,
-            translate:
-              typeof parsedIds.translate === "string" ? parsedIds.translate : prev.translate,
-            read:
-              typeof parsedIds.read === "string"
+                : typeof parsedIds.read === "string"
                 ? parsedIds.read
                 : typeof parsedIds.pronounce === "string"
                 ? parsedIds.pronounce
-                : prev.read,
-            ask: typeof parsedIds.ask === "string" ? parsedIds.ask : prev.ask,
+                : typeof parsedIds.ask === "string"
+                ? parsedIds.ask
+                : prev.tutor,
           }));
         }
       }
@@ -985,10 +958,8 @@ export default function AiTutorPage() {
     if (typeof window === "undefined") return;
     try {
       const trimmed: MessagesByMode = {
-        converse: messagesByMode.converse.slice(-40),
         translate: messagesByMode.translate.slice(-40),
-        read: messagesByMode.read.slice(-40),
-        ask: messagesByMode.ask.slice(-40),
+        tutor: messagesByMode.tutor.slice(-40),
       };
       sessionStorage.setItem(SESSION_THREADS_KEY, JSON.stringify(trimmed));
     } catch {}
@@ -1190,6 +1161,7 @@ export default function AiTutorPage() {
         const targetMode: ModeId = normalizeModeId(conv?.mode);
         const msgs: ChatMessage[] = rawMsgs.map((m) => {
           const normalizedMsgMode = normalizeModeId(m.msgMode || conv?.mode);
+          const rawMsgMode = String(m.msgMode || conv?.mode || "").toLowerCase();
           const dirFromKind =
             normalizedMsgMode === "translate" &&
             (m.inputKind === "bo_to_en" ||
@@ -1198,10 +1170,17 @@ export default function AiTutorPage() {
               m.inputKind === "chat_bo")
               ? (m.inputKind as TranslateDir)
               : undefined;
+          const replyStyleFromRow: "tibetan" | "explanation" | undefined =
+            normalizedMsgMode === "tutor" && m.role === "assistant"
+              ? m.inputKind === "explanation" || rawMsgMode === "ask"
+                ? "explanation"
+                : "tibetan"
+              : undefined;
           return {
             ...m,
             msgMode: normalizedMsgMode,
             translateDirection: dirFromKind,
+            replyStyle: replyStyleFromRow,
           };
         });
 
@@ -1441,11 +1420,6 @@ export default function AiTutorPage() {
     setActiveGloss(null);
     setErrorBanner(null);
     setCustomReadOpen(false);
-    if (nextMode === "ask") {
-      setInputKind("english");
-    } else if (inputKind === "english") {
-      setInputKind("tibetan");
-    }
   };
 
   const handleStartNewChat = (targetModeOverride?: ModeId) => {
@@ -1786,7 +1760,7 @@ export default function AiTutorPage() {
         english?: string;
         contextBanner?: { tibetan: string; english: string };
         customPassage?: boolean;
-        submode?: "scene" | "pronounce";
+        submode?: "scene" | "pronounce" | "read" | "ask";
       }
     ) => {
       const content = (textOverride ?? inputText).trim();
@@ -1927,10 +1901,15 @@ export default function AiTutorPage() {
 
         const reply = data.reply;
         const assistantId = reply.id || plannedAssistantId;
+        const replyStyle: "tibetan" | "explanation" =
+          reply.reply_style === "explanation" || options?.submode === "ask"
+            ? "explanation"
+            : "tibetan";
         const assistantMessage: ChatMessage = {
           id: assistantId,
           role: "assistant",
           msgMode: targetMode,
+          replyStyle,
           tibetan: reply.tibetan || "",
           phonetic: reply.phonetic || "",
           english: reply.english || "",
@@ -1946,13 +1925,23 @@ export default function AiTutorPage() {
         setIsSending(false);
         refreshConversations();
 
-        if (autoPlayTts && assistantMessage.tibetan && targetMode !== "ask") {
-          speakTibetan(assistantId, assistantMessage.tibetan, {
-            slow: false,
-            isAutoPlay: true,
-            msgId: assistantId,
-            targetMode,
-          });
+        if (autoPlayTts) {
+          if (replyStyle === "explanation" && assistantMessage.english) {
+            speakTibetan(assistantId, assistantMessage.english, {
+              language: "en",
+              isAutoPlay: true,
+              msgId: assistantId,
+              targetMode,
+            });
+          } else if (assistantMessage.tibetan) {
+            speakTibetan(assistantId, assistantMessage.tibetan, {
+              language: "bo",
+              slow: false,
+              isAutoPlay: true,
+              msgId: assistantId,
+              targetMode,
+            });
+          }
         }
       } catch (err: unknown) {
         if (err instanceof Error && err.name === "AbortError") return;
@@ -2351,18 +2340,6 @@ export default function AiTutorPage() {
     let resolvedTarget = repeatTarget
       ? { ...repeatTarget, targetMode: mode }
       : null;
-    if (!resolvedTarget && !translateDir && mode === "read") {
-      const latestTarget = [...(threadsRef.current.read || [])]
-        .reverse()
-        .find((m) => m.role === "assistant" && m.tibetan);
-      if (latestTarget) {
-        resolvedTarget = {
-          msgId: latestTarget.id,
-          text: latestTarget.tibetan,
-          targetMode: "read",
-        };
-      }
-    }
 
     try {
       const audioConstraints: MediaTrackConstraints = selectedMicId
@@ -2482,7 +2459,11 @@ export default function AiTutorPage() {
   };
 
   const stopRecording = (cancel = false) => {
-    if (!cancel && translateRecordDirRef.current && translateAutoSpeak) {
+    if (
+      !cancel &&
+      ((translateRecordDirRef.current && translateAutoSpeak) ||
+        (!translateRecordDirRef.current && autoPlayTts))
+    ) {
       unlockPersistentAudio();
     }
     cancelRecordRef.current = cancel;
@@ -2515,11 +2496,9 @@ export default function AiTutorPage() {
   const currentMode = MODE_MAP[mode];
   const isRecommendedMode = currentLevel.recommendedModes.includes(mode);
   const starterCards =
-    mode === "converse" && converseSubtab === "scenes"
-      ? CONVERSE_SCENE_CARDS[currentLevel.tierIndex]
-      : mode === "read" && readSubtab === "drills"
-      ? READ_DRILL_CARDS[currentLevel.tierIndex]
-      : STARTER_CARDS[mode][currentLevel.tierIndex];
+    mode === "translate"
+      ? STARTER_CARDS.translate[currentLevel.tierIndex]
+      : TUTOR_STARTER_CARDS[tutorSubtab][currentLevel.tierIndex];
   const activeInputKindObj =
     INPUT_KIND_CYCLE.find((k) => k.id === inputKind) || INPUT_KIND_CYCLE[0];
   const learnerFirstName = user?.firstName || "Scholar";
@@ -2534,16 +2513,7 @@ export default function AiTutorPage() {
       ? savedConversations
       : savedConversations.filter((c) => normalizeModeId(c.mode) === historyFilterMode);
 
-  const latestReadTarget =
-    mode === "read"
-      ? [...activeMessages]
-          .reverse()
-          .find((m) => m.role === "assistant" && m.tibetan)
-      : undefined;
-
-  const inputPlaceholder = latestReadTarget
-    ? "Tap mic to read aloud, or type…"
-    : activeInputKindObj.placeholder;
+  const inputPlaceholder = activeInputKindObj.placeholder;
 
   const cycleInputKind = () => {
     const idx = INPUT_KIND_CYCLE.findIndex((k) => k.id === inputKind);
@@ -2565,11 +2535,12 @@ export default function AiTutorPage() {
       });
       return;
     }
-    if (mode === "ask") {
-      sendTurn(card.english, "english");
+    if (autoPlayTts) unlockPersistentAudio();
+    if (tutorSubtab === "ask") {
+      sendTurn(card.english, "english", { submode: "ask" });
       return;
     }
-    if (mode === "converse" && converseSubtab === "scenes") {
+    if (tutorSubtab === "scenes") {
       sendTurn(
         `Start a ${currentLevel.label} role-play scene: ${card.tibetan} (${card.english}). Open in character with the first line.`,
         "english",
@@ -2583,28 +2554,18 @@ export default function AiTutorPage() {
       );
       return;
     }
-    if (mode === "read" && readSubtab === "texts") {
+    if (tutorSubtab === "read") {
+      const isDrill = /drill|pronounce/i.test(card.english);
       sendTurn(
-        `Provide a ${currentLevel.label} Tibetan reading passage for: ${card.tibetan} (${card.english}). Include every word in words[] for tap-to-gloss.`,
+        isDrill
+          ? `Give me a focused ${currentLevel.label} pronunciation practice phrase for: ${card.tibetan} (${card.english}), with a short tip on what sound to watch.`
+          : `Provide a ${currentLevel.label} Tibetan reading passage for: ${card.tibetan} (${card.english}). Include every word in words[] for tap-to-gloss.`,
         "english",
         {
+          submode: isDrill ? "pronounce" : "read",
           contextBanner: {
             tibetan: card.tibetan,
-            english: `Reading · ${card.english}`,
-          },
-        }
-      );
-      return;
-    }
-    if (mode === "read" && readSubtab === "drills") {
-      sendTurn(
-        `Give me a focused ${currentLevel.label} pronunciation practice phrase for: ${card.tibetan} (${card.english}), with a short tip on what sound to watch.`,
-        "english",
-        {
-          submode: "pronounce",
-          contextBanner: {
-            tibetan: card.tibetan,
-            english: `Pronunciation · ${card.english}`,
+            english: `${isDrill ? "Pronunciation" : "Reading"} · ${card.english}`,
           },
         }
       );
@@ -2867,21 +2828,37 @@ export default function AiTutorPage() {
             </div>
           )}
 
-          {mode === "read" && (
-            <button
-              type="button"
-              onClick={() => setCustomReadOpen((v) => !v)}
-              className="inline-flex items-center gap-1 text-[11px] font-bold text-ink hover:text-brand-dark underline decoration-brand underline-offset-4 cursor-pointer"
-            >
-              <FileText size={12} />
-              {customReadOpen ? "Close custom text" : "Paste your own Tibetan text"}
-            </button>
+          {mode === "tutor" && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  refreshMicrophones();
+                  setSettingsOpen(true);
+                }}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface border border-border-subtle hover:border-brand text-[11px] font-bold text-ink transition-colors cursor-pointer"
+                title="Change English or Tibetan speaker voice"
+              >
+                <Settings size={11} className="text-brand-dark" />
+                <span>
+                  Voice: {englishVoiceName || (voiceGender === "male" ? "Charon" : "Kore")}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setCustomReadOpen((v) => !v)}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface border border-border-subtle hover:border-brand text-[11px] font-bold text-ink cursor-pointer"
+              >
+                <FileText size={12} />
+                {customReadOpen ? "Close custom text" : "Paste Tibetan text"}
+              </button>
+            </div>
           )}
         </div>
       </div>
 
-      {/* Custom Reading Passage Input Drawer (Read Mode) */}
-      {mode === "read" && customReadOpen && (
+      {/* Custom Reading Passage Input Drawer (Tutor Mode) */}
+      {mode === "tutor" && customReadOpen && (
         <div className="shrink-0 px-3 sm:px-6 pt-2">
           <div className="max-w-4xl mx-auto bg-surface border border-border-strong rounded-2xl p-4 shadow-sm animate-in fade-in">
             <label className="block text-[11px] font-bold uppercase tracking-wider text-ink-muted mb-1.5">
@@ -2992,81 +2969,54 @@ export default function AiTutorPage() {
                 </div>
               </div>
 
-              {/* Consolidated Sub-Tab Toggles for Converse & Read & Speak */}
-              {mode === "converse" && (
-                <div className="inline-flex items-center gap-1 bg-surface border border-border-subtle rounded-full p-1 mb-4">
-                  <button
-                    type="button"
-                    onClick={() => setConverseSubtab("chat")}
-                    className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors cursor-pointer ${
-                      converseSubtab === "chat"
-                        ? "bg-ink text-white"
-                        : "text-ink-muted hover:text-ink"
-                    }`}
-                  >
-                    Free chat
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setConverseSubtab("scenes")}
-                    className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors cursor-pointer ${
-                      converseSubtab === "scenes"
-                        ? "bg-ink text-white"
-                        : "text-ink-muted hover:text-ink"
-                    }`}
-                  >
-                    Role-play scenes
-                  </button>
-                </div>
-              )}
-
-              {mode === "read" && (
-                <div className="inline-flex items-center gap-1 bg-surface border border-border-subtle rounded-full p-1 mb-4">
-                  <button
-                    type="button"
-                    onClick={() => setReadSubtab("drills")}
-                    className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors cursor-pointer ${
-                      readSubtab === "drills"
-                        ? "bg-ink text-white"
-                        : "text-ink-muted hover:text-ink"
-                    }`}
-                  >
-                    Sound drills
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setReadSubtab("texts")}
-                    className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors cursor-pointer ${
-                      readSubtab === "texts"
-                        ? "bg-ink text-white"
-                        : "text-ink-muted hover:text-ink"
-                    }`}
-                  >
-                    Reading texts
-                  </button>
+              {/* Unified Sub-Tab Pills for Tutor */}
+              {mode === "tutor" && (
+                <div className="inline-flex flex-wrap items-center gap-1 bg-surface border border-border-subtle rounded-full p-1 mb-4">
+                  {(
+                    [
+                      { id: "chat", label: "Chat" },
+                      { id: "scenes", label: "Scenes" },
+                      { id: "read", label: "Read & Drills" },
+                      { id: "ask", label: "Questions" },
+                    ] as const
+                  ).map((st) => (
+                    <button
+                      key={st.id}
+                      type="button"
+                      onClick={() => setTutorSubtab(st.id)}
+                      className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors cursor-pointer ${
+                        tutorSubtab === st.id
+                          ? "bg-ink text-white"
+                          : "text-ink-muted hover:text-ink"
+                      }`}
+                    >
+                      {st.label}
+                    </button>
+                  ))}
                 </div>
               )}
 
               {/* Starter Cards Grid */}
               <div className="text-[11px] font-bold uppercase tracking-widest text-ink-muted mb-2.5">
-                {mode === "converse" && converseSubtab === "scenes"
+                {mode === "tutor" && tutorSubtab === "scenes"
                   ? "Choose a scene"
-                  : mode === "read" && readSubtab === "texts"
-                  ? "Start reading"
-                  : mode === "read" && readSubtab === "drills"
-                  ? "Pick a drill"
+                  : mode === "tutor" && tutorSubtab === "read"
+                  ? "Pick a drill or passage"
+                  : mode === "tutor" && tutorSubtab === "ask"
+                  ? "Popular questions"
                   : currentMode.cardsLabel}
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
                 {starterCards.map((card, idx) => {
-                  const cardPlayKey = `starter_${mode}_${converseSubtab}_${readSubtab}_${level}_${idx}`;
+                  const cardPlayKey = `starter_${mode}_${tutorSubtab}_${level}_${idx}`;
                   const isCardPlaying = playingKey === `${cardPlayKey}:bo:norm`;
                   const isCardLoading = loadingAudioKey === `${cardPlayKey}:bo:norm`;
+                  const isQuestionCard = mode === "tutor" && tutorSubtab === "ask";
 
                   return (
                     <div
-                      key={`${mode}_${level}_${idx}`}
+                      key={`${mode}_${tutorSubtab}_${level}_${idx}`}
                       onClick={() => handleStarterClick(card)}
                       role="button"
                       tabIndex={0}
@@ -3077,10 +3027,10 @@ export default function AiTutorPage() {
                         }
                       }}
                       className={`group bg-surface border border-border-subtle hover:border-brand rounded-[18px] p-4 shadow-sm hover:-translate-y-0.5 transition-all flex flex-col gap-1.5 min-h-[132px] cursor-pointer text-left ${
-                        mode === "ask" ? "justify-center" : ""
+                        isQuestionCard ? "justify-center" : ""
                       }`}
                     >
-                      {mode !== "ask" && card.tibetan && (
+                      {!isQuestionCard && card.tibetan && (
                         <button
                           type="button"
                           onClick={(e) => {
@@ -3119,10 +3069,10 @@ export default function AiTutorPage() {
                         </div>
                       )}
 
-                      {(mode === "ask" || showGloss) && (
+                      {(isQuestionCard || showGloss) && (
                         <div
                           className={
-                            mode === "ask"
+                            isQuestionCard
                               ? "text-[15px] font-medium text-ink leading-snug"
                               : "text-xs sm:text-[13px] text-ink-muted mt-auto pt-1"
                           }
@@ -3209,7 +3159,7 @@ export default function AiTutorPage() {
                   isRecording && recordingForMsgId === msg.id;
                 const isEvaluatingThis = evaluatingMsgId === msg.id;
                 const msgModeResolved = msg.msgMode ?? mode;
-                const isAskReply = msgModeResolved === "ask";
+                const isAskReply = msg.replyStyle === "explanation";
                 const isTranslateReply = msgModeResolved === "translate";
                 const trDir: TranslateDir =
                   msg.translateDirection === "en_to_bo" ||
@@ -3367,6 +3317,34 @@ export default function AiTutorPage() {
                           {isPlayingSlow ? "Stop" : `Slow · ${SLOW_PLAYBACK_RATE}×`}
                         </span>
                       </button>
+
+                      {includeRepeatAfterMe && msg.english && (
+                        <button
+                          type="button"
+                          disabled={isLoadingEn}
+                          onClick={() =>
+                            speakTibetan(msg.id, msg.english || "", {
+                              language: "en",
+                              msgId: msg.id,
+                              targetMode: msg.msgMode ?? mode,
+                            })
+                          }
+                          className={`inline-flex items-center gap-1.5 px-3 py-2 sm:py-1.5 min-h-[40px] sm:min-h-[32px] rounded-full border text-xs font-semibold transition-colors cursor-pointer ${
+                            isPlayingEn
+                              ? "bg-brand text-ink border-brand"
+                              : "bg-paper border-border-subtle text-ink hover:border-ink"
+                          }`}
+                        >
+                          {isLoadingEn ? (
+                            <Loader2 size={12} className="animate-spin" />
+                          ) : isPlayingEn ? (
+                            <Square size={10} fill="currentColor" />
+                          ) : (
+                            <Volume2 size={13} />
+                          )}
+                          <span>{isPlayingEn ? "Stop" : "Play English"}</span>
+                        </button>
+                      )}
 
                       {includeRepeatAfterMe &&
                         (isRecordingThis ? (
@@ -3646,9 +3624,38 @@ export default function AiTutorPage() {
                         ) : isAskReply ? (
                           <>
                             {msg.english && (
-                              <div className="text-sm sm:text-[15px] text-ink leading-relaxed whitespace-pre-line">
-                                {msg.english}
-                              </div>
+                              <>
+                                <div className="text-sm sm:text-[15px] text-ink leading-relaxed whitespace-pre-line">
+                                  {msg.english}
+                                </div>
+                                <div className="mt-2.5 flex items-center gap-2">
+                                  <button
+                                    type="button"
+                                    disabled={isLoadingEn}
+                                    onClick={() =>
+                                      speakTibetan(msg.id, msg.english || "", {
+                                        language: "en",
+                                        msgId: msg.id,
+                                        targetMode: msg.msgMode ?? mode,
+                                      })
+                                    }
+                                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] sm:min-h-[30px] rounded-full border text-xs font-semibold transition-colors cursor-pointer ${
+                                      isPlayingEn
+                                        ? "bg-brand text-ink border-brand"
+                                        : "bg-brand-light border-brand/40 text-ink hover:bg-brand"
+                                    }`}
+                                  >
+                                    {isLoadingEn ? (
+                                      <Loader2 size={12} className="animate-spin" />
+                                    ) : isPlayingEn ? (
+                                      <Square size={10} fill="currentColor" />
+                                    ) : (
+                                      <Volume2 size={13} />
+                                    )}
+                                    <span>{isPlayingEn ? "Stop" : "Play English"}</span>
+                                  </button>
+                                </div>
+                              </>
                             )}
 
                             {msg.tibetan && (
@@ -4062,6 +4069,7 @@ export default function AiTutorPage() {
             <form
               onSubmit={(e) => {
                 e.preventDefault();
+                if (autoPlayTts) unlockPersistentAudio();
                 sendTurn();
               }}
               className="flex items-center gap-1 sm:gap-2 bg-surface border border-border-subtle focus-within:border-brand rounded-full p-1 sm:p-1.5 shadow-sm transition-colors"
@@ -4070,11 +4078,7 @@ export default function AiTutorPage() {
                 type="button"
                 onClick={() => startRecording()}
                 disabled={isTranscribing || isSending || Boolean(evaluatingMsgId)}
-                title={
-                  latestReadTarget
-                    ? "Speak to check pronunciation against the phrase above"
-                    : "Tap to speak"
-                }
+                title="Tap to speak in Tibetan or English"
                 className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-brand hover:bg-brand-dark text-ink flex items-center justify-center shrink-0 transition-transform active:scale-95 disabled:opacity-50 cursor-pointer"
               >
                 <Mic size={20} />
@@ -4272,7 +4276,7 @@ export default function AiTutorPage() {
 
             {/* Mode Filter Pills */}
             <div className="px-4 py-2.5 bg-surface/70 border-b border-border-subtle flex items-center gap-1.5 overflow-x-auto custom-scrollbar">
-              {(["all", "converse", "translate", "read", "ask"] as const).map(
+              {(["all", "translate", "tutor"] as const).map(
                 (fm) => (
                   <button
                     key={fm}
