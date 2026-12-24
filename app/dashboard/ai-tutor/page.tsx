@@ -750,6 +750,9 @@ export default function AiTutorPage() {
   const [voiceName, setVoiceName] = useState<string>("");
   const [availableVoices, setAvailableVoices] = useState<VoiceOption[]>([]);
   const [englishVoiceName, setEnglishVoiceName] = useState<string>("");
+  const [translateVoiceGender, setTranslateVoiceGender] = useState<"female" | "male">("male");
+  const [translateVoiceName, setTranslateVoiceName] = useState<string>("");
+  const [translateEnglishVoiceName, setTranslateEnglishVoiceName] = useState<string>("");
   const [availableEnglishVoices, setAvailableEnglishVoices] =
     useState<EnglishVoiceOption[]>(DEFAULT_ENGLISH_VOICES);
 
@@ -832,6 +835,9 @@ export default function AiTutorPage() {
   const rateGuardCleanupRef = useRef<(() => void) | null>(null);
   const targetPlaybackRateRef = useRef<number>(1.0);
   const ttsCacheRef = useRef<Map<string, string>>(new Map());
+  const ttsBlobCacheRef = useRef<Map<string, Blob>>(new Map());
+  const playbackAudioCtxRef = useRef<AudioContext | null>(null);
+  const playbackBufferSrcRef = useRef<AudioBufferSourceNode | null>(null);
   const ttsReqIdRef = useRef<number>(0);
   const ttsAbortRef = useRef<AbortController | null>(null);
   const chatReqIdRef = useRef<number>(0);
@@ -941,6 +947,13 @@ export default function AiTutorPage() {
         if (p.voiceGender === "male" || p.voiceGender === "female") setVoiceGender(p.voiceGender);
         if (typeof p.voiceName === "string") setVoiceName(p.voiceName);
         if (typeof p.englishVoiceName === "string") setEnglishVoiceName(p.englishVoiceName);
+        if (p.translateVoiceGender === "male" || p.translateVoiceGender === "female") {
+          setTranslateVoiceGender(p.translateVoiceGender);
+        }
+        if (typeof p.translateVoiceName === "string") setTranslateVoiceName(p.translateVoiceName);
+        if (typeof p.translateEnglishVoiceName === "string") {
+          setTranslateEnglishVoiceName(p.translateEnglishVoiceName);
+        }
         if (typeof p.showGloss === "boolean") setShowGloss(p.showGloss);
         if (typeof p.showPhonetics === "boolean") setShowPhonetics(p.showPhonetics);
         if (p.speed && SPEED_OPTIONS.some((s) => s.id === p.speed)) setSpeed(p.speed);
@@ -974,6 +987,9 @@ export default function AiTutorPage() {
       voiceGender,
       voiceName,
       englishVoiceName,
+      translateVoiceGender,
+      translateVoiceName,
+      translateEnglishVoiceName,
       showGloss,
       showPhonetics,
       speed,
@@ -1017,6 +1033,9 @@ export default function AiTutorPage() {
     voiceGender,
     voiceName,
     englishVoiceName,
+    translateVoiceGender,
+    translateVoiceName,
+    translateEnglishVoiceName,
     showGloss,
     showPhonetics,
     speed,
@@ -1050,6 +1069,7 @@ export default function AiTutorPage() {
       } catch {}
     });
     ttsCacheRef.current.clear();
+    ttsBlobCacheRef.current.clear();
     persistentAudioSrcRef.current = null;
   }, []);
 
@@ -1062,6 +1082,14 @@ export default function AiTutorPage() {
     if (rateGuardCleanupRef.current) {
       rateGuardCleanupRef.current();
       rateGuardCleanupRef.current = null;
+    }
+    if (playbackBufferSrcRef.current) {
+      try {
+        playbackBufferSrcRef.current.onended = null;
+        playbackBufferSrcRef.current.stop();
+        playbackBufferSrcRef.current.disconnect();
+      } catch {}
+      playbackBufferSrcRef.current = null;
     }
     if (audioRef.current) {
       audioRef.current.onended = null;
@@ -1343,6 +1371,15 @@ export default function AiTutorPage() {
             if (typeof sp.englishVoiceName === "string") {
               setEnglishVoiceName(sp.englishVoiceName);
             }
+            if (sp.translateVoiceGender === "male" || sp.translateVoiceGender === "female") {
+              setTranslateVoiceGender(sp.translateVoiceGender);
+            }
+            if (typeof sp.translateVoiceName === "string") {
+              setTranslateVoiceName(sp.translateVoiceName);
+            }
+            if (typeof sp.translateEnglishVoiceName === "string") {
+              setTranslateEnglishVoiceName(sp.translateEnglishVoiceName);
+            }
             if (typeof sp.showGloss === "boolean") setShowGloss(sp.showGloss);
             if (typeof sp.showPhonetics === "boolean") setShowPhonetics(sp.showPhonetics);
             if (sp.speed && SPEED_OPTIONS.some((s) => s.id === sp.speed)) setSpeed(sp.speed);
@@ -1403,12 +1440,17 @@ export default function AiTutorPage() {
 
   const handleDialectChange = (nextDialect: DialectId) => {
     setDialect(nextDialect);
-    // Reset specific speaker if it belongs to a different dialect group
+    const targetGroup = dialectGroupOf(nextDialect);
     if (voiceName) {
-      const targetGroup = dialectGroupOf(nextDialect);
       const matched = availableVoices.find((v) => v.id === voiceName);
       if (matched && matched.dialect !== targetGroup) {
         setVoiceName("");
+      }
+    }
+    if (translateVoiceName) {
+      const matchedTr = availableVoices.find((v) => v.id === translateVoiceName);
+      if (matchedTr && matchedTr.dialect !== targetGroup) {
+        setTranslateVoiceName("");
       }
     }
   };
@@ -1446,12 +1488,40 @@ export default function AiTutorPage() {
   // ============================================================================
   // AUDIO PLAYBACK (DUAL ENGINE: TIBETAN=MONLAM AI, ENGLISH=GEMINI TTS)
   // ============================================================================
+  const getVoiceForMode = useCallback(
+    (targetMode: ModeId) => {
+      if (targetMode === "translate") {
+        return {
+          gender: translateVoiceGender,
+          tibetanVoice: translateVoiceName,
+          englishVoice: translateEnglishVoiceName,
+        };
+      }
+      return {
+        gender: voiceGender,
+        tibetanVoice: voiceName,
+        englishVoice: englishVoiceName,
+      };
+    },
+    [
+      translateVoiceGender,
+      translateVoiceName,
+      translateEnglishVoiceName,
+      voiceGender,
+      voiceName,
+      englishVoiceName,
+    ]
+  );
+
   const unlockPersistentAudio = useCallback(() => {
     try {
       if (!persistentAudioRef.current) {
         persistentAudioRef.current = new Audio();
       }
-      const el = persistentAudioRef.current;
+      const el = persistentAudioRef.current as HTMLAudioElement & {
+        playsInline?: boolean;
+      };
+      el.playsInline = true;
       el.muted = true;
       el.src = SILENT_AUDIO_UNLOCK_URI;
       const p = el.play();
@@ -1467,7 +1537,186 @@ export default function AiTutorPage() {
         el.muted = false;
       }
     } catch {}
+
+    // Also unlock a persistent Web Audio AudioContext inside the tap gesture
+    // so mobile Safari/Chrome can auto-play translated MP3s even after async fetch.
+    try {
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext })
+          .webkitAudioContext;
+      if (AudioCtx) {
+        if (!playbackAudioCtxRef.current || playbackAudioCtxRef.current.state === "closed") {
+          playbackAudioCtxRef.current = new AudioCtx();
+        }
+        const ctx = playbackAudioCtxRef.current;
+        if (ctx.state === "suspended") {
+          ctx.resume().catch(() => {});
+        }
+        const buf = ctx.createBuffer(1, 1, 22050);
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.connect(ctx.destination);
+        src.start(0);
+      }
+    } catch {}
   }, []);
+
+  const playAudioPayload = useCallback(
+    async (
+      myReqId: number,
+      blobUrl: string,
+      rawBlob: Blob | undefined,
+      playTag: string,
+      playbackRate: number,
+      opts?: { isAutoPlay?: boolean; msgId?: string; targetMode?: ModeId }
+    ) => {
+      if (myReqId !== ttsReqIdRef.current) return;
+      if (rateGuardCleanupRef.current) {
+        rateGuardCleanupRef.current();
+        rateGuardCleanupRef.current = null;
+      }
+      if (playbackBufferSrcRef.current) {
+        try {
+          playbackBufferSrcRef.current.onended = null;
+          playbackBufferSrcRef.current.stop();
+          playbackBufferSrcRef.current.disconnect();
+        } catch {}
+        playbackBufferSrcRef.current = null;
+      }
+
+      let audio: HTMLAudioElement;
+      if (opts?.isAutoPlay) {
+        if (!persistentAudioRef.current) {
+          persistentAudioRef.current = new Audio();
+        }
+        audio = persistentAudioRef.current;
+        (audio as HTMLAudioElement & { playsInline?: boolean }).playsInline = true;
+        audio.muted = false;
+        audio.pause();
+      } else {
+        if (persistentAudioRef.current) {
+          try {
+            persistentAudioRef.current.pause();
+          } catch {}
+        }
+        audio = new Audio();
+      }
+
+      targetPlaybackRateRef.current = playbackRate;
+      applyAudioPlaybackRate(audio, playbackRate);
+      audio.src = blobUrl;
+      if (opts?.isAutoPlay) {
+        persistentAudioSrcRef.current = blobUrl;
+      }
+      applyAudioPlaybackRate(audio, playbackRate);
+      rateGuardCleanupRef.current = bindPlaybackRateGuards(
+        audio,
+        () => targetPlaybackRateRef.current
+      );
+
+      audioRef.current = audio;
+      setLoadingAudioKey(null);
+      setPlayingKey(playTag);
+
+      audio.onended = () => {
+        if (audioRef.current === audio) {
+          if (rateGuardCleanupRef.current) {
+            rateGuardCleanupRef.current();
+            rateGuardCleanupRef.current = null;
+          }
+          audioRef.current = null;
+          setPlayingKey(null);
+        }
+      };
+      audio.onerror = () => {
+        if (audioRef.current === audio) {
+          if (rateGuardCleanupRef.current) {
+            rateGuardCleanupRef.current();
+            rateGuardCleanupRef.current = null;
+          }
+          audioRef.current = null;
+          setPlayingKey(null);
+        }
+      };
+
+      try {
+        await audio.play();
+        applyAudioPlaybackRate(audio, targetPlaybackRateRef.current);
+        if (opts?.msgId && opts?.targetMode) {
+          updateModeMessages(opts.targetMode, (prev) =>
+            prev.map((m) =>
+              m.id === opts.msgId ? { ...m, needsTapToPlay: false } : m
+            )
+          );
+        }
+      } catch (playErr: unknown) {
+        if (rateGuardCleanupRef.current) {
+          rateGuardCleanupRef.current();
+          rateGuardCleanupRef.current = null;
+        }
+        if (audioRef.current === audio) audioRef.current = null;
+
+        const errName = playErr instanceof Error ? playErr.name : "";
+        // Mobile autoplay fallback: decode & play through the gesture-unlocked Web Audio context
+        if (
+          errName === "NotAllowedError" &&
+          opts?.isAutoPlay &&
+          rawBlob &&
+          playbackAudioCtxRef.current &&
+          playbackAudioCtxRef.current.state !== "closed"
+        ) {
+          try {
+            const ctx = playbackAudioCtxRef.current;
+            if (ctx.state === "suspended") await ctx.resume();
+            const arrBuf = await rawBlob.arrayBuffer();
+            const decoded = await ctx.decodeAudioData(arrBuf.slice(0));
+            if (myReqId !== ttsReqIdRef.current) return;
+            const src = ctx.createBufferSource();
+            src.buffer = decoded;
+            src.playbackRate.value = playbackRate;
+            src.connect(ctx.destination);
+            playbackBufferSrcRef.current = src;
+            setPlayingKey(playTag);
+            src.onended = () => {
+              if (playbackBufferSrcRef.current === src) {
+                playbackBufferSrcRef.current = null;
+                setPlayingKey(null);
+              }
+            };
+            src.start(0);
+            if (opts?.msgId && opts?.targetMode) {
+              updateModeMessages(opts.targetMode, (prev) =>
+                prev.map((m) =>
+                  m.id === opts.msgId ? { ...m, needsTapToPlay: false } : m
+                )
+              );
+            }
+            return;
+          } catch {}
+        }
+
+        setPlayingKey(null);
+        if (
+          errName === "NotAllowedError" &&
+          opts?.isAutoPlay &&
+          opts?.msgId &&
+          opts?.targetMode
+        ) {
+          updateModeMessages(opts.targetMode, (prev) =>
+            prev.map((m) =>
+              m.id === opts.msgId ? { ...m, needsTapToPlay: true } : m
+            )
+          );
+        } else if (errName !== "AbortError") {
+          setInfoNotice(
+            "Audio playback was blocked or unavailable — text and speech feedback still work normally."
+          );
+        }
+      }
+    },
+    [updateModeMessages]
+  );
 
   const speakTibetan = useCallback(
     async (
@@ -1484,6 +1733,7 @@ export default function AiTutorPage() {
       const clean = (textToSpeak || "").trim();
       if (!clean) return;
 
+      const resolvedMode = opts?.targetMode ?? mode;
       const lang: "bo" | "en" = opts?.language === "en" ? "en" : "bo";
       const playTag = `${key}:${lang}:${opts?.slow ? "slow" : "norm"}`;
       if (playingKey === playTag) {
@@ -1493,120 +1743,26 @@ export default function AiTutorPage() {
 
       stopPlayback();
       const myReqId = ++ttsReqIdRef.current;
-      const activeVoiceForLang = lang === "en" ? englishVoiceName : voiceName;
-      const cacheKey = `${lang}:${dialect}:${voiceGender}:${activeVoiceForLang}:${clean}`;
+      const mv = getVoiceForMode(resolvedMode);
+      const activeVoiceForLang = lang === "en" ? mv.englishVoice : mv.tibetanVoice;
+      const cacheKey = `${lang}:${dialect}:${mv.gender}:${activeVoiceForLang}:${clean}`;
       const cachedUrl = ttsCacheRef.current.get(cacheKey);
+      const cachedBlob = ttsBlobCacheRef.current.get(cacheKey);
       const playbackRate =
         lang === "bo" && opts?.slow ? SLOW_PLAYBACK_RATE : NORMAL_PLAYBACK_RATE;
 
-      const playBlobUrl = async (blobUrl: string) => {
-        if (myReqId !== ttsReqIdRef.current) return;
-        if (rateGuardCleanupRef.current) {
-          rateGuardCleanupRef.current();
-          rateGuardCleanupRef.current = null;
-        }
-
-        let audio: HTMLAudioElement;
-        if (opts?.isAutoPlay) {
-          if (!persistentAudioRef.current) {
-            persistentAudioRef.current = new Audio();
-          }
-          audio = persistentAudioRef.current;
-          audio.muted = false;
-          audio.pause();
-        } else {
-          if (persistentAudioRef.current) {
-            try {
-              persistentAudioRef.current.pause();
-            } catch {}
-          }
-          audio = new Audio();
-        }
-
-        targetPlaybackRateRef.current = playbackRate;
-        applyAudioPlaybackRate(audio, playbackRate);
-        audio.src = blobUrl;
-        if (opts?.isAutoPlay) {
-          persistentAudioSrcRef.current = blobUrl;
-        }
-        applyAudioPlaybackRate(audio, playbackRate);
-        rateGuardCleanupRef.current = bindPlaybackRateGuards(
-          audio,
-          () => targetPlaybackRateRef.current
-        );
-
-        audioRef.current = audio;
-        setLoadingAudioKey(null);
-        setPlayingKey(playTag);
-
-        audio.onended = () => {
-          if (audioRef.current === audio) {
-            if (rateGuardCleanupRef.current) {
-              rateGuardCleanupRef.current();
-              rateGuardCleanupRef.current = null;
-            }
-            audioRef.current = null;
-            setPlayingKey(null);
-          }
-        };
-        audio.onerror = () => {
-          if (audioRef.current === audio) {
-            if (rateGuardCleanupRef.current) {
-              rateGuardCleanupRef.current();
-              rateGuardCleanupRef.current = null;
-            }
-            audioRef.current = null;
-            setPlayingKey(null);
-          }
-        };
-
-        try {
-          await audio.play();
-          applyAudioPlaybackRate(audio, targetPlaybackRateRef.current);
-          if (opts?.msgId && opts?.targetMode) {
-            updateModeMessages(opts.targetMode, (prev) =>
-              prev.map((m) =>
-                m.id === opts.msgId ? { ...m, needsTapToPlay: false } : m
-              )
-            );
-          }
-        } catch (playErr: unknown) {
-          if (rateGuardCleanupRef.current) {
-            rateGuardCleanupRef.current();
-            rateGuardCleanupRef.current = null;
-          }
-          if (audioRef.current === audio) audioRef.current = null;
-          setPlayingKey(null);
-          const errName = playErr instanceof Error ? playErr.name : "";
-          if (
-            errName === "NotAllowedError" &&
-            opts?.isAutoPlay &&
-            opts?.msgId &&
-            opts?.targetMode
-          ) {
-            updateModeMessages(opts.targetMode, (prev) =>
-              prev.map((m) =>
-                m.id === opts.msgId ? { ...m, needsTapToPlay: true } : m
-              )
-            );
-          } else if (errName !== "AbortError") {
-            setInfoNotice(
-              "Audio playback was blocked or unavailable — text and speech feedback still work normally."
-            );
-          }
-        }
-      };
-
       if (cachedUrl) {
-        await playBlobUrl(cachedUrl);
+        await playAudioPayload(myReqId, cachedUrl, cachedBlob, playTag, playbackRate, {
+          isAutoPlay: opts?.isAutoPlay,
+          msgId: opts?.msgId,
+          targetMode: resolvedMode,
+        });
         return;
       }
 
       setLoadingAudioKey(playTag);
       const controller = new AbortController();
       ttsAbortRef.current = controller;
-
-      const resolvedMode = opts?.targetMode ?? mode;
 
       try {
         const token = await getToken();
@@ -1623,7 +1779,7 @@ export default function AiTutorPage() {
             text: clean,
             language: lang,
             dialect,
-            voice_gender: voiceGender,
+            voice_gender: mv.gender,
             voice_name: activeVoiceForLang || undefined,
             conversation_id: convIdsRef.current[resolvedMode] || "",
             mode: resolvedMode,
@@ -1655,7 +1811,12 @@ export default function AiTutorPage() {
         }
 
         ttsCacheRef.current.set(cacheKey, blobUrl);
-        await playBlobUrl(blobUrl);
+        ttsBlobCacheRef.current.set(cacheKey, blob);
+        await playAudioPayload(myReqId, blobUrl, blob, playTag, playbackRate, {
+          isAutoPlay: opts?.isAutoPlay,
+          msgId: opts?.msgId,
+          targetMode: resolvedMode,
+        });
       } catch (err: unknown) {
         if (err instanceof Error && err.name === "AbortError") return;
         if (myReqId === ttsReqIdRef.current) {
@@ -1667,7 +1828,7 @@ export default function AiTutorPage() {
         }
       }
     },
-    [getToken, playingKey, mode, dialect, voiceGender, voiceName, englishVoiceName, stopPlayback, updateModeMessages]
+    [getToken, playingKey, mode, dialect, getVoiceForMode, playAudioPayload, stopPlayback]
   );
 
   // ============================================================================
@@ -2049,6 +2210,10 @@ export default function AiTutorPage() {
         formData.append("conversation_id", activeConvId);
         formData.append("lead_message_id", leadId);
         formData.append("assistant_message_id", plannedAssistantId);
+        formData.append("include_audio", translateAutoSpeak ? "true" : "false");
+        formData.append("voice_gender", translateVoiceGender);
+        formData.append("tibetan_voice_name", translateVoiceName);
+        formData.append("english_voice_name", translateEnglishVoiceName);
 
         const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/ai/translate`, {
           method: "POST",
@@ -2131,13 +2296,51 @@ export default function AiTutorPage() {
         refreshConversations();
 
         if (translateAutoSpeak && spokenText) {
-          speakTibetan(assistantId, spokenText, {
-            language: spokenLang,
-            slow: false,
-            isAutoPlay: true,
-            msgId: assistantId,
-            targetMode: "translate",
-          });
+          const inlineB64: string = typeof tr.audio_base64 === "string" ? tr.audio_base64.trim() : "";
+          const inlineMime: string =
+            typeof tr.audio_mime === "string" && tr.audio_mime.trim()
+              ? tr.audio_mime.trim()
+              : "audio/mpeg";
+          if (inlineB64) {
+            try {
+              const binStr = atob(inlineB64);
+              const bytes = new Uint8Array(binStr.length);
+              for (let i = 0; i < binStr.length; i++) {
+                bytes[i] = binStr.charCodeAt(i);
+              }
+              const blob = new Blob([bytes], { type: inlineMime });
+              const blobUrl = URL.createObjectURL(blob);
+              const activeVoiceForLang =
+                spokenLang === "en" ? translateEnglishVoiceName : translateVoiceName;
+              const cacheKey = `${spokenLang}:${dialect}:${translateVoiceGender}:${activeVoiceForLang}:${spokenText.trim()}`;
+              ttsCacheRef.current.set(cacheKey, blobUrl);
+              ttsBlobCacheRef.current.set(cacheKey, blob);
+              stopPlayback();
+              const myReqId = ++ttsReqIdRef.current;
+              const playTag = `${assistantId}:${spokenLang}:norm`;
+              await playAudioPayload(myReqId, blobUrl, blob, playTag, NORMAL_PLAYBACK_RATE, {
+                isAutoPlay: true,
+                msgId: assistantId,
+                targetMode: "translate",
+              });
+            } catch {
+              speakTibetan(assistantId, spokenText, {
+                language: spokenLang,
+                slow: false,
+                isAutoPlay: true,
+                msgId: assistantId,
+                targetMode: "translate",
+              });
+            }
+          } else {
+            speakTibetan(assistantId, spokenText, {
+              language: spokenLang,
+              slow: false,
+              isAutoPlay: true,
+              msgId: assistantId,
+              targetMode: "translate",
+            });
+          }
         }
       } catch (err: unknown) {
         setIsTranslating(false);
@@ -2151,6 +2354,11 @@ export default function AiTutorPage() {
       getToken,
       dialect,
       translateAutoSpeak,
+      translateVoiceGender,
+      translateVoiceName,
+      translateEnglishVoiceName,
+      playAudioPayload,
+      stopPlayback,
       speakTibetan,
       updateModeMessages,
       refreshConversations,
@@ -2803,11 +3011,13 @@ export default function AiTutorPage() {
                   setSettingsOpen(true);
                 }}
                 className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface border border-border-subtle hover:border-brand text-[11px] font-bold text-ink transition-colors cursor-pointer"
-                title="Change English or Tibetan speaker voice"
+                title="Change Translate voices"
               >
                 <Settings size={11} className="text-brand-dark" />
                 <span>
-                  Voice: {englishVoiceName || "Charon"}
+                  Voice:{" "}
+                  {translateEnglishVoiceName ||
+                    (translateVoiceGender === "male" ? "Charon" : "Kore")}
                 </span>
               </button>
               <button
@@ -2837,11 +3047,12 @@ export default function AiTutorPage() {
                   setSettingsOpen(true);
                 }}
                 className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface border border-border-subtle hover:border-brand text-[11px] font-bold text-ink transition-colors cursor-pointer"
-                title="Change English or Tibetan speaker voice"
+                title="Change Tutor voices"
               >
                 <Settings size={11} className="text-brand-dark" />
                 <span>
-                  Voice: {englishVoiceName || "Charon"}
+                  Voice:{" "}
+                  {englishVoiceName || (voiceGender === "male" ? "Charon" : "Kore")}
                 </span>
               </button>
               <button
@@ -4569,13 +4780,78 @@ export default function AiTutorPage() {
             </div>
 
             <div className="flex-1 overflow-y-auto custom-scrollbar p-5 pb-[calc(2rem+env(safe-area-inset-bottom))] space-y-1">
-              {/* VOICES & DIALECT SECTION (AT TOP FOR INSTANT MOBILE ACCESS) */}
+              {/* TRANSLATE VOICES (DEFAULT: MALE) */}
               <div className="text-[11px] font-bold uppercase tracking-widest text-brand-dark mb-1.5">
-                Voices &amp; Dialect
+                Translate Voices · Default Male
               </div>
 
               <div className="bg-surface border border-border-subtle rounded-2xl px-4 py-1 mb-5">
-                {/* Voice gender preference */}
+                <div className="flex items-center justify-between py-3 border-b border-border-subtle text-sm">
+                  <span className="text-ink font-medium">Translator voice</span>
+                  <select
+                    value={translateVoiceGender}
+                    onChange={(e) => {
+                      const nextGender = e.target.value === "female" ? "female" : "male";
+                      setTranslateVoiceGender(nextGender);
+                      setTranslateVoiceName("");
+                      setTranslateEnglishVoiceName("");
+                    }}
+                    className="bg-paper border border-border-subtle rounded-lg px-2.5 py-1.5 text-xs font-semibold text-ink focus:outline-none focus:border-brand cursor-pointer"
+                  >
+                    <option value="male">Male (Default)</option>
+                    <option value="female">Female</option>
+                  </select>
+                </div>
+
+                <div className="py-3 border-b border-border-subtle">
+                  <label className="block text-[11px] font-semibold text-ink-muted mb-1.5">
+                    English speaker (Gemini TTS)
+                  </label>
+                  <select
+                    value={translateEnglishVoiceName}
+                    onChange={(e) => setTranslateEnglishVoiceName(e.target.value)}
+                    className="w-full bg-paper border border-border-subtle rounded-lg px-3 py-2 text-xs font-semibold text-ink focus:outline-none focus:border-brand cursor-pointer"
+                  >
+                    <option value="">
+                      Auto ({translateVoiceGender === "male" ? "Male — Charon" : "Female — Kore"})
+                    </option>
+                    {availableEnglishVoices.map((v) => (
+                      <option key={v.id} value={v.id}>
+                        {v.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {dialectVoices.length > 0 && (
+                  <div className="py-3">
+                    <label className="block text-[11px] font-semibold text-ink-muted mb-1.5">
+                      Tibetan speaker ({activeDialectGroup.toUpperCase()} · Monlam)
+                    </label>
+                    <select
+                      value={translateVoiceName}
+                      onChange={(e) => setTranslateVoiceName(e.target.value)}
+                      className="w-full bg-paper border border-border-subtle rounded-lg px-3 py-2 text-xs font-semibold text-ink focus:outline-none focus:border-brand cursor-pointer"
+                    >
+                      <option value="">
+                        Auto ({translateVoiceGender === "male" ? "Male" : "Female"} Default)
+                      </option>
+                      {dialectVoices.map((v) => (
+                        <option key={v.id} value={v.id}>
+                          {v.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+              </div>
+
+              {/* TUTOR VOICES (DEFAULT: FEMALE) */}
+              <div className="text-[11px] font-bold uppercase tracking-widest text-brand-dark mb-1.5">
+                Tutor Voices · Default Female
+              </div>
+
+              <div className="bg-surface border border-border-subtle rounded-2xl px-4 py-1 mb-5">
                 <div className="flex items-center justify-between py-3 border-b border-border-subtle text-sm">
                   <span className="text-ink font-medium">Tutor voice</span>
                   <select
@@ -4584,16 +4860,15 @@ export default function AiTutorPage() {
                       const nextGender = e.target.value === "male" ? "male" : "female";
                       setVoiceGender(nextGender);
                       setVoiceName("");
-                      setEnglishVoiceName(nextGender === "male" ? "Charon" : "Kore");
+                      setEnglishVoiceName("");
                     }}
                     className="bg-paper border border-border-subtle rounded-lg px-2.5 py-1.5 text-xs font-semibold text-ink focus:outline-none focus:border-brand cursor-pointer"
                   >
-                    <option value="female">Female</option>
+                    <option value="female">Female (Default)</option>
                     <option value="male">Male</option>
                   </select>
                 </div>
 
-                {/* English Speaker */}
                 <div className="py-3 border-b border-border-subtle">
                   <label className="block text-[11px] font-semibold text-ink-muted mb-1.5">
                     English speaker (Gemini TTS)
@@ -4604,7 +4879,7 @@ export default function AiTutorPage() {
                     className="w-full bg-paper border border-border-subtle rounded-lg px-3 py-2 text-xs font-semibold text-ink focus:outline-none focus:border-brand cursor-pointer"
                   >
                     <option value="">
-                      Default (Male — Charon)
+                      Auto ({voiceGender === "male" ? "Male — Charon" : "Female — Kore"})
                     </option>
                     {availableEnglishVoices.map((v) => (
                       <option key={v.id} value={v.id}>
@@ -4614,7 +4889,6 @@ export default function AiTutorPage() {
                   </select>
                 </div>
 
-                {/* Tibetan Speaker */}
                 {dialectVoices.length > 0 && (
                   <div className="py-3 border-b border-border-subtle">
                     <label className="block text-[11px] font-semibold text-ink-muted mb-1.5">
@@ -4637,7 +4911,6 @@ export default function AiTutorPage() {
                   </div>
                 )}
 
-                {/* Dialect */}
                 <div className="flex items-center justify-between py-3 text-sm">
                   <span className="text-ink font-medium">Dialect</span>
                   <select
