@@ -2453,6 +2453,240 @@ export default function AiTutorPage() {
     [getToken, mode, dialect, autoSendVoice, sendTurn]
   );
 
+  const sendVoiceChatTurn = useCallback(
+    async (blob: Blob, mimeType: string) => {
+      if (isSending || isTranscribing) return;
+
+      const targetMode = mode;
+      const modeHistory = threadsRef.current[targetMode] || [];
+      setErrorBanner(null);
+      setActiveGloss(null);
+
+      const myChatId = ++chatReqIdRef.current;
+      if (chatAbortRef.current) chatAbortRef.current.abort();
+      const controller = new AbortController();
+      chatAbortRef.current = controller;
+
+      const leadMsgId = makeMessageId("u");
+      const plannedAssistantId = makeMessageId("a");
+      const activeConvId = convIdsRef.current[targetMode] || makeConversationId(targetMode);
+
+      const historyPayload = modeHistory
+        .filter((m) => m.role !== "context")
+        .map((m) => ({
+          role: m.role,
+          text: m.role === "assistant" ? `${m.tibetan} (${m.english || ""})` : m.tibetan,
+        }));
+
+      const lessonSuggestionsShown = Object.values(threadsRef.current)
+        .flat()
+        .filter((m) => m.role === "assistant" && m.lessonSuggestion).length;
+
+      setIsSending(true);
+      try {
+        const token = await getToken();
+        if (!token) throw new Error("Authentication unavailable.");
+
+        const ext = mimeType.includes("mp4")
+          ? "mp4"
+          : mimeType.includes("ogg")
+          ? "ogg"
+          : "webm";
+
+        const formData = new FormData();
+        formData.append("audio", blob, `recording.${ext}`);
+        formData.append("conversation_id", activeConvId);
+        formData.append("lead_message_id", leadMsgId);
+        formData.append("assistant_message_id", plannedAssistantId);
+        formData.append("level", level);
+        formData.append("mode", targetMode);
+        formData.append("submode", tutorSubtab === "ask" ? "ask" : "");
+        formData.append("dialect", dialect);
+        formData.append(
+          "settings",
+          JSON.stringify({ gloss: showGloss, phonetics: showPhonetics, speed })
+        );
+        formData.append("history", JSON.stringify(historyPayload));
+        formData.append("saved_words", JSON.stringify(Array.from(savedWordKeys).slice(0, 20)));
+        formData.append("lesson_suggestions_shown", String(lessonSuggestionsShown));
+        formData.append("include_audio", autoPlayTts ? "true" : "false");
+        formData.append("voice_gender", voiceGender);
+        formData.append("tibetan_voice_name", voiceName);
+        formData.append("english_voice_name", englishVoiceName);
+
+        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/ai/chat-voice`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${token}` },
+          body: formData,
+          signal: controller.signal,
+        });
+
+        // Zero-downtime fallback if backend hasn't deployed /api/ai/chat-voice yet
+        if (res.status === 404 || res.status === 405) {
+          setIsSending(false);
+          await transcribeAudioBlob(blob, mimeType);
+          return;
+        }
+
+        const data = await res.json();
+        if (myChatId !== chatReqIdRef.current) return;
+
+        if (res.status === 429 || data?.code === "quota_exceeded") {
+          setIsSending(false);
+          setErrorBanner(
+            data?.error ||
+              "You have reached your daily AI Tutor usage limit. Please try again after 00:00 UTC."
+          );
+          return;
+        }
+
+        if (!res.ok) {
+          throw new Error(
+            data?.error || "The AI Tutor could not respond right now. Please try again."
+          );
+        }
+
+        if (data?.empty_speech || !data?.reply) {
+          setIsSending(false);
+          if (data?.debug?.reason === "silent_mic") {
+            setSettingsOpen(true);
+            setErrorBanner(
+              "No voice was detected. Open Tutor settings to select your active microphone, or type below."
+            );
+          } else {
+            setErrorBanner(
+              "No speech detected. Try speaking clearly for 1–3 seconds, or type below."
+            );
+          }
+          return;
+        }
+
+        const reply = data.reply;
+        const assistantId = reply.id || plannedAssistantId;
+        const userTranscript = (data.user_transcript || "").trim();
+        const replyStyle: "tibetan" | "explanation" =
+          reply.reply_style === "explanation" || tutorSubtab === "ask"
+            ? "explanation"
+            : "tibetan";
+
+        const userMsg: ChatMessage = {
+          id: data.lead_id || leadMsgId,
+          role: "user",
+          msgMode: targetMode,
+          tibetan: userTranscript,
+          isVoice: true,
+          inputKind: "speech",
+        };
+        const assistantMessage: ChatMessage = {
+          id: assistantId,
+          role: "assistant",
+          msgMode: targetMode,
+          replyStyle,
+          tibetan: reply.tibetan || "",
+          phonetic: reply.phonetic || "",
+          english: reply.english || "",
+          words: Array.isArray(reply.words) ? reply.words : [],
+          feedback: reply.feedback || null,
+          suggestedReplies: Array.isArray(reply.suggested_replies)
+            ? reply.suggested_replies
+            : [],
+          lessonSuggestion: reply.lesson_suggestion || null,
+        };
+
+        updateModeMessages(targetMode, (prev) => [...prev, userMsg, assistantMessage]);
+        setIsSending(false);
+        refreshConversations();
+
+        if (autoPlayTts) {
+          const spokenLang: "en" | "bo" =
+            reply.spoken_lang === "en" || replyStyle === "explanation" ? "en" : "bo";
+          const spokenText: string =
+            (reply.spoken_text || "").trim() ||
+            (spokenLang === "en" ? assistantMessage.english : assistantMessage.tibetan);
+          if (spokenText) {
+            const inlineB64: string =
+              typeof reply.audio_base64 === "string" ? reply.audio_base64.trim() : "";
+            const inlineMime: string =
+              typeof reply.audio_mime === "string" && reply.audio_mime.trim()
+                ? reply.audio_mime.trim()
+                : "audio/mpeg";
+            if (inlineB64) {
+              try {
+                const binStr = atob(inlineB64);
+                const bytes = new Uint8Array(binStr.length);
+                for (let i = 0; i < binStr.length; i++) {
+                  bytes[i] = binStr.charCodeAt(i);
+                }
+                const audioBlob = new Blob([bytes], { type: inlineMime });
+                const blobUrl = URL.createObjectURL(audioBlob);
+                const activeVoiceForLang =
+                  spokenLang === "en" ? englishVoiceName : voiceName;
+                const cacheKey = `${spokenLang}:${dialect}:${voiceGender}:${activeVoiceForLang}:${spokenText.trim()}`;
+                ttsCacheRef.current.set(cacheKey, blobUrl);
+                ttsBlobCacheRef.current.set(cacheKey, audioBlob);
+                stopPlayback();
+                const myReqId = ++ttsReqIdRef.current;
+                const playTag = `${assistantId}:${spokenLang}:norm`;
+                await playAudioPayload(myReqId, blobUrl, audioBlob, playTag, NORMAL_PLAYBACK_RATE, {
+                  isAutoPlay: true,
+                  msgId: assistantId,
+                  targetMode,
+                });
+              } catch {
+                speakTibetan(assistantId, spokenText, {
+                  language: spokenLang,
+                  slow: false,
+                  isAutoPlay: true,
+                  msgId: assistantId,
+                  targetMode,
+                });
+              }
+            } else {
+              speakTibetan(assistantId, spokenText, {
+                language: spokenLang,
+                slow: false,
+                isAutoPlay: true,
+                msgId: assistantId,
+                targetMode,
+              });
+            }
+          }
+        }
+      } catch (err: unknown) {
+        if (err instanceof Error && err.name === "AbortError") return;
+        if (myChatId === chatReqIdRef.current) {
+          setIsSending(false);
+          setErrorBanner(
+            err instanceof Error ? err.message : "Could not reach the AI Tutor."
+          );
+        }
+      }
+    },
+    [
+      isSending,
+      isTranscribing,
+      mode,
+      getToken,
+      level,
+      tutorSubtab,
+      dialect,
+      showGloss,
+      showPhonetics,
+      speed,
+      savedWordKeys,
+      autoPlayTts,
+      voiceGender,
+      voiceName,
+      englishVoiceName,
+      transcribeAudioBlob,
+      updateModeMessages,
+      refreshConversations,
+      stopPlayback,
+      playAudioPayload,
+      speakTibetan,
+    ]
+  );
+
   const evaluateRepeatAfterMe = useCallback(
     async (
       msgId: string,
@@ -2641,6 +2875,8 @@ export default function AiTutorPage() {
               blob,
               activeMime
             );
+          } else if (autoSendVoice) {
+            sendVoiceChatTurn(blob, activeMime);
           } else {
             transcribeAudioBlob(blob, activeMime);
           }
