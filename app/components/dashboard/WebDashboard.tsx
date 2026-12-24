@@ -120,14 +120,14 @@ export function WebDashboard({
                 </div>
                 <div className="min-w-0">
                   <div className="text-xs font-bold text-white leading-tight flex items-center gap-1.5">
-                    <span>Voice Translator</span>
+                    <span>AI Translator</span>
                     <ArrowLeftRight size={12} className="text-brand" />
                   </div>
                   <div className="text-[11px] text-brand mt-0.5 flex items-center gap-1">
                     <span lang="bo" className="font-tibetan text-[13px] leading-none">
                       སྐད་སྒྱུར།
                     </span>
-                    <span>· BO ↔ EN</span>
+                    <span>· Bilingual Voice AI</span>
                   </div>
                 </div>
                 <ArrowRight
@@ -488,7 +488,7 @@ export function WebDashboard({
                 <p className="mt-2.5 max-w-2xl text-xs sm:text-sm text-white/80 leading-relaxed">
                   Practice with{" "}
                   <span className="text-white font-semibold">Gen-la</span> — use
-                  direct voice-to-voice translation, open conversation, reading
+                  the bilingual voice AI translator, open conversation, reading
                   and pronunciation feedback, or grammar Q&amp;A.
                 </p>
               </div>
@@ -521,7 +521,7 @@ export function WebDashboard({
                     className="inline-flex items-center justify-center gap-2 rounded-full bg-brand hover:bg-brand-dark text-ink px-4 py-2 text-xs font-bold transition-colors"
                   >
                     <Mic size={14} />
-                    <span>Open Translator ·</span>
+                    <span>Open AI Translator ·</span>
                     <span lang="bo" className="font-tibetan text-[14px] leading-none font-normal">
                       སྐད་སྒྱུར།
                     </span>

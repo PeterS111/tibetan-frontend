@@ -61,7 +61,7 @@ type ModeId = "converse" | "translate" | "read" | "ask";
 type DialectId = "lhasa_colloquial" | "lhasa_honorific" | "amdo" | "kham";
 type SpeedId = "slow" | "normal" | "natural";
 type InputKind = "tibetan" | "phonetic" | "english";
-type TranslateRecordDir = "bo_to_en" | "en_to_bo";
+type TranslateRecordDir = "auto" | "bo_to_en" | "en_to_bo";
 type TranslateDir = "bo_to_en" | "en_to_bo" | "chat_en" | "chat_bo";
 
 function normalizeModeId(raw: string | undefined | null): ModeId {
@@ -283,14 +283,14 @@ const MODES: ModeConfig[] = [
     id: "translate",
     label: "Translate",
     tierDescriptions: [
-      "Direct Tibetan ↔ English voice translator",
-      "Direct Tibetan ↔ English voice translator",
-      "Direct Tibetan ↔ English voice translator",
+      "བོད་དབྱིན་སྐད་སྒྱུར་དང་རིག་ནུས་སྐད་ཆ། · Bilingual voice AI — translate, instruct, or chat",
+      "བོད་དབྱིན་སྐད་སྒྱུར་དང་རིག་ནུས་སྐད་ཆ། · Bilingual voice AI — translate, instruct, or chat",
+      "བོད་དབྱིན་སྐད་སྒྱུར་དང་རིག་ནུས་སྐད་ཆ། · Bilingual voice AI — translate, instruct, or chat",
     ],
     greetingTib: "སྐད་སྒྱུར།",
-    greetingPho: "Speak Tibetan → hear English",
+    greetingPho: "AI Translator · Bilingual Voice AI",
     cardsLabel: "Try translating",
-    hint: "བོད་སྐད་ཤོད་དང་དབྱིན་སྐད་སྒྲ་ཐོན་ཡོང་། · Speak Tibetan to hear English, or English to hear Tibetan",
+    hint: "བོད་སྐད་དམ་དབྱིན་སྐད་ཤོད་དང་རང་འགུལ་གྱིས་སྒྱུར་ཡོང་། · Speak Tibetan or English — auto-detects language",
   },
   {
     id: "read",
@@ -802,6 +802,8 @@ export default function AiTutorPage() {
   const [converseSubtab, setConverseSubtab] = useState<"chat" | "scenes">("chat");
   const [readSubtab, setReadSubtab] = useState<"drills" | "texts">("drills");
   const [translateKeyboardOpen, setTranslateKeyboardOpen] = useState<boolean>(false);
+  const [translateDirectionMode, setTranslateDirectionMode] =
+    useState<TranslateRecordDir>("auto");
   const [translateRecordDir, setTranslateRecordDir] = useState<TranslateRecordDir | null>(null);
   const [isTranslating, setIsTranslating] = useState<boolean>(false);
 
@@ -2000,7 +2002,7 @@ export default function AiTutorPage() {
       blob?: Blob;
       mimeType?: string;
       text?: string;
-      direction: "auto" | TranslateRecordDir;
+      direction: TranslateRecordDir;
     }) => {
       if (isTranslating) return;
       const isVoice = Boolean(opts.blob);
@@ -2820,6 +2822,19 @@ export default function AiTutorPage() {
 
           {mode === "translate" && (
             <div className="flex flex-wrap items-center gap-1.5">
+              <select
+                value={translateDirectionMode}
+                onChange={(e) =>
+                  setTranslateDirectionMode(e.target.value as TranslateRecordDir)
+                }
+                aria-label="Translation language direction"
+                title="Language detection mode"
+                className="px-2.5 py-1 rounded-full bg-surface border border-border-subtle hover:border-brand text-[11px] font-bold text-ink focus:outline-none focus:border-brand cursor-pointer"
+              >
+                <option value="auto">Auto (BO ↔ EN)</option>
+                <option value="bo_to_en">བོད་ → EN</option>
+                <option value="en_to_bo">EN → བོད་</option>
+              </select>
               <button
                 type="button"
                 onClick={() => {
@@ -2950,7 +2965,7 @@ export default function AiTutorPage() {
               <div className="mb-5">
                 <div className="text-xs sm:text-sm text-ink-muted mb-1">
                   {mode === "translate"
-                    ? "བོད་སྐད་དང་དབྱིན་སྐད་ཐད་ཀར་སྒྱུར་བ། · Live Voice Translator"
+                    ? "བོད་དབྱིན་རིག་ནུས་སྐད་སྒྱུར། · AI Translator · Bilingual Voice AI"
                     : `Welcome back, ${learnerFirstName}`}
                 </div>
                 <div
@@ -2961,14 +2976,14 @@ export default function AiTutorPage() {
                 </div>
                 <div className="text-base sm:text-lg text-ink-muted">
                   {mode === "translate" ? (
-                    <span>
-                      <span className="font-tibetan text-xl text-ink mr-2">
-                        བོད་སྐད་ཤོད་དང་དབྱིན་སྐད་དུ་སྒྱུར་ཡོང་།
-                      </span>
-                      <span className="block sm:inline text-xs sm:text-sm text-ink-muted mt-0.5 sm:mt-0">
-                        Speak naturally, give vocal translation instructions, or chat in Tibetan &amp; English
-                      </span>
-                    </span>
+                    <div className="space-y-1">
+                      <div lang="bo" className="font-tibetan text-lg sm:text-xl text-ink leading-[1.7]">
+                        བོད་སྐད་དམ་དབྱིན་སྐད་ཤོད་དང་། རང་འགུལ་གྱིས་སྐད་སྒྱུར་བྱེད་པའམ་སྐད་ཆ་ཤོད་ཐུབ།
+                      </div>
+                      <div className="text-xs sm:text-sm text-ink-muted">
+                        Speak Tibetan or English — automatically translates, follows vocal instructions, or chats with you.
+                      </div>
+                    </div>
                   ) : (
                     <>
                       {currentMode.label} &middot; {currentMode.greetingPho}
@@ -3896,17 +3911,17 @@ export default function AiTutorPage() {
               <div className="flex items-center gap-2 sm:gap-3 min-w-0">
                 <span className="w-3 h-3 rounded-full bg-rose-500 animate-pulse shrink-0" />
                 <span className="text-xs sm:text-sm font-bold text-ink truncate">
-                  {translateRecordDir === "bo_to_en" ? (
+                  {translateRecordDir === "en_to_bo" ? (
+                    `Listening (English)… ${formatTimer(recordSeconds)}`
+                  ) : translateRecordDir !== null ? (
                     <>
                       <span className="font-tibetan text-base font-normal mr-1.5">
                         ཉན་བཞིན་པ...
                       </span>
                       <span className="text-xs font-semibold text-ink-muted">
-                        {formatTimer(recordSeconds)}
+                        Listening · {formatTimer(recordSeconds)}
                       </span>
                     </>
-                  ) : translateRecordDir === "en_to_bo" ? (
-                    `Listening (English)… ${formatTimer(recordSeconds)}`
                   ) : recordingForMsgId ? (
                     `Checking pronunciation… ${formatTimer(recordSeconds)}`
                   ) : (
@@ -3933,7 +3948,7 @@ export default function AiTutorPage() {
                   onClick={() => stopRecording(true)}
                   className="px-2 sm:px-2.5 py-1.5 rounded-full text-xs font-bold text-ink-muted hover:text-ink cursor-pointer"
                 >
-                  {translateRecordDir === "bo_to_en" ? (
+                  {translateRecordDir !== null && translateRecordDir !== "en_to_bo" ? (
                     <span className="font-tibetan text-sm font-normal">འདོར།</span>
                   ) : (
                     "Cancel"
@@ -3946,13 +3961,11 @@ export default function AiTutorPage() {
                 >
                   <Square size={11} fill="currentColor" />
                   <span>
-                    {translateRecordDir === "bo_to_en" ? (
+                    {translateRecordDir !== null ? (
                       <>
                         <span className="font-tibetan text-[15px] font-normal mr-1">སྒྱུར།</span>
-                        <span>Translate</span>
+                        <span>Send</span>
                       </>
-                    ) : translateRecordDir === "en_to_bo" ? (
-                      "Translate"
                     ) : recordingForMsgId ? (
                       "Check"
                     ) : (
@@ -3970,7 +3983,10 @@ export default function AiTutorPage() {
                     e.preventDefault();
                     if (!inputText.trim() || isTranslating) return;
                     if (translateAutoSpeak) unlockPersistentAudio();
-                    sendTranslate({ text: inputText.trim(), direction: "auto" });
+                    sendTranslate({
+                      text: inputText.trim(),
+                      direction: translateDirectionMode,
+                    });
                   }}
                   className="flex items-center gap-1.5 bg-surface border border-border-subtle focus-within:border-brand rounded-full p-1 pl-3 shadow-sm"
                 >
@@ -3980,7 +3996,7 @@ export default function AiTutorPage() {
                     value={inputText}
                     maxLength={8000}
                     onChange={(e) => setInputText(e.target.value)}
-                    placeholder="Type Tibetan or English to translate…"
+                    placeholder="བོད་ཡིག་གམ་དབྱིན་ཡིག་འབྲི... · Type Tibetan or English…"
                     className="flex-1 min-w-0 bg-transparent py-2 text-sm text-ink placeholder:text-ink-muted focus:outline-none"
                   />
                   <button
@@ -4002,33 +4018,27 @@ export default function AiTutorPage() {
                 <button
                   type="button"
                   disabled={isTranslating || isTranscribing || isSending || Boolean(evaluatingMsgId)}
-                  onClick={() => startRecording(undefined, "bo_to_en")}
-                  className="flex-1 min-w-0 min-h-[54px] px-2.5 sm:px-4 py-2 rounded-2xl bg-brand hover:bg-brand-dark text-ink shadow-sm flex items-center justify-center gap-2 transition-transform active:scale-[0.98] disabled:opacity-50 cursor-pointer"
+                  onClick={() => startRecording(undefined, translateDirectionMode)}
+                  className="flex-1 min-w-0 min-h-[56px] px-4 py-2 rounded-full bg-brand hover:bg-brand-dark text-ink shadow-sm flex items-center justify-center gap-3 transition-transform active:scale-[0.98] disabled:opacity-50 cursor-pointer"
                 >
-                  <Mic size={20} className="shrink-0" />
+                  <Mic size={22} className="shrink-0" />
                   <span className="flex flex-col items-start min-w-0 leading-tight">
-                    <span className="font-tibetan text-[18px] sm:text-[20px] font-normal leading-[1.35] truncate max-w-full">
-                      བོད་སྐད་ཤོད།
+                    <span className="flex items-center gap-1.5 sm:gap-2 max-w-full">
+                      <span
+                        lang="bo"
+                        className="font-tibetan text-[20px] sm:text-[22px] font-normal leading-[1.3] truncate"
+                      >
+                        བོད་སྐད་ཤོད།
+                      </span>
+                      <span className="text-ink/45 shrink-0">·</span>
+                      <span className="text-sm sm:text-base font-bold shrink-0">Speak</span>
                     </span>
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-ink/75 truncate">
-                      Tibetan → EN
-                    </span>
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  disabled={isTranslating || isTranscribing || isSending || Boolean(evaluatingMsgId)}
-                  onClick={() => startRecording(undefined, "en_to_bo")}
-                  className="flex-1 min-w-0 min-h-[54px] px-2.5 sm:px-4 py-2 rounded-2xl bg-ink hover:bg-ink-light text-white shadow-sm flex items-center justify-center gap-2 transition-transform active:scale-[0.98] disabled:opacity-50 cursor-pointer"
-                >
-                  <Mic size={20} className="shrink-0" />
-                  <span className="flex flex-col items-start min-w-0 leading-tight">
-                    <span className="text-xs sm:text-sm font-bold leading-snug truncate max-w-full">
-                      Speak English
-                    </span>
-                    <span className="text-[10px] font-semibold text-white/75 truncate">
-                      EN → <span className="font-tibetan text-[12px] font-normal">བོད་སྐད།</span>
+                    <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-ink/75 truncate max-w-full">
+                      {translateDirectionMode === "bo_to_en"
+                        ? "Tibetan → English"
+                        : translateDirectionMode === "en_to_bo"
+                        ? "English → Tibetan"
+                        : "Auto · Tibetan ↔ English"}
                     </span>
                   </span>
                 </button>
@@ -4038,13 +4048,13 @@ export default function AiTutorPage() {
                   onClick={() => setTranslateKeyboardOpen((v) => !v)}
                   title={translateKeyboardOpen ? "Hide keyboard input" : "Type to translate"}
                   aria-label={translateKeyboardOpen ? "Hide keyboard input" : "Type to translate"}
-                  className={`w-11 sm:w-12 shrink-0 min-h-[54px] rounded-2xl border flex items-center justify-center transition-colors cursor-pointer ${
+                  className={`w-12 sm:w-14 shrink-0 min-h-[56px] rounded-full border flex items-center justify-center transition-colors cursor-pointer ${
                     translateKeyboardOpen
                       ? "bg-brand-light border-brand text-ink"
                       : "bg-surface border-border-subtle text-ink-muted hover:text-ink hover:border-ink"
                   }`}
                 >
-                  <Keyboard size={18} />
+                  <Keyboard size={19} />
                 </button>
               </div>
             </div>

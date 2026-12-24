@@ -120,19 +120,28 @@ export function MobileHome({
               <Mic size={20} />
             </div>
             <div className="min-w-0">
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
                 <span
                   lang="bo"
                   className="font-tibetan text-[21px] text-white leading-[1.35]"
                 >
                   སྐད་སྒྱུར།
                 </span>
+                <span className="font-serif text-sm text-brand leading-tight">
+                  AI Translator
+                </span>
                 <span className="text-[8px] font-bold uppercase tracking-widest px-1.5 py-0.5 rounded-full bg-white/10 text-brand">
                   Dev
                 </span>
               </div>
-              <div className="text-xs font-semibold text-brand truncate">
-                Voice Translator · BO ↔ EN
+              <div
+                lang="bo"
+                className="font-tibetan text-[13px] text-white/85 leading-[1.6] truncate"
+              >
+                བོད་དབྱིན་སྐད་སྒྱུར་དང་སྐད་ཆ་ཤོད།
+              </div>
+              <div className="text-[11px] font-semibold text-brand/90 truncate">
+                Bilingual Voice AI · BO ↔ EN
               </div>
             </div>
           </div>

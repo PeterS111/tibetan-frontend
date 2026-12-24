@@ -139,7 +139,7 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
   const devItems = isDevUnlocked
     ? [
         {
-          name: "Voice Translator",
+          name: "AI Translator",
           href: "/dashboard/ai-tutor?mode=translate",
           icon: ArrowLeftRight,
         },
