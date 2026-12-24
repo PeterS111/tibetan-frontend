@@ -61,7 +61,8 @@ type ModeId = "converse" | "translate" | "read" | "ask";
 type DialectId = "lhasa_colloquial" | "lhasa_honorific" | "amdo" | "kham";
 type SpeedId = "slow" | "normal" | "natural";
 type InputKind = "tibetan" | "phonetic" | "english";
-type TranslateDir = "bo_to_en" | "en_to_bo";
+type TranslateRecordDir = "bo_to_en" | "en_to_bo";
+type TranslateDir = "bo_to_en" | "en_to_bo" | "chat_en" | "chat_bo";
 
 function normalizeModeId(raw: string | undefined | null): ModeId {
   const s = (raw || "").trim().toLowerCase();
@@ -801,7 +802,7 @@ export default function AiTutorPage() {
   const [converseSubtab, setConverseSubtab] = useState<"chat" | "scenes">("chat");
   const [readSubtab, setReadSubtab] = useState<"drills" | "texts">("drills");
   const [translateKeyboardOpen, setTranslateKeyboardOpen] = useState<boolean>(false);
-  const [translateRecordDir, setTranslateRecordDir] = useState<TranslateDir | null>(null);
+  const [translateRecordDir, setTranslateRecordDir] = useState<TranslateRecordDir | null>(null);
   const [isTranslating, setIsTranslating] = useState<boolean>(false);
 
   // Popovers & Drawers
@@ -853,7 +854,6 @@ export default function AiTutorPage() {
   const [infoNotice, setInfoNotice] = useState<string | null>(null);
 
   // Refs
-  const settingsRef = useRef<HTMLDivElement | null>(null);
   const chatEndRef = useRef<HTMLDivElement | null>(null);
   const threadsRef = useRef<MessagesByMode>(createEmptyThreads());
   const convIdsRef = useRef<Record<ModeId, string>>(createInitialConvIds());
@@ -879,7 +879,7 @@ export default function AiTutorPage() {
   const recordTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const cancelRecordRef = useRef<boolean>(false);
   const recordTargetRef = useRef<{ msgId: string; text: string; targetMode: ModeId } | null>(null);
-  const translateRecordDirRef = useRef<TranslateDir | null>(null);
+  const translateRecordDirRef = useRef<TranslateRecordDir | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const rafMeterRef = useRef<number | null>(null);
 
@@ -1056,18 +1056,6 @@ export default function AiTutorPage() {
     getToken,
   ]);
 
-  // Close settings popover on outside click
-  useEffect(() => {
-    if (!settingsOpen) return;
-    const handleOutside = (e: MouseEvent) => {
-      if (settingsRef.current && !settingsRef.current.contains(e.target as Node)) {
-        setSettingsOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handleOutside);
-    return () => document.removeEventListener("mousedown", handleOutside);
-  }, [settingsOpen]);
-
   const refreshMicrophones = useCallback(async () => {
     if (typeof navigator === "undefined" || !navigator.mediaDevices?.enumerateDevices) return;
     try {
@@ -1202,7 +1190,10 @@ export default function AiTutorPage() {
           const normalizedMsgMode = normalizeModeId(m.msgMode || conv?.mode);
           const dirFromKind =
             normalizedMsgMode === "translate" &&
-            (m.inputKind === "bo_to_en" || m.inputKind === "en_to_bo")
+            (m.inputKind === "bo_to_en" ||
+              m.inputKind === "en_to_bo" ||
+              m.inputKind === "chat_en" ||
+              m.inputKind === "chat_bo")
               ? (m.inputKind as TranslateDir)
               : undefined;
           return {
@@ -2009,7 +2000,7 @@ export default function AiTutorPage() {
       blob?: Blob;
       mimeType?: string;
       text?: string;
-      direction: "auto" | TranslateDir;
+      direction: "auto" | TranslateRecordDir;
     }) => {
       if (isTranslating) return;
       const isVoice = Boolean(opts.blob);
@@ -2052,6 +2043,16 @@ export default function AiTutorPage() {
         } else {
           formData.append("text", cleanText);
         }
+        const recentHistory = (threadsRef.current.translate || [])
+          .slice(-4)
+          .map((m) => ({
+            role: m.role === "assistant" ? "assistant" : "user",
+            text:
+              m.role === "assistant"
+                ? `${m.english || ""} | ${m.tibetan || ""}`
+                : m.tibetan || "",
+          }));
+        formData.append("history", JSON.stringify(recentHistory));
         formData.append("direction", opts.direction);
         formData.append("dialect", dialect);
         formData.append("conversation_id", activeConvId);
@@ -2093,9 +2094,18 @@ export default function AiTutorPage() {
         }
 
         const tr = data.translation;
-        const dir: TranslateDir =
-          tr.direction === "en_to_bo" ? "en_to_bo" : "bo_to_en";
+        const validDirs: TranslateDir[] = ["bo_to_en", "en_to_bo", "chat_en", "chat_bo"];
+        const dir: TranslateDir = validDirs.includes(tr.direction)
+          ? (tr.direction as TranslateDir)
+          : tr.target_lang === "bo"
+          ? "en_to_bo"
+          : "bo_to_en";
         const assistantId: string = tr.id || plannedAssistantId;
+        const spokenLang: "en" | "bo" =
+          tr.spoken_lang === "bo" || tr.target_lang === "bo" ? "bo" : "en";
+        const spokenText: string =
+          (tr.spoken_text || "").trim() ||
+          (spokenLang === "bo" ? tr.tibetan || "" : tr.english || "");
 
         const assistantMsg: ChatMessage = {
           id: assistantId,
@@ -2129,23 +2139,14 @@ export default function AiTutorPage() {
         setIsTranslating(false);
         refreshConversations();
 
-        if (translateAutoSpeak) {
-          if (dir === "bo_to_en" && assistantMsg.english) {
-            speakTibetan(assistantId, assistantMsg.english, {
-              language: "en",
-              isAutoPlay: true,
-              msgId: assistantId,
-              targetMode: "translate",
-            });
-          } else if (dir === "en_to_bo" && assistantMsg.tibetan) {
-            speakTibetan(assistantId, assistantMsg.tibetan, {
-              language: "bo",
-              slow: false,
-              isAutoPlay: true,
-              msgId: assistantId,
-              targetMode: "translate",
-            });
-          }
+        if (translateAutoSpeak && spokenText) {
+          speakTibetan(assistantId, spokenText, {
+            language: spokenLang,
+            slow: false,
+            isAutoPlay: true,
+            msgId: assistantId,
+            targetMode: "translate",
+          });
         }
       } catch (err: unknown) {
         setIsTranslating(false);
@@ -2333,7 +2334,7 @@ export default function AiTutorPage() {
 
   const startRecording = async (
     repeatTarget?: { msgId: string; text: string },
-    translateDir?: TranslateDir
+    translateDir?: TranslateRecordDir
   ) => {
     if (isRecording || isTranscribing || isTranslating || isSending || evaluatingMsgId) return;
 
@@ -2727,223 +2728,23 @@ export default function AiTutorPage() {
               </button>
             )}
 
-            {/* Tutor Settings Popover */}
-            <div className="relative" ref={settingsRef}>
-              <button
-                type="button"
-                onClick={() => {
-                  refreshMicrophones();
-                  setSettingsOpen((v) => !v);
-                }}
-                title="Tutor settings"
-                aria-label="Tutor settings"
-                className={`w-8 h-8 sm:w-9 sm:h-9 rounded-full border flex items-center justify-center transition-colors shadow-2xs cursor-pointer ${
-                  settingsOpen
-                    ? "bg-ink text-white border-ink"
-                    : "bg-surface border-border-subtle text-ink hover:border-ink"
-                }`}
-              >
-                <Settings size={16} />
-              </button>
-
-              {settingsOpen && (
-                <div className="absolute right-0 top-11 w-[295px] sm:w-[320px] max-h-[72vh] overflow-y-auto custom-scrollbar bg-surface border border-border-strong rounded-2xl shadow-xl p-4 z-40 animate-in fade-in duration-150">
-                  <div className="text-[11px] font-bold uppercase tracking-widest text-ink-muted mb-2">
-                    Tutor settings (synced)
-                  </div>
-
-                  {/* Gloss toggle */}
-                  <div className="flex items-center justify-between py-2.5 border-b border-border-subtle text-sm">
-                    <span className="text-ink">Gloss (English meaning)</span>
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={showGloss}
-                      onClick={() => setShowGloss((v) => !v)}
-                      className={`w-10 h-[22px] rounded-full transition-colors relative cursor-pointer ${
-                        showGloss ? "bg-brand" : "bg-border-subtle"
-                      }`}
-                    >
-                      <span
-                        className={`absolute top-[3px] w-4 h-4 rounded-full bg-white shadow-xs transition-all ${
-                          showGloss ? "left-[21px]" : "left-[3px]"
-                        }`}
-                      />
-                    </button>
-                  </div>
-
-                  {/* Phonetics toggle */}
-                  <div className="flex items-center justify-between py-2.5 border-b border-border-subtle text-sm">
-                    <span className="text-ink">Phonetics</span>
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={showPhonetics}
-                      onClick={() => setShowPhonetics((v) => !v)}
-                      className={`w-10 h-[22px] rounded-full transition-colors relative cursor-pointer ${
-                        showPhonetics ? "bg-brand" : "bg-border-subtle"
-                      }`}
-                    >
-                      <span
-                        className={`absolute top-[3px] w-4 h-4 rounded-full bg-white shadow-xs transition-all ${
-                          showPhonetics ? "left-[21px]" : "left-[3px]"
-                        }`}
-                      />
-                    </button>
-                  </div>
-
-                  {/* Speaking speed */}
-                  <div className="flex items-center justify-between py-2.5 border-b border-border-subtle text-sm">
-                    <span className="text-ink">Speaking speed</span>
-                    <select
-                      value={speed}
-                      onChange={(e) => setSpeed(e.target.value as SpeedId)}
-                      className="bg-paper border border-border-subtle rounded-lg px-2 py-1 text-xs font-semibold text-ink focus:outline-none focus:border-brand cursor-pointer"
-                    >
-                      {SPEED_OPTIONS.map((sp) => (
-                        <option key={sp.id} value={sp.id}>
-                          {sp.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  {/* Dialect */}
-                  <div className="flex items-center justify-between py-2.5 border-b border-border-subtle text-sm">
-                    <span className="text-ink">Dialect</span>
-                    <select
-                      value={dialect}
-                      onChange={(e) => handleDialectChange(e.target.value as DialectId)}
-                      className="bg-paper border border-border-subtle rounded-lg px-2 py-1 text-xs font-semibold text-ink focus:outline-none focus:border-brand cursor-pointer"
-                    >
-                      {DIALECT_OPTIONS.map((d) => (
-                        <option key={d.id} value={d.id}>
-                          {d.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  {/* Voice gender preference */}
-                  <div className="flex items-center justify-between py-2.5 border-b border-border-subtle text-sm">
-                    <span className="text-ink">Tutor voice</span>
-                    <select
-                      value={voiceGender}
-                      onChange={(e) => {
-                        setVoiceGender(e.target.value === "male" ? "male" : "female");
-                        setVoiceName("");
-                        setEnglishVoiceName("");
-                      }}
-                      className="bg-paper border border-border-subtle rounded-lg px-2 py-1 text-xs font-semibold text-ink focus:outline-none focus:border-brand cursor-pointer"
-                    >
-                      <option value="female">Female</option>
-                      <option value="male">Male</option>
-                    </select>
-                  </div>
-
-                  {/* Optional Specific Tibetan Speaker */}
-                  {dialectVoices.length > 0 && (
-                    <div className="py-2.5 border-b border-border-subtle">
-                      <label className="block text-[11px] font-semibold text-ink-muted mb-1">
-                        Tibetan speaker ({activeDialectGroup.toUpperCase()})
-                      </label>
-                      <select
-                        value={voiceName}
-                        onChange={(e) => setVoiceName(e.target.value)}
-                        className="w-full bg-paper border border-border-subtle rounded-lg px-2.5 py-1.5 text-xs font-semibold text-ink focus:outline-none focus:border-brand cursor-pointer"
-                      >
-                        <option value="">Auto ({voiceGender === "male" ? "Male" : "Female"} Default)</option>
-                        {dialectVoices.map((v) => (
-                          <option key={v.id} value={v.id}>
-                            {v.label}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  )}
-
-                  {/* Optional Specific English Speaker */}
-                  <div className="py-2.5 border-b border-border-subtle">
-                    <label className="block text-[11px] font-semibold text-ink-muted mb-1">
-                      English speaker
-                    </label>
-                    <select
-                      value={englishVoiceName}
-                      onChange={(e) => setEnglishVoiceName(e.target.value)}
-                      className="w-full bg-paper border border-border-subtle rounded-lg px-2.5 py-1.5 text-xs font-semibold text-ink focus:outline-none focus:border-brand cursor-pointer"
-                    >
-                      <option value="">
-                        Auto ({voiceGender === "male" ? "Male — Charon" : "Female — Kore"})
-                      </option>
-                      {availableEnglishVoices.map((v) => (
-                        <option key={v.id} value={v.id}>
-                          {v.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  {/* Auto-speak replies */}
-                  <div className="flex items-center justify-between py-2.5 border-b border-border-subtle text-sm">
-                    <span className="text-ink">Auto-speak replies</span>
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={autoPlayTts}
-                      onClick={() => setAutoPlayTts((v) => !v)}
-                      className={`w-10 h-[22px] rounded-full transition-colors relative cursor-pointer ${
-                        autoPlayTts ? "bg-brand" : "bg-border-subtle"
-                      }`}
-                    >
-                      <span
-                        className={`absolute top-[3px] w-4 h-4 rounded-full bg-white shadow-xs transition-all ${
-                          autoPlayTts ? "left-[21px]" : "left-[3px]"
-                        }`}
-                      />
-                    </button>
-                  </div>
-
-                  {/* Auto-send voice */}
-                  <div className="flex items-center justify-between py-2.5 border-b border-border-subtle text-sm">
-                    <span className="text-ink">Auto-send voice</span>
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={autoSendVoice}
-                      onClick={() => setAutoSendVoice((v) => !v)}
-                      className={`w-10 h-[22px] rounded-full transition-colors relative cursor-pointer ${
-                        autoSendVoice ? "bg-brand" : "bg-border-subtle"
-                      }`}
-                    >
-                      <span
-                        className={`absolute top-[3px] w-4 h-4 rounded-full bg-white shadow-xs transition-all ${
-                          autoSendVoice ? "left-[21px]" : "left-[3px]"
-                        }`}
-                      />
-                    </button>
-                  </div>
-
-                  {/* Microphone Input */}
-                  <div className="pt-2.5">
-                    <label className="block text-[11px] font-semibold text-ink-muted mb-1">
-                      Microphone
-                    </label>
-                    <select
-                      value={selectedMicId}
-                      onChange={(e) => setSelectedMicId(e.target.value)}
-                      className="w-full bg-paper border border-border-subtle rounded-lg px-2.5 py-1.5 text-xs text-ink focus:outline-none focus:border-brand cursor-pointer"
-                    >
-                      <option value="">System Default Mic</option>
-                      {audioDevices.map((d) => (
-                        <option key={d.deviceId} value={d.deviceId}>
-                          {d.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-              )}
-            </div>
+            {/* Tutor Settings Drawer Trigger */}
+            <button
+              type="button"
+              onClick={() => {
+                refreshMicrophones();
+                setSettingsOpen((v) => !v);
+              }}
+              title="Tutor settings & voices"
+              aria-label="Tutor settings & voices"
+              className={`w-8 h-8 sm:w-9 sm:h-9 rounded-full border flex items-center justify-center transition-colors shadow-2xs cursor-pointer ${
+                settingsOpen
+                  ? "bg-ink text-white border-ink"
+                  : "bg-surface border-border-subtle text-ink hover:border-ink"
+              }`}
+            >
+              <Settings size={16} />
+            </button>
           </div>
         </div>
 
@@ -3018,21 +2819,37 @@ export default function AiTutorPage() {
           </div>
 
           {mode === "translate" && (
-            <button
-              type="button"
-              onClick={() => setTranslateAutoSpeak((v) => !v)}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[11px] font-bold transition-colors cursor-pointer ${
-                translateAutoSpeak
-                  ? "bg-brand-light border-brand/40 text-ink"
-                  : "bg-surface border-border-subtle text-ink-muted"
-              }`}
-            >
-              {translateAutoSpeak ? <Volume2 size={12} /> : <VolumeX size={12} />}
-              <span className="font-tibetan text-[13px] leading-none font-normal">
-                སྒྲ་རང་འགུལ།
-              </span>
-              <span>{translateAutoSpeak ? "Auto-speak ON" : "Auto-speak OFF"}</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  refreshMicrophones();
+                  setSettingsOpen(true);
+                }}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface border border-border-subtle hover:border-brand text-[11px] font-bold text-ink transition-colors cursor-pointer"
+                title="Change English or Tibetan speaker voice"
+              >
+                <Settings size={11} className="text-brand-dark" />
+                <span>
+                  Voice: {englishVoiceName || (voiceGender === "male" ? "Charon" : "Kore")}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setTranslateAutoSpeak((v) => !v)}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[11px] font-bold transition-colors cursor-pointer ${
+                  translateAutoSpeak
+                    ? "bg-brand-light border-brand/40 text-ink"
+                    : "bg-surface border-border-subtle text-ink-muted"
+                }`}
+              >
+                {translateAutoSpeak ? <Volume2 size={12} /> : <VolumeX size={12} />}
+                <span className="font-tibetan text-[13px] leading-none font-normal">
+                  སྒྲ་རང་འགུལ།
+                </span>
+                <span>{translateAutoSpeak ? "Auto-speak ON" : "Auto-speak OFF"}</span>
+              </button>
+            </div>
           )}
 
           {mode === "read" && (
@@ -3149,7 +2966,7 @@ export default function AiTutorPage() {
                         བོད་སྐད་ཤོད་དང་དབྱིན་སྐད་དུ་སྒྱུར་ཡོང་།
                       </span>
                       <span className="block sm:inline text-xs sm:text-sm text-ink-muted mt-0.5 sm:mt-0">
-                        Speak Tibetan to hear English · Speak English to hear Tibetan
+                        Speak naturally, give vocal translation instructions, or chat in Tibetan &amp; English
                       </span>
                     </span>
                   ) : (
@@ -3380,9 +3197,17 @@ export default function AiTutorPage() {
                 const isAskReply = msgModeResolved === "ask";
                 const isTranslateReply = msgModeResolved === "translate";
                 const trDir: TranslateDir =
-                  msg.translateDirection === "en_to_bo" || msg.inputKind === "en_to_bo"
-                    ? "en_to_bo"
+                  msg.translateDirection === "en_to_bo" ||
+                  msg.translateDirection === "chat_en" ||
+                  msg.translateDirection === "chat_bo"
+                    ? msg.translateDirection
+                    : msg.inputKind === "en_to_bo" ||
+                      msg.inputKind === "chat_en" ||
+                      msg.inputKind === "chat_bo"
+                    ? (msg.inputKind as TranslateDir)
                     : "bo_to_en";
+                const trIsEnglishPrimary = trDir === "bo_to_en" || trDir === "chat_en";
+                const trIsChat = trDir === "chat_en" || trDir === "chat_bo";
 
                 const bubbleWords = msg.words || [];
                 const allSaved =
@@ -3608,10 +3433,10 @@ export default function AiTutorPage() {
                         </div>
                         {isTranslateReply ? (
                           <>
-                            {trDir === "bo_to_en" ? (
+                            {trIsEnglishPrimary ? (
                               <>
                                 <div className="text-[10px] font-bold uppercase tracking-widest text-brand-dark mb-1">
-                                  English Translation
+                                  {trIsChat ? "AI Reply · English" : "English Translation"}
                                 </div>
                                 {msg.english && (
                                   <div className="text-lg sm:text-xl font-medium text-ink leading-snug">
@@ -3651,7 +3476,7 @@ export default function AiTutorPage() {
                                   <span className="font-tibetan text-[13px] font-normal mr-1">
                                     བོད་སྐད།
                                   </span>
-                                  · Tibetan Translation
+                                  · {trIsChat ? "AI Reply" : "Tibetan Translation"}
                                 </div>
                                 {msg.tibetan && (
                                   <div className="font-tibetan text-[26px] sm:text-[28px] leading-[1.9] text-ink">
@@ -3700,7 +3525,7 @@ export default function AiTutorPage() {
                                   className={`inline-flex items-center gap-1.5 px-3 py-2 sm:py-1.5 min-h-[40px] sm:min-h-[32px] rounded-full border text-xs font-semibold transition-colors cursor-pointer ${
                                     isPlayingEn
                                       ? "bg-brand text-ink border-brand"
-                                      : trDir === "bo_to_en"
+                                      : trIsEnglishPrimary
                                       ? "bg-brand-light border-brand/50 text-ink hover:bg-brand"
                                       : "bg-paper border-border-subtle text-ink hover:border-ink"
                                   }`}
@@ -3732,7 +3557,7 @@ export default function AiTutorPage() {
                                     className={`inline-flex items-center gap-1.5 px-3 py-2 sm:py-1.5 min-h-[40px] sm:min-h-[32px] rounded-full border text-xs font-semibold transition-colors cursor-pointer ${
                                       isPlayingNorm
                                         ? "bg-brand text-ink border-brand"
-                                        : trDir === "en_to_bo"
+                                        : !trIsEnglishPrimary
                                         ? "bg-ink text-white border-ink hover:bg-ink-light"
                                         : "bg-paper border-border-subtle text-ink hover:border-ink"
                                     }`}
@@ -4695,6 +4520,280 @@ export default function AiTutorPage() {
                 <span>Open Flashcards &amp; Practice</span>
                 <ChevronRight size={14} />
               </Link>
+            </div>
+          </aside>
+        </div>
+      )}
+
+      {/* ====================================================================
+          6. TUTOR SETTINGS & VOICES SLIDE-OVER DRAWER (z-[60] ABOVE MOBILE NAV)
+      ==================================================================== */}
+      {settingsOpen && (
+        <div
+          className="fixed inset-0 z-[60] flex justify-end bg-ink/40 backdrop-blur-xs animate-in fade-in duration-150"
+          onClick={() => setSettingsOpen(false)}
+        >
+          <aside
+            className="w-full max-w-sm bg-paper h-full shadow-2xl border-l border-border-subtle flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-4 bg-surface border-b border-border-subtle flex items-center justify-between shrink-0">
+              <div>
+                <h2 className="font-serif text-xl text-ink">Voices &amp; Settings</h2>
+                <p className="text-xs text-ink-muted">
+                  Synced across Desktop &amp; Mobile
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSettingsOpen(false)}
+                aria-label="Close settings"
+                className="w-9 h-9 rounded-full bg-paper border border-border-subtle flex items-center justify-center text-ink-muted hover:text-ink cursor-pointer"
+              >
+                <X size={17} />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto custom-scrollbar p-5 pb-[calc(2rem+env(safe-area-inset-bottom))] space-y-1">
+              {/* VOICES & DIALECT SECTION (AT TOP FOR INSTANT MOBILE ACCESS) */}
+              <div className="text-[11px] font-bold uppercase tracking-widest text-brand-dark mb-1.5">
+                Voices &amp; Dialect
+              </div>
+
+              <div className="bg-surface border border-border-subtle rounded-2xl px-4 py-1 mb-5">
+                {/* Voice gender preference */}
+                <div className="flex items-center justify-between py-3 border-b border-border-subtle text-sm">
+                  <span className="text-ink font-medium">Tutor voice</span>
+                  <select
+                    value={voiceGender}
+                    onChange={(e) => {
+                      setVoiceGender(e.target.value === "male" ? "male" : "female");
+                      setVoiceName("");
+                      setEnglishVoiceName("");
+                    }}
+                    className="bg-paper border border-border-subtle rounded-lg px-2.5 py-1.5 text-xs font-semibold text-ink focus:outline-none focus:border-brand cursor-pointer"
+                  >
+                    <option value="female">Female</option>
+                    <option value="male">Male</option>
+                  </select>
+                </div>
+
+                {/* English Speaker */}
+                <div className="py-3 border-b border-border-subtle">
+                  <label className="block text-[11px] font-semibold text-ink-muted mb-1.5">
+                    English speaker (Gemini TTS)
+                  </label>
+                  <select
+                    value={englishVoiceName}
+                    onChange={(e) => setEnglishVoiceName(e.target.value)}
+                    className="w-full bg-paper border border-border-subtle rounded-lg px-3 py-2 text-xs font-semibold text-ink focus:outline-none focus:border-brand cursor-pointer"
+                  >
+                    <option value="">
+                      Auto ({voiceGender === "male" ? "Male — Charon" : "Female — Kore"})
+                    </option>
+                    {availableEnglishVoices.map((v) => (
+                      <option key={v.id} value={v.id}>
+                        {v.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Tibetan Speaker */}
+                {dialectVoices.length > 0 && (
+                  <div className="py-3 border-b border-border-subtle">
+                    <label className="block text-[11px] font-semibold text-ink-muted mb-1.5">
+                      Tibetan speaker ({activeDialectGroup.toUpperCase()} · Monlam)
+                    </label>
+                    <select
+                      value={voiceName}
+                      onChange={(e) => setVoiceName(e.target.value)}
+                      className="w-full bg-paper border border-border-subtle rounded-lg px-3 py-2 text-xs font-semibold text-ink focus:outline-none focus:border-brand cursor-pointer"
+                    >
+                      <option value="">
+                        Auto ({voiceGender === "male" ? "Male" : "Female"} Default)
+                      </option>
+                      {dialectVoices.map((v) => (
+                        <option key={v.id} value={v.id}>
+                          {v.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+
+                {/* Dialect */}
+                <div className="flex items-center justify-between py-3 text-sm">
+                  <span className="text-ink font-medium">Dialect</span>
+                  <select
+                    value={dialect}
+                    onChange={(e) => handleDialectChange(e.target.value as DialectId)}
+                    className="bg-paper border border-border-subtle rounded-lg px-2.5 py-1.5 text-xs font-semibold text-ink focus:outline-none focus:border-brand cursor-pointer"
+                  >
+                    {DIALECT_OPTIONS.map((d) => (
+                      <option key={d.id} value={d.id}>
+                        {d.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              {/* PLAYBACK & DISPLAY SECTION */}
+              <div className="text-[11px] font-bold uppercase tracking-widest text-ink-muted mb-1.5">
+                Playback &amp; Display
+              </div>
+
+              <div className="bg-surface border border-border-subtle rounded-2xl px-4 py-1 mb-5">
+                {/* Auto-speak translations */}
+                <div className="flex items-center justify-between py-3 border-b border-border-subtle text-sm">
+                  <span className="text-ink">Auto-speak translations</span>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={translateAutoSpeak}
+                    onClick={() => setTranslateAutoSpeak((v) => !v)}
+                    className={`w-10 h-[22px] rounded-full transition-colors relative cursor-pointer ${
+                      translateAutoSpeak ? "bg-brand" : "bg-border-subtle"
+                    }`}
+                  >
+                    <span
+                      className={`absolute top-[3px] w-4 h-4 rounded-full bg-white shadow-xs transition-all ${
+                        translateAutoSpeak ? "left-[21px]" : "left-[3px]"
+                      }`}
+                    />
+                  </button>
+                </div>
+
+                {/* Auto-speak replies */}
+                <div className="flex items-center justify-between py-3 border-b border-border-subtle text-sm">
+                  <span className="text-ink">Auto-speak tutor replies</span>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={autoPlayTts}
+                    onClick={() => setAutoPlayTts((v) => !v)}
+                    className={`w-10 h-[22px] rounded-full transition-colors relative cursor-pointer ${
+                      autoPlayTts ? "bg-brand" : "bg-border-subtle"
+                    }`}
+                  >
+                    <span
+                      className={`absolute top-[3px] w-4 h-4 rounded-full bg-white shadow-xs transition-all ${
+                        autoPlayTts ? "left-[21px]" : "left-[3px]"
+                      }`}
+                    />
+                  </button>
+                </div>
+
+                {/* Gloss toggle */}
+                <div className="flex items-center justify-between py-3 border-b border-border-subtle text-sm">
+                  <span className="text-ink">Gloss (English meaning)</span>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={showGloss}
+                    onClick={() => setShowGloss((v) => !v)}
+                    className={`w-10 h-[22px] rounded-full transition-colors relative cursor-pointer ${
+                      showGloss ? "bg-brand" : "bg-border-subtle"
+                    }`}
+                  >
+                    <span
+                      className={`absolute top-[3px] w-4 h-4 rounded-full bg-white shadow-xs transition-all ${
+                        showGloss ? "left-[21px]" : "left-[3px]"
+                      }`}
+                    />
+                  </button>
+                </div>
+
+                {/* Phonetics toggle */}
+                <div className="flex items-center justify-between py-3 border-b border-border-subtle text-sm">
+                  <span className="text-ink">Phonetics</span>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={showPhonetics}
+                    onClick={() => setShowPhonetics((v) => !v)}
+                    className={`w-10 h-[22px] rounded-full transition-colors relative cursor-pointer ${
+                      showPhonetics ? "bg-brand" : "bg-border-subtle"
+                    }`}
+                  >
+                    <span
+                      className={`absolute top-[3px] w-4 h-4 rounded-full bg-white shadow-xs transition-all ${
+                        showPhonetics ? "left-[21px]" : "left-[3px]"
+                      }`}
+                    />
+                  </button>
+                </div>
+
+                {/* Speaking speed */}
+                <div className="flex items-center justify-between py-3 border-b border-border-subtle text-sm">
+                  <span className="text-ink">Speaking speed</span>
+                  <select
+                    value={speed}
+                    onChange={(e) => setSpeed(e.target.value as SpeedId)}
+                    className="bg-paper border border-border-subtle rounded-lg px-2.5 py-1.5 text-xs font-semibold text-ink focus:outline-none focus:border-brand cursor-pointer"
+                  >
+                    {SPEED_OPTIONS.map((sp) => (
+                      <option key={sp.id} value={sp.id}>
+                        {sp.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Auto-send voice */}
+                <div className="flex items-center justify-between py-3 text-sm">
+                  <span className="text-ink">Auto-send voice</span>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={autoSendVoice}
+                    onClick={() => setAutoSendVoice((v) => !v)}
+                    className={`w-10 h-[22px] rounded-full transition-colors relative cursor-pointer ${
+                      autoSendVoice ? "bg-brand" : "bg-border-subtle"
+                    }`}
+                  >
+                    <span
+                      className={`absolute top-[3px] w-4 h-4 rounded-full bg-white shadow-xs transition-all ${
+                        autoSendVoice ? "left-[21px]" : "left-[3px]"
+                      }`}
+                    />
+                  </button>
+                </div>
+              </div>
+
+              {/* MICROPHONE SECTION */}
+              <div className="text-[11px] font-bold uppercase tracking-widest text-ink-muted mb-1.5">
+                Audio Input
+              </div>
+
+              <div className="bg-surface border border-border-subtle rounded-2xl p-4">
+                <label className="block text-xs font-semibold text-ink mb-1.5">
+                  Microphone
+                </label>
+                <select
+                  value={selectedMicId}
+                  onChange={(e) => setSelectedMicId(e.target.value)}
+                  className="w-full bg-paper border border-border-subtle rounded-lg px-3 py-2 text-xs text-ink focus:outline-none focus:border-brand cursor-pointer"
+                >
+                  <option value="">System Default Mic</option>
+                  {audioDevices.map((d) => (
+                    <option key={d.deviceId} value={d.deviceId}>
+                      {d.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="p-4 bg-surface border-t border-border-subtle shrink-0">
+              <button
+                type="button"
+                onClick={() => setSettingsOpen(false)}
+                className="w-full bg-ink hover:bg-ink-light text-white font-bold text-xs py-3 rounded-full cursor-pointer"
+              >
+                Done
+              </button>
             </div>
           </aside>
         </div>
