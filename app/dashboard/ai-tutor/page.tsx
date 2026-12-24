@@ -155,12 +155,12 @@ interface EnglishVoiceOption {
 }
 
 const DEFAULT_ENGLISH_VOICES: EnglishVoiceOption[] = [
-  { id: "Kore", label: "Kore — Clear & Calm (Female)", gender: "female" },
-  { id: "Aoede", label: "Aoede — Warm & Natural (Female)", gender: "female" },
-  { id: "Zephyr", label: "Zephyr — Bright & Crisp (Female)", gender: "female" },
   { id: "Charon", label: "Charon — Deep & Informative (Male)", gender: "male" },
   { id: "Puck", label: "Puck — Friendly & Upbeat (Male)", gender: "male" },
   { id: "Fenrir", label: "Fenrir — Strong & Expressive (Male)", gender: "male" },
+  { id: "Kore", label: "Kore — Clear & Calm (Female)", gender: "female" },
+  { id: "Aoede", label: "Aoede — Warm & Natural (Female)", gender: "female" },
+  { id: "Zephyr", label: "Zephyr — Bright & Crisp (Female)", gender: "female" },
 ];
 
 type MessagesByMode = Record<ModeId, ChatMessage[]>;
@@ -2807,7 +2807,7 @@ export default function AiTutorPage() {
               >
                 <Settings size={11} className="text-brand-dark" />
                 <span>
-                  Voice: {englishVoiceName || (voiceGender === "male" ? "Charon" : "Kore")}
+                  Voice: {englishVoiceName || "Charon"}
                 </span>
               </button>
               <button
@@ -2841,7 +2841,7 @@ export default function AiTutorPage() {
               >
                 <Settings size={11} className="text-brand-dark" />
                 <span>
-                  Voice: {englishVoiceName || (voiceGender === "male" ? "Charon" : "Kore")}
+                  Voice: {englishVoiceName || "Charon"}
                 </span>
               </button>
               <button
@@ -4581,9 +4581,10 @@ export default function AiTutorPage() {
                   <select
                     value={voiceGender}
                     onChange={(e) => {
-                      setVoiceGender(e.target.value === "male" ? "male" : "female");
+                      const nextGender = e.target.value === "male" ? "male" : "female";
+                      setVoiceGender(nextGender);
                       setVoiceName("");
-                      setEnglishVoiceName("");
+                      setEnglishVoiceName(nextGender === "male" ? "Charon" : "Kore");
                     }}
                     className="bg-paper border border-border-subtle rounded-lg px-2.5 py-1.5 text-xs font-semibold text-ink focus:outline-none focus:border-brand cursor-pointer"
                   >
@@ -4603,7 +4604,7 @@ export default function AiTutorPage() {
                     className="w-full bg-paper border border-border-subtle rounded-lg px-3 py-2 text-xs font-semibold text-ink focus:outline-none focus:border-brand cursor-pointer"
                   >
                     <option value="">
-                      Auto ({voiceGender === "male" ? "Male — Charon" : "Female — Kore"})
+                      Default (Male — Charon)
                     </option>
                     {availableEnglishVoices.map((v) => (
                       <option key={v.id} value={v.id}>
