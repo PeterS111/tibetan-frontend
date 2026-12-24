@@ -27,6 +27,7 @@ import {
   Receipt,
   Award,
   ShoppingBag,
+  ArrowLeftRight,
 } from "lucide-react";
 
 import { usePlatform } from "@/hooks/usePlatform";
@@ -136,7 +137,14 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
     ? [{ name: "Payments & Orders", href: "/dashboard/payments", icon: Receipt }]
     : [];
   const devItems = isDevUnlocked
-    ? [{ name: "AI Tutor", href: "/dashboard/ai-tutor", icon: Sparkles }]
+    ? [
+        {
+          name: "Voice Translator",
+          href: "/dashboard/ai-tutor?mode=translate",
+          icon: ArrowLeftRight,
+        },
+        { name: "AI Tutor", href: "/dashboard/ai-tutor", icon: Sparkles },
+      ]
     : [];
 
   const moreItems = [

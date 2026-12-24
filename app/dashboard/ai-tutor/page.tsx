@@ -1,8 +1,16 @@
 // app/dashboard/ai-tutor/page.tsx
 "use client";
 
-import { useState, useEffect, useRef, useCallback, ReactNode } from "react";
+import {
+  useState,
+  useEffect,
+  useRef,
+  useCallback,
+  ReactNode,
+  Suspense,
+} from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useAuth, useUser } from "@clerk/clerk-react";
 import {
   Mic,
@@ -144,6 +152,21 @@ interface VoiceOption {
   label: string;
   dialect: string;
 }
+
+interface EnglishVoiceOption {
+  id: string;
+  label: string;
+  gender: string;
+}
+
+const DEFAULT_ENGLISH_VOICES: EnglishVoiceOption[] = [
+  { id: "Kore", label: "Kore — Clear & Calm (Female)", gender: "female" },
+  { id: "Aoede", label: "Aoede — Warm & Natural (Female)", gender: "female" },
+  { id: "Zephyr", label: "Zephyr — Bright & Crisp (Female)", gender: "female" },
+  { id: "Charon", label: "Charon — Deep & Informative (Male)", gender: "male" },
+  { id: "Puck", label: "Puck — Friendly & Upbeat (Male)", gender: "male" },
+  { id: "Fenrir", label: "Fenrir — Strong & Expressive (Male)", gender: "male" },
+];
 
 type MessagesByMode = Record<ModeId, ChatMessage[]>;
 
@@ -731,6 +754,21 @@ function renderInteractiveTibetan(
   return nodes;
 }
 
+function UrlModeSync({
+  onModeParam,
+}: {
+  onModeParam: (targetMode: ModeId) => void;
+}) {
+  const searchParams = useSearchParams();
+  const modeParam = searchParams.get("mode");
+  useEffect(() => {
+    if (modeParam) {
+      onModeParam(normalizeModeId(modeParam));
+    }
+  }, [modeParam, onModeParam]);
+  return null;
+}
+
 // ============================================================================
 // MAIN V5 AI TUTOR COMPONENT
 // ============================================================================
@@ -747,6 +785,9 @@ export default function AiTutorPage() {
   const [voiceGender, setVoiceGender] = useState<"female" | "male">("female");
   const [voiceName, setVoiceName] = useState<string>("");
   const [availableVoices, setAvailableVoices] = useState<VoiceOption[]>([]);
+  const [englishVoiceName, setEnglishVoiceName] = useState<string>("");
+  const [availableEnglishVoices, setAvailableEnglishVoices] =
+    useState<EnglishVoiceOption[]>(DEFAULT_ENGLISH_VOICES);
 
   // Settings (level sets defaults, learner can override anytime; synced to Supabase)
   const [showGloss, setShowGloss] = useState<boolean>(true);
@@ -819,6 +860,7 @@ export default function AiTutorPage() {
   const prefsSyncedFromDbRef = useRef<boolean>(false);
   const prefsSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const autoResumedRef = useRef<boolean>(false);
+  const urlModeOverrideRef = useRef<ModeId | null>(null);
 
   const persistentAudioRef = useRef<HTMLAudioElement | null>(null);
   const persistentAudioSrcRef = useRef<string | null>(null);
@@ -870,6 +912,12 @@ export default function AiTutorPage() {
   useEffect(() => {
     if (typeof window === "undefined") return;
     try {
+      const urlMode = new URLSearchParams(window.location.search).get("mode");
+      if (urlMode) {
+        const normalizedUrlMode = normalizeModeId(urlMode);
+        urlModeOverrideRef.current = normalizedUrlMode;
+        setMode(normalizedUrlMode);
+      }
       const savedThreads = sessionStorage.getItem(SESSION_THREADS_KEY);
       if (savedThreads) {
         const parsed = JSON.parse(savedThreads);
@@ -913,10 +961,11 @@ export default function AiTutorPage() {
       if (savedPrefs) {
         const p = JSON.parse(savedPrefs);
         if (p.level && LEVEL_MAP[p.level as LevelId]) setLevel(p.level);
-        if (p.mode) setMode(normalizeModeId(p.mode));
+        if (p.mode && !urlModeOverrideRef.current) setMode(normalizeModeId(p.mode));
         if (p.dialect && DIALECT_OPTIONS.some((d) => d.id === p.dialect)) setDialect(p.dialect);
         if (p.voiceGender === "male" || p.voiceGender === "female") setVoiceGender(p.voiceGender);
         if (typeof p.voiceName === "string") setVoiceName(p.voiceName);
+        if (typeof p.englishVoiceName === "string") setEnglishVoiceName(p.englishVoiceName);
         if (typeof p.showGloss === "boolean") setShowGloss(p.showGloss);
         if (typeof p.showPhonetics === "boolean") setShowPhonetics(p.showPhonetics);
         if (p.speed && SPEED_OPTIONS.some((s) => s.id === p.speed)) setSpeed(p.speed);
@@ -951,6 +1000,7 @@ export default function AiTutorPage() {
       dialect,
       voiceGender,
       voiceName,
+      englishVoiceName,
       showGloss,
       showPhonetics,
       speed,
@@ -993,6 +1043,7 @@ export default function AiTutorPage() {
     dialect,
     voiceGender,
     voiceName,
+    englishVoiceName,
     showGloss,
     showPhonetics,
     speed,
@@ -1290,16 +1341,22 @@ export default function AiTutorPage() {
           }
         }
 
-        let resolvedMode: ModeId = mode;
+        let resolvedMode: ModeId = urlModeOverrideRef.current || mode;
         if (prefsRes.ok) {
           const pd = await prefsRes.json();
           if (Array.isArray(pd?.available_voices)) {
             setAvailableVoices(pd.available_voices);
           }
+          if (Array.isArray(pd?.available_english_voices) && pd.available_english_voices.length > 0) {
+            setAvailableEnglishVoices(pd.available_english_voices);
+          }
           const sp = pd?.preferences;
           if (sp && typeof sp === "object" && Object.keys(sp).length > 0) {
             if (sp.level && LEVEL_MAP[sp.level as LevelId]) setLevel(sp.level);
-            if (sp.mode) {
+            if (urlModeOverrideRef.current) {
+              resolvedMode = urlModeOverrideRef.current;
+              setMode(urlModeOverrideRef.current);
+            } else if (sp.mode) {
               const nm = normalizeModeId(sp.mode);
               setMode(nm);
               resolvedMode = nm;
@@ -1311,6 +1368,9 @@ export default function AiTutorPage() {
               setVoiceGender(sp.voiceGender);
             }
             if (typeof sp.voiceName === "string") setVoiceName(sp.voiceName);
+            if (typeof sp.englishVoiceName === "string") {
+              setEnglishVoiceName(sp.englishVoiceName);
+            }
             if (typeof sp.showGloss === "boolean") setShowGloss(sp.showGloss);
             if (typeof sp.showPhonetics === "boolean") setShowPhonetics(sp.showPhonetics);
             if (sp.speed && SPEED_OPTIONS.some((s) => s.id === sp.speed)) setSpeed(sp.speed);
@@ -1466,7 +1526,8 @@ export default function AiTutorPage() {
 
       stopPlayback();
       const myReqId = ++ttsReqIdRef.current;
-      const cacheKey = `${lang}:${dialect}:${voiceGender}:${voiceName}:${clean}`;
+      const activeVoiceForLang = lang === "en" ? englishVoiceName : voiceName;
+      const cacheKey = `${lang}:${dialect}:${voiceGender}:${activeVoiceForLang}:${clean}`;
       const cachedUrl = ttsCacheRef.current.get(cacheKey);
       const playbackRate =
         lang === "bo" && opts?.slow ? SLOW_PLAYBACK_RATE : NORMAL_PLAYBACK_RATE;
@@ -1596,7 +1657,7 @@ export default function AiTutorPage() {
             language: lang,
             dialect,
             voice_gender: voiceGender,
-            voice_name: lang === "bo" ? voiceName || undefined : undefined,
+            voice_name: activeVoiceForLang || undefined,
             conversation_id: convIdsRef.current[resolvedMode] || "",
             mode: resolvedMode,
           }),
@@ -1639,7 +1700,7 @@ export default function AiTutorPage() {
         }
       }
     },
-    [getToken, playingKey, mode, dialect, voiceGender, voiceName, stopPlayback, updateModeMessages]
+    [getToken, playingKey, mode, dialect, voiceGender, voiceName, englishVoiceName, stopPlayback, updateModeMessages]
   );
 
   // ============================================================================
@@ -2429,6 +2490,18 @@ export default function AiTutorPage() {
     }
   };
 
+  const handleUrlModeParam = useCallback(
+    (targetMode: ModeId) => {
+      urlModeOverrideRef.current = targetMode;
+      stopPlayback();
+      setMode(targetMode);
+      setActiveGloss(null);
+      setErrorBanner(null);
+      setCustomReadOpen(false);
+    },
+    [stopPlayback]
+  );
+
   // ============================================================================
   // GUARD & DERIVED VALUES
   // ============================================================================
@@ -2546,6 +2619,9 @@ export default function AiTutorPage() {
         isNative ? "pt-safe" : ""
       }`}
     >
+      <Suspense fallback={null}>
+        <UrlModeSync onModeParam={handleUrlModeParam} />
+      </Suspense>
       {/* ====================================================================
           1. TOP HEADER BAR (TITLE + HISTORY + SAVED + LEVEL PILL + SETTINGS)
       ==================================================================== */}
@@ -2756,6 +2832,7 @@ export default function AiTutorPage() {
                       onChange={(e) => {
                         setVoiceGender(e.target.value === "male" ? "male" : "female");
                         setVoiceName("");
+                        setEnglishVoiceName("");
                       }}
                       className="bg-paper border border-border-subtle rounded-lg px-2 py-1 text-xs font-semibold text-ink focus:outline-none focus:border-brand cursor-pointer"
                     >
@@ -2768,7 +2845,7 @@ export default function AiTutorPage() {
                   {dialectVoices.length > 0 && (
                     <div className="py-2.5 border-b border-border-subtle">
                       <label className="block text-[11px] font-semibold text-ink-muted mb-1">
-                        Speaker ({activeDialectGroup.toUpperCase()})
+                        Tibetan speaker ({activeDialectGroup.toUpperCase()})
                       </label>
                       <select
                         value={voiceName}
@@ -2784,6 +2861,27 @@ export default function AiTutorPage() {
                       </select>
                     </div>
                   )}
+
+                  {/* Optional Specific English Speaker */}
+                  <div className="py-2.5 border-b border-border-subtle">
+                    <label className="block text-[11px] font-semibold text-ink-muted mb-1">
+                      English speaker
+                    </label>
+                    <select
+                      value={englishVoiceName}
+                      onChange={(e) => setEnglishVoiceName(e.target.value)}
+                      className="w-full bg-paper border border-border-subtle rounded-lg px-2.5 py-1.5 text-xs font-semibold text-ink focus:outline-none focus:border-brand cursor-pointer"
+                    >
+                      <option value="">
+                        Auto ({voiceGender === "male" ? "Male — Charon" : "Female — Kore"})
+                      </option>
+                      {availableEnglishVoices.map((v) => (
+                        <option key={v.id} value={v.id}>
+                          {v.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
 
                   {/* Auto-speak replies */}
                   <div className="flex items-center justify-between py-2.5 border-b border-border-subtle text-sm">

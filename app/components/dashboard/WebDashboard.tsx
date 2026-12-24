@@ -12,6 +12,8 @@ import {
   Sparkles,
   Play,
   Award,
+  ArrowLeftRight,
+  Mic,
 } from "lucide-react";
 import { useDevBypass } from "@/hooks/useDevBypass";
 import { SiteFooter } from "@/app/components/ui/SiteFooter";
@@ -29,7 +31,7 @@ import {
 } from "@/app/lib/hubProgress";
 import { CULTURAL_LIST_PROGRESS_EVENT } from "@/app/lib/culturalProgress";
 
-const AI_TUTOR_CHIPS = ["Quiz me", "Order tea", "Grammar"];
+const AI_TUTOR_CHIPS = ["Converse", "Translate", "Read & Speak", "Ask"];
 
 interface WebDashboardProps {
   modules: any[];
@@ -108,6 +110,33 @@ export function WebDashboard({
           </div>
 
           <div className="flex flex-wrap items-center gap-3 self-start md:self-auto shrink-0">
+            {showAiTutor && (
+              <Link
+                href="/dashboard/ai-tutor?mode=translate"
+                className="group bg-ink hover:bg-ink-light text-white border border-ink hover:border-brand rounded-2xl px-4 py-3 shadow-2xs transition-all inline-flex items-center gap-3"
+              >
+                <div className="w-9 h-9 rounded-xl bg-brand text-ink flex items-center justify-center shrink-0">
+                  <Mic size={17} />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-xs font-bold text-white leading-tight flex items-center gap-1.5">
+                    <span>Voice Translator</span>
+                    <ArrowLeftRight size={12} className="text-brand" />
+                  </div>
+                  <div className="text-[11px] text-brand mt-0.5 flex items-center gap-1">
+                    <span lang="bo" className="font-tibetan text-[13px] leading-none">
+                      སྐད་སྒྱུར།
+                    </span>
+                    <span>· BO ↔ EN</span>
+                  </div>
+                </div>
+                <ArrowRight
+                  size={14}
+                  className="text-brand transition-transform group-hover:translate-x-0.5 shrink-0"
+                />
+              </Link>
+            )}
+
             {hasB1Certificate && (
               <Link
                 href="/dashboard/certificates"
@@ -420,10 +449,7 @@ export function WebDashboard({
 
         {/* 2b. Full-Width Horizontal AI Tutor Card (V) — Strictly Developer Access Only */}
         {showAiTutor && (
-          <Link
-            href="/dashboard/ai-tutor"
-            className="group mb-8 block bg-ink text-white border border-ink hover:border-brand rounded-2xl p-6 sm:p-7 shadow-md hover:shadow-lg transition-all relative overflow-hidden"
-          >
+          <div className="group mb-8 bg-ink text-white border border-ink hover:border-brand rounded-2xl p-6 sm:p-7 shadow-md hover:shadow-lg transition-all relative overflow-hidden">
             <img
               src="/motif_mandala_gold.png"
               alt=""
@@ -455,15 +481,15 @@ export function WebDashboard({
                     lang="bo"
                     className="font-tibetan text-xl text-brand/95 leading-[1.85]"
                   >
-                    སློབ་སྟོན་པ།
+                    རིག་ནུས་དགེ་རྒན།
                   </span>
                 </div>
 
                 <p className="mt-2.5 max-w-2xl text-xs sm:text-sm text-white/80 leading-relaxed">
-                  Talk it through with{" "}
-                  <span className="text-white font-semibold">Lobsang</span>. Ask
-                  him to quiz you on this week&apos;s vocabulary, roleplay
-                  ordering tea, or explain a grammar point again.
+                  Practice with{" "}
+                  <span className="text-white font-semibold">Gen-la</span> — use
+                  direct voice-to-voice translation, open conversation, reading
+                  and pronunciation feedback, or grammar Q&amp;A.
                 </p>
               </div>
 
@@ -471,10 +497,10 @@ export function WebDashboard({
                 <div>
                   <div className="flex items-baseline justify-between gap-2 mb-3">
                     <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/70">
-                      Try asking
+                      Modes
                     </span>
                     <span className="font-serif italic text-sm text-brand">
-                      Lobsang
+                      Gen-la
                     </span>
                   </div>
                   <div className="flex flex-wrap gap-2">
@@ -489,17 +515,28 @@ export function WebDashboard({
                   </div>
                 </div>
 
-                <div className="pt-3 border-t border-white/10 flex items-center justify-between">
-                  <span className="text-xs sm:text-sm font-bold text-brand group-hover:text-brand-light transition-colors">
-                    Open chat
-                  </span>
-                  <span className="w-8 h-8 rounded-full bg-brand text-ink flex items-center justify-center transition-transform group-hover:translate-x-0.5">
-                    <ArrowRight size={15} />
-                  </span>
+                <div className="pt-3 border-t border-white/10 flex flex-wrap items-center gap-2.5">
+                  <Link
+                    href="/dashboard/ai-tutor?mode=translate"
+                    className="inline-flex items-center justify-center gap-2 rounded-full bg-brand hover:bg-brand-dark text-ink px-4 py-2 text-xs font-bold transition-colors"
+                  >
+                    <Mic size={14} />
+                    <span>Open Translator ·</span>
+                    <span lang="bo" className="font-tibetan text-[14px] leading-none font-normal">
+                      སྐད་སྒྱུར།
+                    </span>
+                  </Link>
+                  <Link
+                    href="/dashboard/ai-tutor"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white border border-white/20 px-4 py-2 text-xs font-bold transition-colors"
+                  >
+                    <span>Open AI Tutor</span>
+                    <ArrowRight size={13} />
+                  </Link>
                 </div>
               </div>
             </div>
-          </Link>
+          </div>
         )}
 
         {/* 3. Compact Resume Where You Left Off Banner */}
