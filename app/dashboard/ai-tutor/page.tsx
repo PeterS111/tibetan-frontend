@@ -3697,9 +3697,6 @@ export default function AiTutorPage() {
                 aria-label="Choose partner translation language"
                 className="bg-transparent hover:bg-paper rounded-full pl-2 pr-2 py-1 text-xs font-bold text-ink focus:outline-none cursor-pointer"
               >
-                <optgroup label="Direct (Ultra-Fast)">
-                  <option value="en_zh">中文 · Fast EN ↔ 中文</option>
-                </optgroup>
                 <optgroup label="Tibetan Pairs">
                   <option value="auto">✨ Auto (All 8)</option>
                   {PARTNER_LANG_ORDER.map((pl) => {
@@ -3711,6 +3708,9 @@ export default function AiTutorPage() {
                       </option>
                     );
                   })}
+                </optgroup>
+                <optgroup label="Direct (Ultra-Fast)">
+                  <option value="en_zh">中文 · Fast EN ↔ 中文</option>
                 </optgroup>
               </select>
               {translatePartnerLang === "auto" && (
