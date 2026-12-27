@@ -3786,82 +3786,83 @@ export default function AiTutorPage() {
               <p className="text-xs font-semibold">Loading conversation...</p>
             </div>
           ) : activeMessages.length === 0 ? (
+            mode === "translate" ? (
+              <div className="min-h-[42vh] flex flex-col items-center justify-center text-center px-4 py-8 animate-in fade-in">
+                <div className="w-12 h-12 rounded-2xl bg-brand-light border border-brand/30 text-brand-dark flex items-center justify-center mb-4 shadow-2xs">
+                  <ArrowLeftRight size={22} />
+                </div>
+                <div
+                  lang="bo"
+                  className="font-tibetan text-4xl sm:text-[46px] text-ink leading-[1.6] mb-1"
+                >
+                  {translatePartnerLang === "auto"
+                    ? "སྐད་སྒྱུར།"
+                    : activePartnerCfg.tibetan}
+                </div>
+                <div
+                  lang="bo"
+                  className="font-tibetan text-base sm:text-lg text-ink-light leading-[1.7] max-w-md mb-1.5"
+                >
+                  {translatePartnerLang === "auto"
+                    ? "བོད་སྐད་དམ་སྐད་ཡིག་བརྒྱད་པོ་གང་རུང་ཤོད་དང་། རང་འགུལ་གྱིས་སྐད་སྒྱུར་བྱེད་ཐུབ།"
+                    : activePartnerCfg.heroTibetan}
+                </div>
+                <p className="text-xs sm:text-sm text-ink-muted max-w-sm leading-relaxed">
+                  {translatePartnerLang === "auto"
+                    ? "Tap the mic and speak Tibetan or EN, 中文, नेपाली, FR, ES, PL, DE, RU."
+                    : activePartnerCfg.heroSubtitle}
+                </p>
+              </div>
+            ) : (
             <div className="py-3 sm:py-5 animate-in fade-in">
-              {/* Greeting Hero */}
+              {/* Greeting Hero (Tutor) */}
               <div className="mb-5">
                 <div className="text-xs sm:text-sm text-ink-muted mb-1">
-                  {mode === "translate"
-                    ? translatePartnerLang === "auto"
-                      ? `AI Translator · Auto (All 8) · Active: ${activePartnerCfg.native}`
-                      : activePartnerCfg.heroTitle
-                    : `Welcome back, ${learnerFirstName}`}
+                  Welcome back, {learnerFirstName}
                 </div>
                 <div
                   lang="bo"
                   className="font-tibetan text-3xl sm:text-[42px] text-ink leading-[1.8]"
                 >
-                  {mode === "translate"
-                    ? translatePartnerLang === "auto"
-                      ? "སྐད་སྒྱུར།"
-                      : activePartnerCfg.tibetan
-                    : currentMode.greetingTib}
+                  {currentMode.greetingTib}
                 </div>
                 <div className="text-base sm:text-lg text-ink-muted">
-                  {mode === "translate" ? (
-                    <div className="space-y-1">
-                      <div lang="bo" className="font-tibetan text-base sm:text-lg text-ink leading-[1.7]">
-                        {translatePartnerLang === "auto"
-                          ? "བོད་སྐད་དམ་སྐད་ཡིག་བརྒྱད་པོ་གང་རུང་ཤོད་དང་། རང་འགུལ་གྱིས་སྐད་སྒྱུར་བྱེད་ཐུབ།"
-                          : activePartnerCfg.heroTibetan}
-                      </div>
-                      <div className="text-xs sm:text-sm text-ink-muted">
-                        {translatePartnerLang === "auto"
-                          ? "Speak Tibetan or EN, 中文, नेपाली, FR, ES, PL, DE, RU — auto-detects and translates with Tibetan."
-                          : activePartnerCfg.heroSubtitle}
-                      </div>
-                    </div>
-                  ) : (
-                    <>
-                      {currentMode.label} &middot; {currentMode.greetingPho}
-                    </>
-                  )}
+                  {currentMode.label} &middot; {currentMode.greetingPho}
                 </div>
               </div>
 
               {/* Unified Sub-Tab Pills for Tutor */}
-              {mode === "tutor" && (
-                <div className="inline-flex flex-wrap items-center gap-1 bg-surface border border-border-subtle rounded-full p-1 mb-4">
-                  {(
-                    [
-                      { id: "chat", label: "Chat" },
-                      { id: "scenes", label: "Scenes" },
-                      { id: "read", label: "Read & Drills" },
-                      { id: "ask", label: "Questions" },
-                    ] as const
-                  ).map((st) => (
-                    <button
-                      key={st.id}
-                      type="button"
-                      onClick={() => setTutorSubtab(st.id)}
-                      className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors cursor-pointer ${
-                        tutorSubtab === st.id
-                          ? "bg-ink text-white"
-                          : "text-ink-muted hover:text-ink"
-                      }`}
-                    >
-                      {st.label}
-                    </button>
-                  ))}
-                </div>
-              )}
+              <div className="inline-flex flex-wrap items-center gap-1 bg-surface border border-border-subtle rounded-full p-1 mb-4">
+                {(
+                  [
+                    { id: "chat", label: "Chat" },
+                    { id: "scenes", label: "Scenes" },
+                    { id: "read", label: "Read & Drills" },
+                    { id: "ask", label: "Questions" },
+                  ] as const
+                ).map((st) => (
+                  <button
+                    key={st.id}
+                    type="button"
+                    onClick={() => setTutorSubtab(st.id)}
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors cursor-pointer ${
+                      tutorSubtab === st.id
+                        ? "bg-ink text-white"
+                        : "text-ink-muted hover:text-ink"
+                    }`}
+                  >
+                    {st.label}
+                  </button>
+                ))}
+              </div>
 
-              {/* Starter Cards Grid */}
+              {/* Starter Cards Grid (Tutor) */}
               <div className="text-[11px] font-bold uppercase tracking-widest text-ink-muted mb-2.5">
-                {mode === "tutor" && tutorSubtab === "scenes"
+                {tutorSubtab === "scenes"
                   ? "Choose a scene"
-                  : mode === "tutor" && tutorSubtab === "read"
+                  : tutorSubtab === "read"
                   ? "Pick a drill or passage"
-                  : mode === "tutor" && tutorSubtab === "ask"
+                  : tutorSubtab === "ask"
                   ? "Popular questions"
                   : currentMode.cardsLabel}
               </div>
@@ -3871,7 +3872,7 @@ export default function AiTutorPage() {
                   const cardPlayKey = `starter_${mode}_${tutorSubtab}_${level}_${idx}`;
                   const isCardPlaying = playingKey === `${cardPlayKey}:bo:norm`;
                   const isCardLoading = loadingAudioKey === `${cardPlayKey}:bo:norm`;
-                  const isQuestionCard = mode === "tutor" && tutorSubtab === "ask";
+                  const isQuestionCard = tutorSubtab === "ask";
 
                   return (
                     <div
@@ -3944,6 +3945,7 @@ export default function AiTutorPage() {
                 })}
               </div>
             </div>
+            )
           ) : (
             <div className="space-y-5 pb-4">
               {activeMessages.map((msg, idx) => {
