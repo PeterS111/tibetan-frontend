@@ -204,43 +204,45 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
         <main
           className={`flex-1 w-full max-w-[100vw] bg-paper ${
             isAiTutorPage
-              ? "overflow-hidden pb-[calc(5.75rem+env(safe-area-inset-bottom))]"
+              ? "overflow-hidden pb-[env(safe-area-inset-bottom)]"
               : "overflow-y-auto overflow-x-hidden pb-28"
           }`}
         >
           {children}
         </main>
 
-        <nav className="fixed bottom-0 left-0 w-full bg-white border-t border-border-subtle pb-safe pt-3 px-4 flex justify-between shadow-[0_-5px_20px_rgba(0,0,0,0.03)] z-50 rounded-t-3xl">
-          {mobileTabs.map((tab) => {
-            const isActive = isNavItemActive(tab.href);
-            return (
-              <Link
-                key={tab.name}
-                href={tab.href}
-                className="flex flex-col items-center justify-center gap-1.5 w-16 h-14 relative group mb-1"
-              >
-                {isActive && (
-                  <div className="absolute inset-0 bg-brand/10 rounded-2xl -z-10 scale-110" />
-                )}
-                <tab.icon
-                  size={24}
-                  strokeWidth={isActive ? 2.5 : 2}
-                  className={`transition-colors ${
-                    isActive ? "text-brand-dark" : "text-ink-muted"
-                  }`}
-                />
-                <span
-                  className={`text-[10px] font-bold tracking-wide transition-colors ${
-                    isActive ? "text-brand-dark" : "text-ink-muted"
-                  }`}
+        {!isAiTutorPage && (
+          <nav className="fixed bottom-0 left-0 w-full bg-white border-t border-border-subtle pb-safe pt-3 px-4 flex justify-between shadow-[0_-5px_20px_rgba(0,0,0,0.03)] z-50 rounded-t-3xl">
+            {mobileTabs.map((tab) => {
+              const isActive = isNavItemActive(tab.href);
+              return (
+                <Link
+                  key={tab.name}
+                  href={tab.href}
+                  className="flex flex-col items-center justify-center gap-1.5 w-16 h-14 relative group mb-1"
                 >
-                  {tab.name}
-                </span>
-              </Link>
-            );
-          })}
-        </nav>
+                  {isActive && (
+                    <div className="absolute inset-0 bg-brand/10 rounded-2xl -z-10 scale-110" />
+                  )}
+                  <tab.icon
+                    size={24}
+                    strokeWidth={isActive ? 2.5 : 2}
+                    className={`transition-colors ${
+                      isActive ? "text-brand-dark" : "text-ink-muted"
+                    }`}
+                  />
+                  <span
+                    className={`text-[10px] font-bold tracking-wide transition-colors ${
+                      isActive ? "text-brand-dark" : "text-ink-muted"
+                    }`}
+                  >
+                    {tab.name}
+                  </span>
+                </Link>
+              );
+            })}
+          </nav>
+        )}
       </div>
     );
   }
