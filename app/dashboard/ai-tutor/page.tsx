@@ -63,12 +63,13 @@ type TutorSubtab = "chat" | "scenes" | "read" | "ask";
 type DialectId = "lhasa_colloquial" | "lhasa_honorific" | "amdo" | "kham";
 type SpeedId = "slow" | "normal" | "natural";
 type InputKind = "tibetan" | "phonetic" | "english";
-type PartnerLang = "en" | "zh" | "ne" | "fr" | "es" | "pl" | "de";
+type PartnerLang = "en" | "zh" | "ne" | "fr" | "es" | "pl" | "de" | "ru";
+type PartnerLangPref = PartnerLang | "auto";
 type ChineseScript = "simplified" | "traditional";
 type TranslateRecordDir = "auto" | "bo_to_partner" | "partner_to_bo" | "bo_to_en" | "en_to_bo";
 type TranslateDir = string;
 
-const PARTNER_LANG_ORDER: PartnerLang[] = ["en", "zh", "ne", "fr", "es", "pl", "de"];
+const PARTNER_LANG_ORDER: PartnerLang[] = ["en", "zh", "ne", "fr", "es", "pl", "de", "ru"];
 
 interface PartnerLangConfig {
   id: PartnerLang;
@@ -220,10 +221,33 @@ const PARTNER_LANGS: Record<PartnerLang, PartnerLangConfig> = {
       { tibetan: "འདིའི་རིན་གོང་ག་ཚོད་རེད།", phonetic: "Di-i rin-gong ga-tshö re?", english: "Wie viel kostet das?" },
     ],
   },
+  ru: {
+    id: "ru",
+    name: "Russian",
+    native: "Русский",
+    tibetan: "ཨུ་རུ་སུའི་སྐད།",
+    speakLabel: "Говорите",
+    listeningLabel: "Слушаю",
+    translatingLabel: "Перевожу...",
+    placeholder: "བོད་ཡིག་གམ་ཨུ་རུ་སུའི་ཡི་གེ་འབྲི... · Тибетский или русский…",
+    playLabel: "Русский",
+    heroTitle: "AI Translator · Тибетский ↔ Русский",
+    heroTibetan: "བོད་སྐད་དམ་ཨུ་རུ་སུའི་སྐད་ཤོད་དང་། རང་འགུལ་གྱིས་སྐད་སྒྱུར་བྱེད་ཐུབ།",
+    heroSubtitle: "Говорите по-тибетски или по-русски — автоматическое определение и перевод.",
+    starterCards: [
+      { tibetan: "བཀྲ་ཤིས་བདེ་ལེགས། ཁྱེད་རང་སྐུ་གཟུགས་བདེ་པོ་ཡིན་པས།", phonetic: "Tashi delek! Khyerang ku-zuk de-po yin-pe?", english: "Здравствуйте! Как вы поживаете?" },
+      { tibetan: "དེ་རིང་ཁ་ལག་ཞིམ་པོ་བྱུང་བར་ཐུགས་རྗེ་ཆེ།", phonetic: "De-ring kha-lak zhim-po jung-war thuk-je-che.", english: "Большое спасибо за вкусную еду сегодня." },
+      { tibetan: "འདིའི་རིན་གོང་ག་ཚོད་རེད།", phonetic: "Di-i rin-gong ga-tshö re?", english: "Сколько это стоит?" },
+    ],
+  },
 };
 
 function isPartnerLang(val: string | undefined | null): val is PartnerLang {
   return Boolean(val && val in PARTNER_LANGS);
+}
+
+function isPartnerLangPref(val: string | undefined | null): val is PartnerLangPref {
+  return val === "auto" || isPartnerLang(val);
 }
 
 function parseTranslateDirection(raw: string | undefined | null): {
@@ -392,6 +416,10 @@ const DEFAULT_PARTNER_VOICES: Record<PartnerLang, EnglishVoiceOption[]> = {
     { id: "de-DE-KillianNeural", label: "Killian — Warm & Steady (Male)", gender: "male" },
     { id: "de-DE-KatjaNeural", label: "Katja — Clear & Friendly (Female)", gender: "female" },
     { id: "de-DE-AmalaNeural", label: "Amala — Soft & Natural (Female)", gender: "female" },
+  ],
+  ru: [
+    { id: "ru-RU-DmitryNeural", label: "Dmitry — Clear & Natural (Male)", gender: "male" },
+    { id: "ru-RU-SvetlanaNeural", label: "Svetlana — Warm & Clear (Female)", gender: "female" },
   ],
 };
 
@@ -985,7 +1013,8 @@ export default function AiTutorPage() {
   const [translateVoiceGender, setTranslateVoiceGender] = useState<"female" | "male">("male");
   const [translateVoiceName, setTranslateVoiceName] = useState<string>("");
   const [translateEnglishVoiceName, setTranslateEnglishVoiceName] = useState<string>("");
-  const [translatePartnerLang, setTranslatePartnerLang] = useState<PartnerLang>("en");
+  const [translatePartnerLang, setTranslatePartnerLang] = useState<PartnerLangPref>("en");
+  const [autoDetectedPartnerLang, setAutoDetectedPartnerLang] = useState<PartnerLang>("en");
   const [translateChineseScript, setTranslateChineseScript] = useState<ChineseScript>("simplified");
   const [translatePartnerVoices, setTranslatePartnerVoices] = useState<Record<string, string>>({});
   const [availablePartnerVoices, setAvailablePartnerVoices] =
@@ -1191,7 +1220,7 @@ export default function AiTutorPage() {
         if (typeof p.translateEnglishVoiceName === "string") {
           setTranslateEnglishVoiceName(p.translateEnglishVoiceName);
         }
-        if (isPartnerLang(p.translatePartnerLang)) {
+        if (isPartnerLangPref(p.translatePartnerLang)) {
           setTranslatePartnerLang(p.translatePartnerLang);
         }
         if (p.translateChineseScript === "simplified" || p.translateChineseScript === "traditional") {
@@ -1237,6 +1266,7 @@ export default function AiTutorPage() {
       translateVoiceName,
       translateEnglishVoiceName,
       translatePartnerLang,
+      autoDetectedPartnerLang,
       translateChineseScript,
       translatePartnerVoices,
       showGloss,
@@ -1640,7 +1670,7 @@ export default function AiTutorPage() {
             if (typeof sp.translateEnglishVoiceName === "string") {
               setTranslateEnglishVoiceName(sp.translateEnglishVoiceName);
             }
-            if (isPartnerLang(sp.translatePartnerLang)) {
+            if (isPartnerLangPref(sp.translatePartnerLang)) {
               setTranslatePartnerLang(sp.translatePartnerLang);
             }
             if (sp.translateChineseScript === "simplified" || sp.translateChineseScript === "traditional") {
@@ -1752,6 +1782,7 @@ export default function AiTutorPage() {
     setErrorBanner(null);
     setInfoNotice(null);
     setHistoryDrawerOpen(false);
+    if (targetMode === "translate") setAutoDetectedPartnerLang("en");
   };
 
   // ============================================================================
@@ -2488,13 +2519,16 @@ export default function AiTutorPage() {
             : opts.direction === "en_to_bo" || opts.direction === "partner_to_bo"
             ? "partner_to_bo"
             : "auto";
+        const activeTargetLangForVoice: PartnerLang =
+          translatePartnerLang === "auto" ? autoDetectedPartnerLang : translatePartnerLang;
         const activePartnerVoice =
-          translatePartnerLang === "en"
+          activeTargetLangForVoice === "en"
             ? translateEnglishVoiceName
-            : translatePartnerVoices[translatePartnerLang] || "";
+            : translatePartnerVoices[activeTargetLangForVoice] || "";
         formData.append("history", JSON.stringify(recentHistory));
         formData.append("direction", normalizedDir);
         formData.append("partner_lang", translatePartnerLang);
+        formData.append("fallback_partner_lang", autoDetectedPartnerLang);
         formData.append("chinese_script", translateChineseScript);
         formData.append("dialect", dialect);
         formData.append("conversation_id", activeConvId);
@@ -2543,7 +2577,10 @@ export default function AiTutorPage() {
         const tr = data.translation;
         const resolvedPartner: PartnerLang = isPartnerLang(tr.partner_lang)
           ? tr.partner_lang
-          : translatePartnerLang;
+          : autoDetectedPartnerLang;
+        if (translatePartnerLang === "auto" && isPartnerLang(tr.partner_lang)) {
+          setAutoDetectedPartnerLang(tr.partner_lang);
+        }
         const dir: TranslateDir =
           typeof tr.direction === "string" && tr.direction.trim()
             ? tr.direction.trim()
@@ -2663,6 +2700,7 @@ export default function AiTutorPage() {
       translateVoiceName,
       translateEnglishVoiceName,
       translatePartnerLang,
+      autoDetectedPartnerLang,
       translateChineseScript,
       translatePartnerVoices,
       playAudioPayload,
@@ -3244,10 +3282,12 @@ export default function AiTutorPage() {
   if (isChecking) return <div className="min-h-[60vh] bg-paper" />;
   if (!isDevUnlocked) return null;
 
-  const activePartnerCfg = PARTNER_LANGS[translatePartnerLang] || PARTNER_LANGS.en;
+  const effectivePartnerLang: PartnerLang =
+    translatePartnerLang === "auto" ? autoDetectedPartnerLang : translatePartnerLang;
+  const activePartnerCfg = PARTNER_LANGS[effectivePartnerLang] || PARTNER_LANGS.en;
   const activePartnerVoiceList =
-    availablePartnerVoices[translatePartnerLang] ||
-    DEFAULT_PARTNER_VOICES[translatePartnerLang] ||
+    availablePartnerVoices[effectivePartnerLang] ||
+    DEFAULT_PARTNER_VOICES[effectivePartnerLang] ||
     DEFAULT_ENGLISH_VOICES;
   const currentLevel = LEVEL_MAP[level];
   const currentMode = MODE_MAP[mode];
@@ -3582,7 +3622,7 @@ export default function AiTutorPage() {
                 value={translatePartnerLang}
                 onChange={(e) => {
                   const nextLang = e.target.value;
-                  if (isPartnerLang(nextLang)) {
+                  if (isPartnerLangPref(nextLang)) {
                     setTranslatePartnerLang(nextLang);
                     setActiveGloss(null);
                   }
@@ -3590,6 +3630,7 @@ export default function AiTutorPage() {
                 aria-label="Choose partner translation language"
                 className="bg-transparent hover:bg-paper rounded-full pl-2 pr-2 py-1 text-xs font-bold text-ink focus:outline-none cursor-pointer"
               >
+                <option value="auto">✨ Auto (All 8)</option>
                 {PARTNER_LANG_ORDER.map((pl) => {
                   const cfg = PARTNER_LANGS[pl];
                   return (
@@ -3600,6 +3641,14 @@ export default function AiTutorPage() {
                   );
                 })}
               </select>
+              {translatePartnerLang === "auto" && (
+                <span
+                  className="px-2 py-0.5 rounded-full bg-brand-light text-brand-dark text-[10px] font-bold shrink-0"
+                  title="Currently detected partner language for Tibetan replies"
+                >
+                  → {activePartnerCfg.native}
+                </span>
+              )}
             </div>
 
             <button
@@ -3742,23 +3791,33 @@ export default function AiTutorPage() {
               <div className="mb-5">
                 <div className="text-xs sm:text-sm text-ink-muted mb-1">
                   {mode === "translate"
-                    ? activePartnerCfg.heroTitle
+                    ? translatePartnerLang === "auto"
+                      ? `AI Translator · Auto (All 8) · Active: ${activePartnerCfg.native}`
+                      : activePartnerCfg.heroTitle
                     : `Welcome back, ${learnerFirstName}`}
                 </div>
                 <div
                   lang="bo"
                   className="font-tibetan text-3xl sm:text-[42px] text-ink leading-[1.8]"
                 >
-                  {mode === "translate" ? activePartnerCfg.tibetan : currentMode.greetingTib}
+                  {mode === "translate"
+                    ? translatePartnerLang === "auto"
+                      ? "སྐད་སྒྱུར།"
+                      : activePartnerCfg.tibetan
+                    : currentMode.greetingTib}
                 </div>
                 <div className="text-base sm:text-lg text-ink-muted">
                   {mode === "translate" ? (
                     <div className="space-y-1">
                       <div lang="bo" className="font-tibetan text-base sm:text-lg text-ink leading-[1.7]">
-                        {activePartnerCfg.heroTibetan}
+                        {translatePartnerLang === "auto"
+                          ? "བོད་སྐད་དམ་སྐད་ཡིག་བརྒྱད་པོ་གང་རུང་ཤོད་དང་། རང་འགུལ་གྱིས་སྐད་སྒྱུར་བྱེད་ཐུབ།"
+                          : activePartnerCfg.heroTibetan}
                       </div>
                       <div className="text-xs sm:text-sm text-ink-muted">
-                        {activePartnerCfg.heroSubtitle}
+                        {translatePartnerLang === "auto"
+                          ? "Speak Tibetan or EN, 中文, नेपाली, FR, ES, PL, DE, RU — auto-detects and translates with Tibetan."
+                          : activePartnerCfg.heroSubtitle}
                       </div>
                     </div>
                   ) : (
@@ -4852,12 +4911,14 @@ export default function AiTutorPage() {
                       </span>
                       <span className="text-ink/45 shrink-0">·</span>
                       <span className="text-sm sm:text-base font-bold shrink-0">
-                        {activePartnerCfg.speakLabel}
+                        {translatePartnerLang === "auto" ? "Auto" : activePartnerCfg.speakLabel}
                       </span>
                     </span>
                     <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-ink/75 truncate max-w-full">
-                      {translateDirectionMode === "bo_to_en" ||
-                      translateDirectionMode === "bo_to_partner"
+                      {translatePartnerLang === "auto"
+                        ? `Auto (All 8) · Active: ${activePartnerCfg.native}`
+                        : translateDirectionMode === "bo_to_en" ||
+                          translateDirectionMode === "bo_to_partner"
                         ? `Tibetan → ${activePartnerCfg.native}`
                         : translateDirectionMode === "en_to_bo" ||
                           translateDirectionMode === "partner_to_bo"
@@ -5416,7 +5477,7 @@ export default function AiTutorPage() {
                   <label className="block text-[11px] font-semibold text-ink-muted mb-1.5">
                     {activePartnerCfg.name} speaker (Neural Voice)
                   </label>
-                  {translatePartnerLang === "en" ? (
+                  {effectivePartnerLang === "en" ? (
                     <select
                       value={translateEnglishVoiceName}
                       onChange={(e) => setTranslateEnglishVoiceName(e.target.value)}
@@ -5433,11 +5494,11 @@ export default function AiTutorPage() {
                     </select>
                   ) : (
                     <select
-                      value={translatePartnerVoices[translatePartnerLang] || ""}
+                      value={translatePartnerVoices[effectivePartnerLang] || ""}
                       onChange={(e) =>
                         setTranslatePartnerVoices((prev) => ({
                           ...prev,
-                          [translatePartnerLang]: e.target.value,
+                          [effectivePartnerLang]: e.target.value,
                         }))
                       }
                       className="w-full bg-paper border border-border-subtle rounded-lg px-3 py-2 text-xs font-semibold text-ink focus:outline-none focus:border-brand cursor-pointer"
@@ -5454,7 +5515,7 @@ export default function AiTutorPage() {
                   )}
                 </div>
 
-                {translatePartnerLang === "zh" && (
+                {effectivePartnerLang === "zh" && (
                   <div className="flex items-center justify-between py-3 border-b border-border-subtle text-sm">
                     <span className="text-ink font-medium">Chinese script</span>
                     <select
