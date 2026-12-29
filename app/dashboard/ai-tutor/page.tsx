@@ -50,7 +50,11 @@ import {
 } from "lucide-react";
 import { useDevBypass } from "@/hooks/useDevBypass";
 import { usePlatform } from "@/hooks/usePlatform";
-import { useLiveTranscriber } from "@/hooks/useLiveTranscriber";
+import {
+  useLiveTranscriber,
+  isDirectPairId,
+  type DirectPairId,
+} from "@/hooks/useLiveTranscriber";
 import LiveTranscriberPanel from "@/app/components/ai-tutor/LiveTranscriberPanel";
 import {
   applyAudioPlaybackRate,
@@ -67,10 +71,45 @@ type DialectId = "lhasa_colloquial" | "lhasa_honorific" | "amdo" | "kham";
 type SpeedId = "slow" | "normal" | "natural";
 type InputKind = "tibetan" | "phonetic" | "english";
 type PartnerLang = "en" | "zh" | "ne" | "fr" | "es" | "pl" | "de" | "ru";
-type PartnerLangPref = PartnerLang | "auto" | "en_zh";
+type PartnerLangPref = PartnerLang | "auto" | DirectPairId;
 type ChineseScript = "simplified" | "traditional";
 type TranslateRecordDir = "auto" | "bo_to_partner" | "partner_to_bo" | "bo_to_en" | "en_to_bo";
 type TranslateDir = string;
+
+const DIRECT_PAIRS_META: Record<
+  DirectPairId,
+  {
+    id: DirectPairId;
+    langA: PartnerLang;
+    langB: PartnerLang;
+    leftPillNative: string;
+    leftPillSub?: string;
+    optionLabel: string;
+  }
+> = {
+  en_zh: {
+    id: "en_zh",
+    langA: "en",
+    langB: "zh",
+    leftPillNative: "English",
+    optionLabel: "中文 · Fast EN ↔ 中文",
+  },
+  en_ne: {
+    id: "en_ne",
+    langA: "en",
+    langB: "ne",
+    leftPillNative: "English",
+    optionLabel: "नेपाली · Fast EN ↔ नेपाली",
+  },
+  ne_zh: {
+    id: "ne_zh",
+    langA: "ne",
+    langB: "zh",
+    leftPillNative: "नेपाली",
+    leftPillSub: "NE",
+    optionLabel: "中文 · Fast नेपाली ↔ 中文 (NE ↔ ZH)",
+  },
+};
 
 const PARTNER_LANG_ORDER: PartnerLang[] = ["en", "zh", "ne", "fr", "es", "pl", "de", "ru"];
 
@@ -259,63 +298,151 @@ function isPartnerLang(val: string | undefined | null): val is PartnerLang {
 }
 
 function isPartnerLangPref(val: string | undefined | null): val is PartnerLangPref {
-  return val === "auto" || val === "en_zh" || isPartnerLang(val);
+  return val === "auto" || isDirectPairId(val) || isPartnerLang(val);
 }
 
 function parseTranslateDirection(raw: string | undefined | null): {
-  pairMode: "tibetan" | "en_zh";
+  pairMode: "tibetan" | "direct";
+  directPair?: DirectPairId;
+  langA: PartnerLang;
+  langB: PartnerLang;
+  primaryDirectLang: PartnerLang;
   partnerLang: PartnerLang;
   isPartnerPrimary: boolean;
   isChat: boolean;
-  enZhPrimaryLang: "en" | "zh";
 } {
   const s = (raw || "").trim().toLowerCase();
-  if (s === "en_to_zh") {
-    return { pairMode: "en_zh", partnerLang: "zh", isPartnerPrimary: true, isChat: false, enZhPrimaryLang: "zh" };
+  if (s === "en_to_zh" || s === "chat_en_zh") {
+    return {
+      pairMode: "direct",
+      directPair: "en_zh",
+      langA: "en",
+      langB: "zh",
+      primaryDirectLang: "zh",
+      partnerLang: "zh",
+      isPartnerPrimary: true,
+      isChat: s.startsWith("chat_"),
+    };
   }
-  if (s === "zh_to_en") {
-    return { pairMode: "en_zh", partnerLang: "zh", isPartnerPrimary: false, isChat: false, enZhPrimaryLang: "en" };
+  if (s === "zh_to_en" || s === "chat_zh_en") {
+    return {
+      pairMode: "direct",
+      directPair: "en_zh",
+      langA: "en",
+      langB: "zh",
+      primaryDirectLang: "en",
+      partnerLang: "zh",
+      isPartnerPrimary: false,
+      isChat: s.startsWith("chat_"),
+    };
   }
-  if (s === "chat_en_zh") {
-    return { pairMode: "en_zh", partnerLang: "zh", isPartnerPrimary: true, isChat: true, enZhPrimaryLang: "zh" };
+  if (s === "en_to_ne" || s === "chat_en_ne") {
+    return {
+      pairMode: "direct",
+      directPair: "en_ne",
+      langA: "en",
+      langB: "ne",
+      primaryDirectLang: "ne",
+      partnerLang: "ne",
+      isPartnerPrimary: true,
+      isChat: s.startsWith("chat_"),
+    };
   }
-  if (s === "chat_zh_en") {
-    return { pairMode: "en_zh", partnerLang: "zh", isPartnerPrimary: false, isChat: true, enZhPrimaryLang: "en" };
+  if (s === "ne_to_en" || s === "chat_ne_en") {
+    return {
+      pairMode: "direct",
+      directPair: "en_ne",
+      langA: "en",
+      langB: "ne",
+      primaryDirectLang: "en",
+      partnerLang: "ne",
+      isPartnerPrimary: false,
+      isChat: s.startsWith("chat_"),
+    };
+  }
+  if (s === "ne_to_zh" || s === "chat_ne_zh") {
+    return {
+      pairMode: "direct",
+      directPair: "ne_zh",
+      langA: "ne",
+      langB: "zh",
+      primaryDirectLang: "zh",
+      partnerLang: "zh",
+      isPartnerPrimary: true,
+      isChat: s.startsWith("chat_"),
+    };
+  }
+  if (s === "zh_to_ne" || s === "chat_zh_ne") {
+    return {
+      pairMode: "direct",
+      directPair: "ne_zh",
+      langA: "ne",
+      langB: "zh",
+      primaryDirectLang: "ne",
+      partnerLang: "ne",
+      isPartnerPrimary: false,
+      isChat: s.startsWith("chat_"),
+    };
   }
   if (s === "chat_bo") {
-    return { pairMode: "tibetan", partnerLang: "en", isPartnerPrimary: false, isChat: true, enZhPrimaryLang: "en" };
+    return {
+      pairMode: "tibetan",
+      langA: "en",
+      langB: "zh",
+      primaryDirectLang: "en",
+      partnerLang: "en",
+      isPartnerPrimary: false,
+      isChat: true,
+    };
   }
   if (s.startsWith("chat_")) {
     const lang = s.slice(5);
+    const resolved = isPartnerLang(lang) ? lang : "en";
     return {
       pairMode: "tibetan",
-      partnerLang: isPartnerLang(lang) ? lang : "en",
+      langA: resolved,
+      langB: "zh",
+      primaryDirectLang: resolved,
+      partnerLang: resolved,
       isPartnerPrimary: true,
       isChat: true,
-      enZhPrimaryLang: "en",
     };
   }
   if (s.startsWith("bo_to_")) {
     const lang = s.slice(6);
+    const resolved = isPartnerLang(lang) ? lang : "en";
     return {
       pairMode: "tibetan",
-      partnerLang: isPartnerLang(lang) ? lang : "en",
+      langA: resolved,
+      langB: "zh",
+      primaryDirectLang: resolved,
+      partnerLang: resolved,
       isPartnerPrimary: true,
       isChat: false,
-      enZhPrimaryLang: "en",
     };
   }
   if (s.endsWith("_to_bo")) {
     const lang = s.slice(0, -6);
+    const resolved = isPartnerLang(lang) ? lang : "en";
     return {
       pairMode: "tibetan",
-      partnerLang: isPartnerLang(lang) ? lang : "en",
+      langA: resolved,
+      langB: "zh",
+      primaryDirectLang: resolved,
+      partnerLang: resolved,
       isPartnerPrimary: false,
       isChat: false,
-      enZhPrimaryLang: "en",
     };
   }
-  return { pairMode: "tibetan", partnerLang: "en", isPartnerPrimary: true, isChat: false, enZhPrimaryLang: "en" };
+  return {
+    pairMode: "tibetan",
+    langA: "en",
+    langB: "zh",
+    primaryDirectLang: "en",
+    partnerLang: "en",
+    isPartnerPrimary: true,
+    isChat: false,
+  };
 }
 
 function normalizeModeId(raw: string | undefined | null): ModeId {
@@ -1025,15 +1152,15 @@ function UrlModeSync({
   return null;
 }
 
-function formatTranslateBilingual(
-  tibetan: string,
-  english: string,
-  isEnZh: boolean,
-  chinese?: string
+function formatTranslateNotice(
+  partnerPref: PartnerLangPref,
+  msgs: { bo: string; en: string; zh: string; ne: string }
 ): string {
-  if (isEnZh) return `${chinese || english}\n${english}`;
-  if (/[\u0F00-\u0FFF]/.test(english)) return english;
-  return `${tibetan}\n${english}`;
+  if (partnerPref === "en_zh") return `${msgs.zh}\n${msgs.en}`;
+  if (partnerPref === "en_ne") return `${msgs.ne}\n${msgs.en}`;
+  if (partnerPref === "ne_zh") return `${msgs.ne}\n${msgs.zh}\n${msgs.en}`;
+  if (/[\u0F00-\u0FFF]/.test(msgs.en)) return msgs.en;
+  return `${msgs.bo}\n${msgs.en}`;
 }
 
 function renderMultilineBilingualNotice(text: string): ReactNode {
@@ -1041,6 +1168,7 @@ function renderMultilineBilingualNotice(text: string): ReactNode {
   if (lines.length <= 1 && !/[\u0F00-\u0FFF]/.test(text)) {
     return <span>{text}</span>;
   }
+  const isTrilingual = lines.length >= 3;
   return (
     <div className="space-y-0.5 min-w-0">
       {lines.map((line, idx) =>
@@ -1050,6 +1178,10 @@ function renderMultilineBilingualNotice(text: string): ReactNode {
             lang="bo"
             className="font-tibetan text-[15px] sm:text-base leading-[1.85] font-normal break-words"
           >
+            {line}
+          </div>
+        ) : isTrilingual && idx >= 2 ? (
+          <div key={idx} className="text-[11px] opacity-80 leading-snug break-words">
             {line}
           </div>
         ) : (
@@ -1592,6 +1724,14 @@ export default function AiTutorPage() {
               kStr === "zh_to_en" ||
               kStr === "chat_en_zh" ||
               kStr === "chat_zh_en" ||
+              kStr === "en_to_ne" ||
+              kStr === "ne_to_en" ||
+              kStr === "chat_en_ne" ||
+              kStr === "chat_ne_en" ||
+              kStr === "ne_to_zh" ||
+              kStr === "zh_to_ne" ||
+              kStr === "chat_ne_zh" ||
+              kStr === "chat_zh_ne" ||
               kStr === "chat_bo" ||
               kStr.startsWith("chat_") ||
               kStr.startsWith("bo_to_") ||
@@ -2158,12 +2298,12 @@ export default function AiTutorPage() {
         } else if (errName !== "AbortError") {
           const fallbackMsg =
             opts?.targetMode === "translate"
-              ? formatTranslateBilingual(
-                  "སྒྲ་གཏོང་ཐུབ་མ་སོང་། ཡི་གེའི་སྐད་སྒྱུར་རྒྱུན་ལྡན་ལྟར་བེད་སྤྱོད་ཐུབ།",
-                  "Audio playback was blocked or unavailable — text translation still works normally.",
-                  translatePartnerLang === "en_zh",
-                  "语音播放不可用 — 文字翻译仍可正常使用。"
-                )
+              ? formatTranslateNotice(translatePartnerLang, {
+                  bo: "སྒྲ་གཏོང་ཐུབ་མ་སོང་། ཡི་གེའི་སྐད་སྒྱུར་རྒྱུན་ལྡན་ལྟར་བེད་སྤྱོད་ཐུབ།",
+                  en: "Audio playback was blocked or unavailable — text translation still works normally.",
+                  zh: "语音播放不可用 — 文字翻译仍可正常使用。",
+                  ne: "अडियो प्लेब्याक उपलब्ध छैन — लिखित अनुवाद सामान्य रूपमा चल्छ।",
+                })
               : "Audio playback was blocked or unavailable — text and speech feedback still work normally.";
           setInfoNotice(fallbackMsg);
         }
@@ -2262,12 +2402,12 @@ export default function AiTutorPage() {
           setPlayingKey(null);
           setInfoNotice(
             resolvedMode === "translate"
-              ? formatTranslateBilingual(
-                  "སྒྲ་གཏོང་གནས་སྐབས་བེད་སྤྱོད་མི་ཐུབ། ཡི་གེའི་སྐད་སྒྱུར་རྒྱུན་ལྡན་ལྟར་བེད་སྤྱོད་ཐུབ།",
-                  errMsg,
-                  translatePartnerLang === "en_zh",
-                  "语音播放暂时不可用 — 文字翻译仍可正常使用。"
-                )
+              ? formatTranslateNotice(translatePartnerLang, {
+                  bo: "སྒྲ་གཏོང་གནས་སྐབས་བེད་སྤྱོད་མི་ཐུབ། ཡི་གེའི་སྐད་སྒྱུར་རྒྱུན་ལྡན་ལྟར་བེད་སྤྱོད་ཐུབ།",
+                  en: errMsg,
+                  zh: "语音播放暂时不可用 — 文字翻译仍可正常使用。",
+                  ne: "आवाज प्लेब्याक अस्थायी रूपमा उपलब्ध छैन — लिखित अनुवाद सामान्य रूपमा चल्छ।",
+                })
               : errMsg
           );
           return;
@@ -2295,12 +2435,12 @@ export default function AiTutorPage() {
           setPlayingKey(null);
           setInfoNotice(
             resolvedMode === "translate"
-              ? formatTranslateBilingual(
-                  "སྒྲ་གཏོང་གནས་སྐབས་བེད་སྤྱོད་མི་ཐུབ། ཡི་གེའི་སྐད་སྒྱུར་རྒྱུན་ལྡན་ལྟར་བེད་སྤྱོད་ཐུབ།",
-                  "Voice playback is temporarily unavailable — text translation still works normally.",
-                  translatePartnerLang === "en_zh",
-                  "语音播放暂时不可用 — 文字翻译仍可正常使用。"
-                )
+              ? formatTranslateNotice(translatePartnerLang, {
+                  bo: "སྒྲ་གཏོང་གནས་སྐབས་བེད་སྤྱོད་མི་ཐུབ། ཡི་གེའི་སྐད་སྒྱུར་རྒྱུན་ལྡན་ལྟར་བེད་སྤྱོད་ཐུབ།",
+                  en: "Voice playback is temporarily unavailable — text translation still works normally.",
+                  zh: "语音播放暂时不可用 — 文字翻译仍可正常使用。",
+                  ne: "आवाज प्लेब्याक अस्थायी रूपमा उपलब्ध छैन — लिखित अनुवाद सामान्य रूपमा चल्छ।",
+                })
               : "Voice playback is temporarily unavailable — chat and speech feedback still work normally."
           );
         }
@@ -2312,12 +2452,12 @@ export default function AiTutorPage() {
   const handleSpeakLiveLine = useCallback(
     (utteranceId: string, text: string, langCode: string) => {
       liveTranscriber.pauseListening(
-        formatTranslateBilingual(
-          "སྒྲ་གཏོང་ཆེད་སྐད་ལེན་མཚམས་བཞག་ཡོད། གྲ་སྒྲིག་ཚར་དུས་མུ་མཐུད་མནན་རོགས།",
-          "Paused mic to play audio — tap Resume when ready.",
-          translatePartnerLang === "en_zh",
-          "已暂停麦克风以播放语音 — 准备好后请点击继续。"
-        )
+        formatTranslateNotice(translatePartnerLang, {
+          bo: "སྒྲ་གཏོང་ཆེད་སྐད་ལེན་མཚམས་བཞག་ཡོད། གྲ་སྒྲིག་ཚར་དུས་མུ་མཐུད་མནན་རོགས།",
+          en: "Paused mic to play audio — tap Resume when ready.",
+          zh: "已暂停麦克风以播放语音 — 准备好后请点击继续。",
+          ne: "अडियो बजाउन माइक्रोफोन रोकिएको छ — तयार भएपछि पुनः सुरु थिच्नुहोस्।",
+        })
       );
       const mappedLang: "bo" | PartnerLang =
         langCode === "bo" ? "bo" : isPartnerLang(langCode) ? langCode : "en";
@@ -2705,23 +2845,38 @@ export default function AiTutorPage() {
                 ? `${m.english || ""} | ${m.tibetan || ""}`
                 : m.tibetan || "",
           }));
-        const isEnZhReq = translatePartnerLang === "en_zh";
-        const normalizedDir = isEnZhReq
-          ? opts.direction === "bo_to_en" || opts.direction === "bo_to_partner"
-            ? "en_to_zh"
+        const directPairReq: DirectPairId | null = isDirectPairId(translatePartnerLang)
+          ? translatePartnerLang
+          : null;
+        const normalizedDir =
+          directPairReq === "en_zh"
+            ? opts.direction === "bo_to_en" || opts.direction === "bo_to_partner"
+              ? "en_to_zh"
+              : opts.direction === "en_to_bo" || opts.direction === "partner_to_bo"
+              ? "zh_to_en"
+              : "auto"
+            : directPairReq === "en_ne"
+            ? opts.direction === "bo_to_en" || opts.direction === "bo_to_partner"
+              ? "en_to_ne"
+              : opts.direction === "en_to_bo" || opts.direction === "partner_to_bo"
+              ? "ne_to_en"
+              : "auto"
+            : directPairReq === "ne_zh"
+            ? opts.direction === "bo_to_en" || opts.direction === "bo_to_partner"
+              ? "ne_to_zh"
+              : opts.direction === "en_to_bo" || opts.direction === "partner_to_bo"
+              ? "zh_to_ne"
+              : "auto"
+            : opts.direction === "bo_to_en" || opts.direction === "bo_to_partner"
+            ? "bo_to_partner"
             : opts.direction === "en_to_bo" || opts.direction === "partner_to_bo"
-            ? "zh_to_en"
-            : "auto"
-          : opts.direction === "bo_to_en" || opts.direction === "bo_to_partner"
-          ? "bo_to_partner"
-          : opts.direction === "en_to_bo" || opts.direction === "partner_to_bo"
-          ? "partner_to_bo"
-          : "auto";
+            ? "partner_to_bo"
+            : "auto";
         const activeTargetLangForVoice: PartnerLang =
           translatePartnerLang === "auto"
             ? autoDetectedPartnerLang
-            : isEnZhReq
-            ? "zh"
+            : directPairReq
+            ? DIRECT_PAIRS_META[directPairReq].langB
             : translatePartnerLang;
         const activePartnerVoice =
           activeTargetLangForVoice === "en"
@@ -2741,6 +2896,7 @@ export default function AiTutorPage() {
         formData.append("tibetan_voice_name", translateVoiceName);
         formData.append("english_voice_name", translateEnglishVoiceName);
         formData.append("partner_voice_name", activePartnerVoice);
+        formData.append("partner_voices_json", JSON.stringify(translatePartnerVoices));
 
         const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/ai/translate`, {
           method: "POST",
@@ -2752,13 +2908,14 @@ export default function AiTutorPage() {
         if (res.status === 429 || data?.code === "quota_exceeded") {
           setIsTranslating(false);
           setErrorBanner(
-            formatTranslateBilingual(
-              "དེ་རིང་གི་བེད་སྤྱོད་ཚད་གཞི་རྫོགས་སོང་། སང་ཉིན་བསྐྱར་དུ་ཚོད་ལྟ་གནང་རོགས།",
-              data?.error ||
+            formatTranslateNotice(translatePartnerLang, {
+              bo: "དེ་རིང་གི་བེད་སྤྱོད་ཚད་གཞི་རྫོགས་སོང་། སང་ཉིན་བསྐྱར་དུ་ཚོད་ལྟ་གནང་རོགས།",
+              en:
+                data?.error ||
                 "You have reached your daily AI Tutor usage limit. Please try again after 00:00 UTC.",
-              isEnZhReq,
-              "今日使用额度已达上限，请明天再试。"
-            )
+              zh: "今日使用额度已达上限，请明天再试。",
+              ne: "आजको प्रयोग सीमा सकिएको छ। कृपया भोलि पुनः प्रयास गर्नुहोस्।",
+            })
           );
           return;
         }
@@ -2771,30 +2928,32 @@ export default function AiTutorPage() {
           if (data?.debug?.reason === "silent_mic") {
             setSettingsOpen(true);
             setErrorBanner(
-              formatTranslateBilingual(
-                "སྐད་སྒྲ་གང་ཡང་ཐོས་མ་སོང་། སྒྲིག་འགོད་ནང་སྐད་ལེན་འདེམས་རོགས།",
-                "No voice was detected. Open settings to select your active microphone.",
-                isEnZhReq,
-                "未检测到声音，请在设置中选择麦克风。"
-              )
+              formatTranslateNotice(translatePartnerLang, {
+                bo: "སྐད་སྒྲ་གང་ཡང་ཐོས་མ་སོང་། སྒྲིག་འགོད་ནང་སྐད་ལེན་འདེམས་རོགས།",
+                en: "No voice was detected. Open settings to select your active microphone.",
+                zh: "未检测到声音，请在设置中选择麦克风。",
+                ne: "कुनै आवाज सुनिएन। कृपया सेटिङमा सक्रिय माइक्रोफोन छान्नुहोस्।",
+              })
             );
           } else {
             setErrorBanner(
-              formatTranslateBilingual(
-                "སྐད་ཆ་གསལ་པོ་ཐོས་མ་སོང་། སྐར་ཆ་ ༡–༣ རིང་གསལ་པོར་གསུངས་ནས་བསྐྱར་དུ་ཚོད་ལྟ་གནང་རོགས།",
-                "No speech detected. Please speak clearly for 1–3 seconds and try again.",
-                isEnZhReq,
-                "未检测到语音，请清晰说话 1–3 秒后重试。"
-              )
+              formatTranslateNotice(translatePartnerLang, {
+                bo: "སྐད་ཆ་གསལ་པོ་ཐོས་མ་སོང་། སྐར་ཆ་ ༡–༣ རིང་གསལ་པོར་གསུངས་ནས་བསྐྱར་དུ་ཚོད་ལྟ་གནང་རོགས།",
+                en: "No speech detected. Please speak clearly for 1–3 seconds and try again.",
+                zh: "未检测到语音，请清晰说话 1–3 秒后重试。",
+                ne: "बोली सुनिएन। कृपया १–३ सेकेन्ड स्पष्ट रूपमा बोलेर पुनः प्रयास गर्नुहोस्।",
+              })
             );
           }
           return;
         }
 
         const tr = data.translation;
-        const isEnZhRes = isEnZhReq || tr.pair === "en_zh";
-        const resolvedPartner: PartnerLang = isEnZhRes
-          ? "zh"
+        const resolvedDirectPair: DirectPairId | null = isDirectPairId(tr.pair)
+          ? tr.pair
+          : directPairReq;
+        const resolvedPartner: PartnerLang = resolvedDirectPair
+          ? DIRECT_PAIRS_META[resolvedDirectPair].langB
           : isPartnerLang(tr.partner_lang)
           ? tr.partner_lang
           : autoDetectedPartnerLang;
@@ -2804,30 +2963,32 @@ export default function AiTutorPage() {
         const dir: TranslateDir =
           typeof tr.direction === "string" && tr.direction.trim()
             ? tr.direction.trim()
-            : isEnZhRes
-            ? tr.target_lang === "zh"
-              ? "en_to_zh"
-              : "zh_to_en"
+            : resolvedDirectPair
+            ? tr.target_lang === DIRECT_PAIRS_META[resolvedDirectPair].langB
+              ? `${DIRECT_PAIRS_META[resolvedDirectPair].langA}_to_${DIRECT_PAIRS_META[resolvedDirectPair].langB}`
+              : `${DIRECT_PAIRS_META[resolvedDirectPair].langB}_to_${DIRECT_PAIRS_META[resolvedDirectPair].langA}`
             : tr.target_lang === "bo"
             ? `${resolvedPartner}_to_bo`
             : `bo_to_${resolvedPartner}`;
         const assistantId: string = tr.id || plannedAssistantId;
-        const spokenLang: "bo" | PartnerLang = isEnZhRes
-          ? tr.spoken_lang === "zh" || tr.target_lang === "zh"
-            ? "zh"
-            : "en"
+        const spokenLang: "bo" | PartnerLang = resolvedDirectPair
+          ? isPartnerLang(tr.spoken_lang)
+            ? tr.spoken_lang
+            : isPartnerLang(tr.target_lang)
+            ? tr.target_lang
+            : DIRECT_PAIRS_META[resolvedDirectPair].langB
           : tr.spoken_lang === "bo" || tr.target_lang === "bo"
           ? "bo"
           : isPartnerLang(tr.spoken_lang)
           ? tr.spoken_lang
           : resolvedPartner;
-        const partnerText: string = isEnZhRes
+        const partnerText: string = resolvedDirectPair
           ? (tr.english || "").trim()
           : (tr.partner_text || tr.english || "").trim();
         const spokenText: string =
           (tr.spoken_text || "").trim() ||
-          (isEnZhRes
-            ? spokenLang === "zh"
+          (resolvedDirectPair
+            ? spokenLang === DIRECT_PAIRS_META[resolvedDirectPair].langB
               ? tr.tibetan || ""
               : partnerText
             : spokenLang === "bo"
@@ -2841,7 +3002,7 @@ export default function AiTutorPage() {
           translateDirection: dir,
           inputKind: dir,
           partnerLang: resolvedPartner,
-          partnerPhonetic: (tr.partner_phonetic || (isEnZhRes ? tr.phonetic : "") || "").trim(),
+          partnerPhonetic: (tr.partner_phonetic || (resolvedDirectPair ? tr.phonetic : "") || "").trim(),
           tibetan: tr.tibetan || "",
           phonetic: tr.phonetic || "",
           english: partnerText,
@@ -2922,12 +3083,12 @@ export default function AiTutorPage() {
       } catch (err: unknown) {
         setIsTranslating(false);
         setErrorBanner(
-          formatTranslateBilingual(
-            "སྐད་སྒྱུར་བྱེད་ཐུབ་མ་སོང་། བསྐྱར་དུ་ཚོད་ལྟ་གནང་རོགས།",
-            err instanceof Error ? err.message : "Translation failed. Please try again.",
-            translatePartnerLang === "en_zh",
-            "翻译失败，请重试。"
-          )
+          formatTranslateNotice(translatePartnerLang, {
+            bo: "སྐད་སྒྱུར་བྱེད་ཐུབ་མ་སོང་། བསྐྱར་དུ་ཚོད་ལྟ་གནང་རོགས།",
+            en: err instanceof Error ? err.message : "Translation failed. Please try again.",
+            zh: "翻译失败，请重试。",
+            ne: "अनुवाद गर्न सकिएन। कृपया पुनः प्रयास गर्नुहोस्।",
+          })
         );
       }
     },
@@ -3364,12 +3525,12 @@ export default function AiTutorPage() {
     if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
       setErrorBanner(
         mode === "translate" || Boolean(translateDir)
-          ? formatTranslateBilingual(
-              "བཤེར་ཆས་འདིའི་ནང་སྐད་ལེན་བེད་སྤྱོད་བྱེད་མི་ཐུབ།",
-              "Microphone access is not supported on this browser.",
-              translatePartnerLang === "en_zh",
-              "当前浏览器不支持麦克风访问。"
-            )
+          ? formatTranslateNotice(translatePartnerLang, {
+              bo: "བཤེར་ཆས་འདིའི་ནང་སྐད་ལེན་བེད་སྤྱོད་བྱེད་མི་ཐུབ།",
+              en: "Microphone access is not supported on this browser.",
+              zh: "当前浏览器不支持麦克风访问。",
+              ne: "यो ब्राउजरमा माइक्रोफोन सुविधा उपलब्ध छैन।",
+            })
           : "Microphone access is not supported on this browser. Please type below."
       );
       return;
@@ -3494,18 +3655,18 @@ export default function AiTutorPage() {
       if (isTrRec) {
         setErrorBanner(
           errName === "NotAllowedError"
-            ? formatTranslateBilingual(
-                "སྐད་ལེན་ཆོག་མཆན་མ་ཐོབ། བཤེར་ཆས་སྒྲིག་འགོད་ནང་སྐད་ལེན་ཆོག་མཆན་ཕྱེ་རོགས།",
-                "Microphone permission was denied. Enable mic access in browser settings.",
-                translatePartnerLang === "en_zh",
-                "麦克风权限被拒绝，请在浏览器设置中开启麦克风。"
-              )
-            : formatTranslateBilingual(
-                "སྐད་ལེན་འགོ་འཛུགས་ཐུབ་མ་སོང་། སྒྲིག་འགོད་ནང་སྐད་ལེན་བདམས་ནས་ཚོད་ལྟ་གནང་རོགས།",
-                "Could not start recording. Open settings to pick a valid microphone.",
-                translatePartnerLang === "en_zh",
-                "无法开始录音，请在设置中选择有效麦克风。"
-              )
+            ? formatTranslateNotice(translatePartnerLang, {
+                bo: "སྐད་ལེན་ཆོག་མཆན་མ་ཐོབ། བཤེར་ཆས་སྒྲིག་འགོད་ནང་སྐད་ལེན་ཆོག་མཆན་ཕྱེ་རོགས།",
+                en: "Microphone permission was denied. Enable mic access in browser settings.",
+                zh: "麦克风权限被拒绝，请在浏览器设置中开启麦克风。",
+                ne: "माइक्रोफोन अनुमति अस्वीकार गरियो। कृपया ब्राउजर सेटिङमा माइक्रोफोन खोल्नुहोस्।",
+              })
+            : formatTranslateNotice(translatePartnerLang, {
+                bo: "སྐད་ལེན་འགོ་འཛུགས་ཐུབ་མ་སོང་། སྒྲིག་འགོད་ནང་སྐད་ལེན་བདམས་ནས་ཚོད་ལྟ་གནང་རོགས།",
+                en: "Could not start recording. Open settings to pick a valid microphone.",
+                zh: "无法开始录音，请在设置中选择有效麦克风。",
+                ne: "रेकर्डिङ सुरु गर्न सकिएन। सेटिङमा सही माइक्रोफोन छान्नुहोस्।",
+              })
         );
       } else {
         setErrorBanner(
@@ -3553,12 +3714,16 @@ export default function AiTutorPage() {
   if (isChecking) return <div className="min-h-[60vh] bg-paper" />;
   if (!isDevUnlocked) return null;
 
-  const isEnZhMode = translatePartnerLang === "en_zh";
+  const activeDirectPair: DirectPairId | null = isDirectPairId(translatePartnerLang)
+    ? translatePartnerLang
+    : null;
+  const isDirectMode = activeDirectPair !== null;
+  const activeDirectMeta = activeDirectPair ? DIRECT_PAIRS_META[activeDirectPair] : null;
   const effectivePartnerLang: PartnerLang =
     translatePartnerLang === "auto"
       ? autoDetectedPartnerLang
-      : isEnZhMode
-      ? "zh"
+      : activeDirectMeta
+      ? activeDirectMeta.langB
       : translatePartnerLang;
   const activePartnerCfg = PARTNER_LANGS[effectivePartnerLang] || PARTNER_LANGS.en;
   const activePartnerVoiceList =
@@ -3825,8 +3990,15 @@ export default function AiTutorPage() {
                     liveTranscriber.status === "listening" ? "animate-pulse text-emerald-700" : ""
                   }`}
                 />
-                {isEnZhMode ? (
-                  <span>Live Text · 实时字幕</span>
+                {activeDirectPair === "en_zh" ? (
+                  <span>实时字幕 · Live Text</span>
+                ) : activeDirectPair === "en_ne" ? (
+                  <span>प्रत्यक्ष पाठ · Live Text</span>
+                ) : activeDirectPair === "ne_zh" ? (
+                  <span className="flex flex-col items-center leading-tight">
+                    <span>प्रत्यक्ष · 实时</span>
+                    <span className="text-[9px] opacity-75 font-semibold">Live Text</span>
+                  </span>
                 ) : (
                   <>
                     <span lang="bo" className="font-tibetan text-[13px] font-normal leading-[1.5]">
@@ -3849,8 +4021,15 @@ export default function AiTutorPage() {
                 }`}
               >
                 <Volume2 size={13} className="shrink-0" />
-                {isEnZhMode ? (
-                  <span>Voice + AI · 智能语音</span>
+                {activeDirectPair === "en_zh" ? (
+                  <span>智能语音 · Voice + AI</span>
+                ) : activeDirectPair === "en_ne" ? (
+                  <span>आवाज + AI · Voice + AI</span>
+                ) : activeDirectPair === "ne_zh" ? (
+                  <span className="flex flex-col items-center leading-tight">
+                    <span>आवाज · 语音</span>
+                    <span className="text-[9px] opacity-75 font-semibold">Voice + AI</span>
+                  </span>
                 ) : (
                   <>
                     <span lang="bo" className="font-tibetan text-[13px] font-normal leading-[1.5]">
@@ -3866,8 +4045,15 @@ export default function AiTutorPage() {
             <div className="flex flex-wrap items-center justify-center gap-1.5 w-full">
               <div className="inline-flex items-center gap-1 bg-surface border border-border-subtle rounded-full p-1 shadow-2xs min-w-0 max-w-full">
                 <span className="px-2.5 py-1 rounded-full bg-paper text-ink text-xs font-bold inline-flex items-center gap-1 shrink-0">
-                  {isEnZhMode ? (
-                    <span>English</span>
+                  {activeDirectMeta ? (
+                    <>
+                      <span>{activeDirectMeta.leftPillNative}</span>
+                      {activeDirectMeta.leftPillSub && (
+                        <span className="text-[10px] font-semibold text-ink-muted">
+                          ({activeDirectMeta.leftPillSub})
+                        </span>
+                      )}
+                    </>
                   ) : (
                     <span lang="bo" className="font-tibetan text-[15px] leading-[1.4] font-normal">
                       བོད་སྐད།
@@ -3886,8 +4072,12 @@ export default function AiTutorPage() {
                     )
                   }
                   title={
-                    isEnZhMode
+                    activeDirectPair === "en_zh"
                       ? "Cycle direction: Auto ↔ / EN → 中文 / 中文 → EN"
+                      : activeDirectPair === "en_ne"
+                      ? "Cycle direction: Auto ↔ / EN → नेपाली / नेपाली → EN"
+                      : activeDirectPair === "ne_zh"
+                      ? "Cycle direction: Auto ↔ / नेपाली → 中文 / 中文 → नेपाली"
                       : "Cycle direction: Auto ↔ / Tibetan → Partner / Partner → Tibetan"
                   }
                   className="px-2 py-1 rounded-full bg-brand-light hover:bg-brand text-ink text-[11px] font-bold transition-colors cursor-pointer inline-flex items-center gap-1 shrink-0"
@@ -3915,7 +4105,7 @@ export default function AiTutorPage() {
                     }
                   }}
                   aria-label="Choose partner translation language"
-                  className="bg-transparent hover:bg-paper rounded-full pl-2 pr-2 py-1 text-xs font-bold text-ink focus:outline-none cursor-pointer min-w-0 max-w-[140px] sm:max-w-none"
+                  className="bg-transparent hover:bg-paper rounded-full pl-2 pr-2 py-1 text-xs font-bold text-ink focus:outline-none cursor-pointer min-w-0 max-w-[155px] sm:max-w-none"
                 >
                   <optgroup label="Tibetan Pairs">
                     <option value="auto">✨ Auto (All 8)</option>
@@ -3930,7 +4120,9 @@ export default function AiTutorPage() {
                     })}
                   </optgroup>
                   <optgroup label="Direct (Ultra-Fast)">
-                    <option value="en_zh">中文 · Fast EN ↔ 中文</option>
+                    <option value="en_zh">{DIRECT_PAIRS_META.en_zh.optionLabel}</option>
+                    <option value="en_ne">{DIRECT_PAIRS_META.en_ne.optionLabel}</option>
+                    <option value="ne_zh">{DIRECT_PAIRS_META.ne_zh.optionLabel}</option>
                   </optgroup>
                 </select>
                 {translatePartnerLang === "auto" && (
@@ -4082,7 +4274,7 @@ export default function AiTutorPage() {
           live={liveTranscriber}
           partnerLangPref={translatePartnerLang}
           activePartnerCfg={activePartnerCfg}
-          isEnZhMode={isEnZhMode}
+          directPair={activeDirectPair}
           directionMode={translateDirectionMode}
           playingKey={playingKey}
           loadingAudioKey={loadingAudioKey}
@@ -4100,7 +4292,7 @@ export default function AiTutorPage() {
           ) : activeMessages.length === 0 ? (
             mode === "translate" ? (
               <div className="min-h-[42vh] flex flex-col items-center justify-center text-center px-4 py-8 animate-in fade-in">
-                {isEnZhMode ? (
+                {activeDirectPair === "en_zh" ? (
                   <>
                     <div
                       lang="zh"
@@ -4119,6 +4311,60 @@ export default function AiTutorPage() {
                     </div>
                     <p className="text-xs sm:text-sm text-ink-muted max-w-md leading-relaxed">
                       Speak English or Chinese — intelligent AI translates, follows vocal commands, or answers questions.
+                    </p>
+                  </>
+                ) : activeDirectPair === "en_ne" ? (
+                  <>
+                    <div
+                      lang="ne"
+                      className="text-3xl sm:text-4xl font-semibold text-ink leading-snug mb-1.5"
+                    >
+                      आवाज + AI अनुवादक
+                    </div>
+                    <div className="font-serif text-xl sm:text-2xl font-semibold text-ink mb-2.5">
+                      Voice + AI
+                    </div>
+                    <div
+                      lang="ne"
+                      className="text-sm sm:text-base text-ink-light mb-2 max-w-md leading-relaxed"
+                    >
+                      नेपाली वा अंग्रेजी बोल्नुहोस् — स्मार्ट AI ले तुरुन्त अनुवाद गर्छ, आवाजको निर्देशन मान्छ वा प्रश्नहरूको जवाफ दिन्छ।
+                    </div>
+                    <p className="text-xs sm:text-sm text-ink-muted max-w-md leading-relaxed">
+                      Speak English or Nepali — intelligent AI translates, follows vocal commands, or answers questions.
+                    </p>
+                  </>
+                ) : activeDirectPair === "ne_zh" ? (
+                  <>
+                    <div
+                      lang="ne"
+                      className="text-2xl sm:text-4xl font-semibold text-ink leading-snug mb-1"
+                    >
+                      आवाज + AI अनुवादक
+                    </div>
+                    <div
+                      lang="zh"
+                      className="text-xl sm:text-2xl font-semibold text-ink leading-snug mb-0.5"
+                    >
+                      智能语音翻译
+                    </div>
+                    <div className="font-serif text-xs sm:text-sm font-semibold uppercase tracking-wider text-ink-muted mb-2.5">
+                      Voice + AI
+                    </div>
+                    <div
+                      lang="ne"
+                      className="text-sm sm:text-base text-ink-light mb-1.5 max-w-md leading-relaxed"
+                    >
+                      नेपाली वा चिनियाँ बोल्नुहोस् — स्मार्ट AI ले अनुवाद गर्छ, आवाजको निर्देशन मान्छ वा प्रश्नहरूको जवाफ दिन्छ।
+                    </div>
+                    <div
+                      lang="zh"
+                      className="text-sm sm:text-base text-ink-light mb-1.5 max-w-md leading-relaxed"
+                    >
+                      请说尼泊尔语或中文 — 智能 AI 实时语音翻译、执行语音指令或回答问题。
+                    </div>
+                    <p className="text-[11px] sm:text-xs text-ink-muted max-w-md leading-relaxed">
+                      Speak Nepali or Chinese — intelligent AI translates, follows vocal commands, or answers questions.
                     </p>
                   </>
                 ) : (
@@ -4617,118 +4863,162 @@ export default function AiTutorPage() {
                           </span>
                         </div>
                         {isTranslateReply ? (
-                          trDirInfo.pairMode === "en_zh" ? (
-                            <>
-                              {trDirInfo.enZhPrimaryLang === "zh" ? (
+                          trDirInfo.pairMode === "direct" ? (
+                            (() => {
+                              const dLangA = trDirInfo.langA;
+                              const dLangB = trDirInfo.langB;
+                              const cfgA = PARTNER_LANGS[dLangA] || PARTNER_LANGS.en;
+                              const cfgB = PARTNER_LANGS[dLangB] || PARTNER_LANGS.zh;
+                              const textA = msg.english || "";
+                              const textB = msg.tibetan || "";
+                              const isPrimaryB = trDirInfo.primaryDirectLang === dLangB;
+                              const primaryCfg = isPrimaryB ? cfgB : cfgA;
+                              const pinyinStr = (msg.phonetic || msg.partnerPhonetic || "").trim();
+                              const isZhA = dLangA === "zh";
+                              const isZhB = dLangB === "zh";
+                              const showNeZhSub = trDirInfo.directPair === "ne_zh";
+                              const playKeyA = `${msg.id}:${dLangA}:norm`;
+                              const playKeyB = `${msg.id}:${dLangB}:norm`;
+                              const isPlayingA = playingKey === playKeyA;
+                              const isLoadingA = loadingAudioKey === playKeyA;
+                              const isPlayingB = playingKey === playKeyB;
+                              const isLoadingB = loadingAudioKey === playKeyB;
+
+                              return (
                                 <>
                                   <div className="text-[10px] font-bold uppercase tracking-widest text-brand-dark mb-1">
-                                    {trIsChat ? "AI Reply · 中文" : "中文 Translation"}
+                                    {trIsChat
+                                      ? `AI Reply · ${primaryCfg.native}`
+                                      : `${primaryCfg.native} Translation`}
                                   </div>
-                                  {msg.tibetan && (
-                                    <div className="text-xl sm:text-2xl font-medium text-ink leading-snug">
-                                      {msg.tibetan}
-                                    </div>
-                                  )}
-                                  {showPhonetics && (msg.phonetic || msg.partnerPhonetic) && (
-                                    <div className="text-xs sm:text-sm text-ink-light mt-0.5 italic">
-                                      {msg.phonetic || msg.partnerPhonetic}
-                                    </div>
-                                  )}
-                                  {msg.english && (
-                                    <div className="mt-3 pt-2.5 border-t border-border-subtle text-sm sm:text-base text-ink-muted leading-snug">
-                                      {msg.english}
-                                    </div>
-                                  )}
-                                </>
-                              ) : (
-                                <>
-                                  <div className="text-[10px] font-bold uppercase tracking-widest text-brand-dark mb-1">
-                                    {trIsChat ? "AI Reply · English" : "English Translation"}
-                                  </div>
-                                  {msg.english && (
-                                    <div className="text-lg sm:text-xl font-medium text-ink leading-snug">
-                                      {msg.english}
-                                    </div>
-                                  )}
-                                  {msg.tibetan && (
-                                    <div className="mt-3 pt-2.5 border-t border-border-subtle">
-                                      <div className="text-base sm:text-lg text-ink leading-snug">
-                                        {msg.tibetan}
-                                      </div>
-                                      {showPhonetics && (msg.phonetic || msg.partnerPhonetic) && (
-                                        <div className="text-xs sm:text-sm text-ink-light mt-0.5 italic">
-                                          {msg.phonetic || msg.partnerPhonetic}
+                                  {isPrimaryB ? (
+                                    <>
+                                      {textB && (
+                                        <div className="text-xl sm:text-2xl font-medium text-ink leading-snug">
+                                          {textB}
                                         </div>
                                       )}
-                                    </div>
+                                      {showPhonetics && isZhB && pinyinStr && (
+                                        <div className="text-xs sm:text-sm text-ink-light mt-0.5 italic">
+                                          {pinyinStr}
+                                        </div>
+                                      )}
+                                      {textA && (
+                                        <div className="mt-3 pt-2.5 border-t border-border-subtle">
+                                          <div className="text-sm sm:text-base text-ink-muted leading-snug">
+                                            {textA}
+                                          </div>
+                                          {showPhonetics && isZhA && pinyinStr && (
+                                            <div className="text-xs sm:text-sm text-ink-light mt-0.5 italic">
+                                              {pinyinStr}
+                                            </div>
+                                          )}
+                                        </div>
+                                      )}
+                                    </>
+                                  ) : (
+                                    <>
+                                      {textA && (
+                                        <div className="text-lg sm:text-xl font-medium text-ink leading-snug">
+                                          {textA}
+                                        </div>
+                                      )}
+                                      {showPhonetics && isZhA && pinyinStr && (
+                                        <div className="text-xs sm:text-sm text-ink-light mt-0.5 italic">
+                                          {pinyinStr}
+                                        </div>
+                                      )}
+                                      {textB && (
+                                        <div className="mt-3 pt-2.5 border-t border-border-subtle">
+                                          <div className="text-base sm:text-lg text-ink leading-snug">
+                                            {textB}
+                                          </div>
+                                          {showPhonetics && isZhB && pinyinStr && (
+                                            <div className="text-xs sm:text-sm text-ink-light mt-0.5 italic">
+                                              {pinyinStr}
+                                            </div>
+                                          )}
+                                        </div>
+                                      )}
+                                    </>
                                   )}
+
+                                  <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 mt-3.5">
+                                    {textA && (
+                                      <button
+                                        type="button"
+                                        disabled={isLoadingA}
+                                        onClick={() =>
+                                          speakTibetan(msg.id, textA, {
+                                            language: dLangA,
+                                            msgId: msg.id,
+                                            targetMode: "translate",
+                                          })
+                                        }
+                                        className={`inline-flex items-center gap-1.5 px-3 py-2 sm:py-1.5 min-h-[40px] sm:min-h-[32px] rounded-full border text-xs font-semibold transition-colors cursor-pointer ${
+                                          isPlayingA
+                                            ? "bg-brand text-ink border-brand"
+                                            : !isPrimaryB
+                                            ? "bg-brand-light border-brand/50 text-ink hover:bg-brand"
+                                            : "bg-paper border-border-subtle text-ink hover:border-ink"
+                                        }`}
+                                      >
+                                        {isLoadingA ? (
+                                          <Loader2 size={12} className="animate-spin" />
+                                        ) : isPlayingA ? (
+                                          <Square size={10} fill="currentColor" />
+                                        ) : (
+                                          <Volume2 size={13} />
+                                        )}
+                                        <span>
+                                          {isPlayingA
+                                            ? "Stop"
+                                            : showNeZhSub
+                                            ? `${cfgA.playLabel} (${cfgA.name})`
+                                            : `Play ${cfgA.playLabel}`}
+                                        </span>
+                                      </button>
+                                    )}
+
+                                    {textB && (
+                                      <button
+                                        type="button"
+                                        disabled={isLoadingB}
+                                        onClick={() =>
+                                          speakTibetan(msg.id, textB, {
+                                            language: dLangB,
+                                            msgId: msg.id,
+                                            targetMode: "translate",
+                                          })
+                                        }
+                                        className={`inline-flex items-center gap-1.5 px-3 py-2 sm:py-1.5 min-h-[40px] sm:min-h-[32px] rounded-full border text-xs font-semibold transition-colors cursor-pointer ${
+                                          isPlayingB
+                                            ? "bg-brand text-ink border-brand"
+                                            : isPrimaryB
+                                            ? "bg-ink text-white border-ink hover:bg-ink-light"
+                                            : "bg-paper border-border-subtle text-ink hover:border-ink"
+                                        }`}
+                                      >
+                                        {isLoadingB ? (
+                                          <Loader2 size={12} className="animate-spin" />
+                                        ) : isPlayingB ? (
+                                          <Square size={10} fill="currentColor" />
+                                        ) : (
+                                          <Volume2 size={13} />
+                                        )}
+                                        <span>
+                                          {isPlayingB
+                                            ? "Stop"
+                                            : showNeZhSub
+                                            ? `${cfgB.playLabel} (${cfgB.name})`
+                                            : `Play ${cfgB.playLabel}`}
+                                        </span>
+                                      </button>
+                                    )}
+                                  </div>
                                 </>
-                              )}
-
-                              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 mt-3.5">
-                                {msg.english && (
-                                  <button
-                                    type="button"
-                                    disabled={isLoadingEn}
-                                    onClick={() =>
-                                      speakTibetan(msg.id, msg.english || "", {
-                                        language: "en",
-                                        msgId: msg.id,
-                                        targetMode: "translate",
-                                      })
-                                    }
-                                    className={`inline-flex items-center gap-1.5 px-3 py-2 sm:py-1.5 min-h-[40px] sm:min-h-[32px] rounded-full border text-xs font-semibold transition-colors cursor-pointer ${
-                                      isPlayingEn
-                                        ? "bg-brand text-ink border-brand"
-                                        : trDirInfo.enZhPrimaryLang === "en"
-                                        ? "bg-brand-light border-brand/50 text-ink hover:bg-brand"
-                                        : "bg-paper border-border-subtle text-ink hover:border-ink"
-                                    }`}
-                                  >
-                                    {isLoadingEn ? (
-                                      <Loader2 size={12} className="animate-spin" />
-                                    ) : isPlayingEn ? (
-                                      <Square size={10} fill="currentColor" />
-                                    ) : (
-                                      <Volume2 size={13} />
-                                    )}
-                                    <span>{isPlayingEn ? "Stop" : "Play English"}</span>
-                                  </button>
-                                )}
-
-                                {msg.tibetan && (
-                                  <button
-                                    type="button"
-                                    disabled={loadingAudioKey === `${msg.id}:zh:norm`}
-                                    onClick={() =>
-                                      speakTibetan(msg.id, msg.tibetan, {
-                                        language: "zh",
-                                        msgId: msg.id,
-                                        targetMode: "translate",
-                                      })
-                                    }
-                                    className={`inline-flex items-center gap-1.5 px-3 py-2 sm:py-1.5 min-h-[40px] sm:min-h-[32px] rounded-full border text-xs font-semibold transition-colors cursor-pointer ${
-                                      playingKey === `${msg.id}:zh:norm`
-                                        ? "bg-brand text-ink border-brand"
-                                        : trDirInfo.enZhPrimaryLang === "zh"
-                                        ? "bg-ink text-white border-ink hover:bg-ink-light"
-                                        : "bg-paper border-border-subtle text-ink hover:border-ink"
-                                    }`}
-                                  >
-                                    {loadingAudioKey === `${msg.id}:zh:norm` ? (
-                                      <Loader2 size={12} className="animate-spin" />
-                                    ) : playingKey === `${msg.id}:zh:norm` ? (
-                                      <Square size={10} fill="currentColor" />
-                                    ) : (
-                                      <Volume2 size={13} />
-                                    )}
-                                    <span>
-                                      {playingKey === `${msg.id}:zh:norm` ? "Stop" : "Play 中文"}
-                                    </span>
-                                  </button>
-                                )}
-                              </div>
-                            </>
+                              );
+                            })()
                           ) : (
                           <>
                             {trIsEnglishPrimary ? (
@@ -5214,8 +5504,12 @@ export default function AiTutorPage() {
                   <Loader2 size={14} className="animate-spin text-brand-dark" />
                   <span>
                     {isTranslating
-                      ? isEnZhMode
-                        ? "Translating... · 翻译中..."
+                      ? activeDirectPair === "en_zh"
+                        ? "翻译中... · Translating..."
+                        : activeDirectPair === "en_ne"
+                        ? "अनुवाद हुँदैछ... · Translating..."
+                        : activeDirectPair === "ne_zh"
+                        ? "अनुवाद हुँदैछ... · 翻译中... · Translating..."
                         : `སྒྱུར་བཞིན་པ... · ${activePartnerCfg.translatingLabel}`
                       : isTranscribing
                       ? "Listening to your speech..."
@@ -5240,8 +5534,14 @@ export default function AiTutorPage() {
               <div className="flex items-center gap-2 sm:gap-3 min-w-0">
                 <span className="w-3 h-3 rounded-full bg-rose-500 animate-pulse shrink-0" />
                 <span className="text-xs sm:text-sm font-bold text-ink truncate">
-                  {isEnZhMode && translateRecordDir !== null ? (
-                    `Listening · 正在听 · ${formatTimer(recordSeconds)}`
+                  {isDirectMode && translateRecordDir !== null ? (
+                    activeDirectPair === "en_zh" ? (
+                      `正在听 · Listening · ${formatTimer(recordSeconds)}`
+                    ) : activeDirectPair === "en_ne" ? (
+                      `सुन्दैछु · Listening · ${formatTimer(recordSeconds)}`
+                    ) : (
+                      `सुन्दैछु · 正在听 · Listening · ${formatTimer(recordSeconds)}`
+                    )
                   ) : translateRecordDir === "en_to_bo" ||
                     translateRecordDir === "partner_to_bo" ? (
                     `${activePartnerCfg.listeningLabel} (${activePartnerCfg.native})… ${formatTimer(recordSeconds)}`
@@ -5281,7 +5581,7 @@ export default function AiTutorPage() {
                   className="px-2 sm:px-2.5 py-1.5 rounded-full text-xs font-bold text-ink-muted hover:text-ink cursor-pointer"
                 >
                   {translateRecordDir !== null &&
-                  !isEnZhMode &&
+                  !isDirectMode &&
                   translateRecordDir !== "en_to_bo" ? (
                     <span className="font-tibetan text-sm font-normal">འདོར།</span>
                   ) : (
@@ -5296,8 +5596,14 @@ export default function AiTutorPage() {
                   <Square size={11} fill="currentColor" />
                   <span>
                     {translateRecordDir !== null ? (
-                      isEnZhMode ? (
-                        <span>Send</span>
+                      isDirectMode ? (
+                        <span>
+                          {activeDirectPair === "en_zh"
+                            ? "发送 · Send"
+                            : activeDirectPair === "en_ne"
+                            ? "पठाउनुहोस् · Send"
+                            : "पठाउनुहोस् · 发送 · Send"}
+                        </span>
                       ) : (
                         <>
                           <span className="font-tibetan text-[15px] font-normal mr-1">སྒྱུར།</span>
@@ -5335,8 +5641,12 @@ export default function AiTutorPage() {
                     maxLength={8000}
                     onChange={(e) => setInputText(e.target.value)}
                     placeholder={
-                      isEnZhMode
-                        ? "Type English or Chinese… · 输入英语或中文…"
+                      activeDirectPair === "en_zh"
+                        ? "输入英语或中文… · Type English or Chinese…"
+                        : activeDirectPair === "en_ne"
+                        ? "नेपाली वा अंग्रेजी लेख्नुहोस्… · Type English or Nepali…"
+                        : activeDirectPair === "ne_zh"
+                        ? "नेपाली वा 中文… · Type Nepali or Chinese…"
                         : activePartnerCfg.placeholder
                     }
                     className="flex-1 min-w-0 bg-transparent py-2 text-sm text-ink placeholder:text-ink-muted focus:outline-none"
@@ -5366,9 +5676,21 @@ export default function AiTutorPage() {
                   <Mic size={22} className="shrink-0" />
                   <span className="flex flex-col items-start min-w-0 leading-tight">
                     <span className="flex items-center gap-1.5 sm:gap-2 max-w-full">
-                      {isEnZhMode ? (
+                      {activeDirectPair === "en_zh" ? (
                         <>
+                          <span className="text-sm sm:text-base font-bold shrink-0">请说话</span>
+                          <span className="text-ink/45 shrink-0">·</span>
                           <span className="text-sm sm:text-base font-bold shrink-0">Speak</span>
+                        </>
+                      ) : activeDirectPair === "en_ne" ? (
+                        <>
+                          <span className="text-sm sm:text-base font-bold shrink-0">बोल्नुहोस्</span>
+                          <span className="text-ink/45 shrink-0">·</span>
+                          <span className="text-sm sm:text-base font-bold shrink-0">Speak</span>
+                        </>
+                      ) : activeDirectPair === "ne_zh" ? (
+                        <>
+                          <span className="text-sm sm:text-base font-bold shrink-0">बोल्नुहोस्</span>
                           <span className="text-ink/45 shrink-0">·</span>
                           <span className="text-sm sm:text-base font-bold shrink-0">请说话</span>
                         </>
@@ -5388,7 +5710,7 @@ export default function AiTutorPage() {
                       )}
                     </span>
                     <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-ink/75 truncate max-w-full">
-                      {isEnZhMode
+                      {activeDirectPair === "en_zh"
                         ? translateDirectionMode === "bo_to_en" ||
                           translateDirectionMode === "bo_to_partner"
                           ? "English → 中文"
@@ -5396,6 +5718,22 @@ export default function AiTutorPage() {
                             translateDirectionMode === "partner_to_bo"
                           ? "中文 → English"
                           : "Auto · English ↔ 中文"
+                        : activeDirectPair === "en_ne"
+                        ? translateDirectionMode === "bo_to_en" ||
+                          translateDirectionMode === "bo_to_partner"
+                          ? "English → नेपाली"
+                          : translateDirectionMode === "en_to_bo" ||
+                            translateDirectionMode === "partner_to_bo"
+                          ? "नेपाली → English"
+                          : "Auto · English ↔ नेपाली"
+                        : activeDirectPair === "ne_zh"
+                        ? translateDirectionMode === "bo_to_en" ||
+                          translateDirectionMode === "bo_to_partner"
+                          ? "Speak · नेपाली → 中文 (NE → ZH)"
+                          : translateDirectionMode === "en_to_bo" ||
+                            translateDirectionMode === "partner_to_bo"
+                          ? "Speak · 中文 → नेपाली (ZH → NE)"
+                          : "Speak · Auto · नेपाली ↔ 中文 (NE ↔ ZH)"
                         : translatePartnerLang === "auto"
                         ? `Auto (All 8) · Active: ${activePartnerCfg.native}`
                         : translateDirectionMode === "bo_to_en" ||
@@ -5943,125 +6281,175 @@ export default function AiTutorPage() {
                       </select>
                     </div>
 
-                    {isEnZhMode && (
-                      <div className="py-3 border-b border-border-subtle">
-                        <label className="block text-[11px] font-semibold text-ink-muted mb-1.5">
-                          English speaker (Neural Voice)
-                        </label>
-                        <select
-                          value={translateEnglishVoiceName}
-                          onChange={(e) => setTranslateEnglishVoiceName(e.target.value)}
-                          className="w-full bg-paper border border-border-subtle rounded-lg px-3 py-2 text-xs font-semibold text-ink focus:outline-none focus:border-brand cursor-pointer"
-                        >
-                          <option value="">
-                            Auto ({translateVoiceGender === "male" ? "Male — Charon" : "Female — Kore"})
-                          </option>
-                          {availableEnglishVoices.map((v) => (
-                            <option key={v.id} value={v.id}>
-                              {v.label}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    )}
+                    {activeDirectMeta ? (
+                      <>
+                        {[activeDirectMeta.langA, activeDirectMeta.langB].map((dLang) => {
+                          const dCfg = PARTNER_LANGS[dLang] || PARTNER_LANGS.en;
+                          const dVoices =
+                            availablePartnerVoices[dLang] ||
+                            DEFAULT_PARTNER_VOICES[dLang] ||
+                            DEFAULT_ENGLISH_VOICES;
+                          return (
+                            <div key={dLang} className="py-3 border-b border-border-subtle">
+                              <label className="block text-[11px] font-semibold text-ink-muted mb-1.5">
+                                {dCfg.name} speaker (Neural Voice)
+                              </label>
+                              {dLang === "en" ? (
+                                <select
+                                  value={translateEnglishVoiceName}
+                                  onChange={(e) => setTranslateEnglishVoiceName(e.target.value)}
+                                  className="w-full bg-paper border border-border-subtle rounded-lg px-3 py-2 text-xs font-semibold text-ink focus:outline-none focus:border-brand cursor-pointer"
+                                >
+                                  <option value="">
+                                    Auto ({translateVoiceGender === "male" ? "Male — Charon" : "Female — Kore"})
+                                  </option>
+                                  {availableEnglishVoices.map((v) => (
+                                    <option key={v.id} value={v.id}>
+                                      {v.label}
+                                    </option>
+                                  ))}
+                                </select>
+                              ) : (
+                                <select
+                                  value={translatePartnerVoices[dLang] || ""}
+                                  onChange={(e) =>
+                                    setTranslatePartnerVoices((prev) => ({
+                                      ...prev,
+                                      [dLang]: e.target.value,
+                                    }))
+                                  }
+                                  className="w-full bg-paper border border-border-subtle rounded-lg px-3 py-2 text-xs font-semibold text-ink focus:outline-none focus:border-brand cursor-pointer"
+                                >
+                                  <option value="">
+                                    Auto ({translateVoiceGender === "male" ? "Male" : "Female"} Default)
+                                  </option>
+                                  {dVoices.map((v) => (
+                                    <option key={v.id} value={v.id}>
+                                      {v.label}
+                                    </option>
+                                  ))}
+                                </select>
+                              )}
+                            </div>
+                          );
+                        })}
+                        {(activeDirectMeta.langA === "zh" || activeDirectMeta.langB === "zh") && (
+                          <div className="flex items-center justify-between py-3 text-sm">
+                            <span className="text-ink font-medium">Chinese script</span>
+                            <select
+                              value={translateChineseScript}
+                              onChange={(e) =>
+                                setTranslateChineseScript(
+                                  e.target.value === "traditional" ? "traditional" : "simplified"
+                                )
+                              }
+                              className="bg-paper border border-border-subtle rounded-lg px-2.5 py-1.5 text-xs font-semibold text-ink focus:outline-none focus:border-brand cursor-pointer"
+                            >
+                              <option value="simplified">Simplified (简体中文)</option>
+                              <option value="traditional">Traditional (繁體中文)</option>
+                            </select>
+                          </div>
+                        )}
+                      </>
+                    ) : (
+                      <>
+                        <div className="py-3 border-b border-border-subtle">
+                          <label className="block text-[11px] font-semibold text-ink-muted mb-1.5">
+                            {activePartnerCfg.name} speaker (Neural Voice)
+                          </label>
+                          {effectivePartnerLang === "en" ? (
+                            <select
+                              value={translateEnglishVoiceName}
+                              onChange={(e) => setTranslateEnglishVoiceName(e.target.value)}
+                              className="w-full bg-paper border border-border-subtle rounded-lg px-3 py-2 text-xs font-semibold text-ink focus:outline-none focus:border-brand cursor-pointer"
+                            >
+                              <option value="">
+                                Auto ({translateVoiceGender === "male" ? "Male — Charon" : "Female — Kore"})
+                              </option>
+                              {availableEnglishVoices.map((v) => (
+                                <option key={v.id} value={v.id}>
+                                  {v.label}
+                                </option>
+                              ))}
+                            </select>
+                          ) : (
+                            <select
+                              value={translatePartnerVoices[effectivePartnerLang] || ""}
+                              onChange={(e) =>
+                                setTranslatePartnerVoices((prev) => ({
+                                  ...prev,
+                                  [effectivePartnerLang]: e.target.value,
+                                }))
+                              }
+                              className="w-full bg-paper border border-border-subtle rounded-lg px-3 py-2 text-xs font-semibold text-ink focus:outline-none focus:border-brand cursor-pointer"
+                            >
+                              <option value="">
+                                Auto ({translateVoiceGender === "male" ? "Male" : "Female"} Default)
+                              </option>
+                              {activePartnerVoiceList.map((v) => (
+                                <option key={v.id} value={v.id}>
+                                  {v.label}
+                                </option>
+                              ))}
+                            </select>
+                          )}
+                        </div>
 
-                    <div className="py-3 border-b border-border-subtle">
-                      <label className="block text-[11px] font-semibold text-ink-muted mb-1.5">
-                        {activePartnerCfg.name} speaker (Neural Voice)
-                      </label>
-                      {effectivePartnerLang === "en" ? (
-                        <select
-                          value={translateEnglishVoiceName}
-                          onChange={(e) => setTranslateEnglishVoiceName(e.target.value)}
-                          className="w-full bg-paper border border-border-subtle rounded-lg px-3 py-2 text-xs font-semibold text-ink focus:outline-none focus:border-brand cursor-pointer"
-                        >
-                          <option value="">
-                            Auto ({translateVoiceGender === "male" ? "Male — Charon" : "Female — Kore"})
-                          </option>
-                          {availableEnglishVoices.map((v) => (
-                            <option key={v.id} value={v.id}>
-                              {v.label}
-                            </option>
-                          ))}
-                        </select>
-                      ) : (
-                        <select
-                          value={translatePartnerVoices[effectivePartnerLang] || ""}
-                          onChange={(e) =>
-                            setTranslatePartnerVoices((prev) => ({
-                              ...prev,
-                              [effectivePartnerLang]: e.target.value,
-                            }))
-                          }
-                          className="w-full bg-paper border border-border-subtle rounded-lg px-3 py-2 text-xs font-semibold text-ink focus:outline-none focus:border-brand cursor-pointer"
-                        >
-                          <option value="">
-                            Auto ({translateVoiceGender === "male" ? "Male" : "Female"} Default)
-                          </option>
-                          {activePartnerVoiceList.map((v) => (
-                            <option key={v.id} value={v.id}>
-                              {v.label}
-                            </option>
-                          ))}
-                        </select>
-                      )}
-                    </div>
+                        {effectivePartnerLang === "zh" && (
+                          <div className="flex items-center justify-between py-3 border-b border-border-subtle text-sm">
+                            <span className="text-ink font-medium">Chinese script</span>
+                            <select
+                              value={translateChineseScript}
+                              onChange={(e) =>
+                                setTranslateChineseScript(
+                                  e.target.value === "traditional" ? "traditional" : "simplified"
+                                )
+                              }
+                              className="bg-paper border border-border-subtle rounded-lg px-2.5 py-1.5 text-xs font-semibold text-ink focus:outline-none focus:border-brand cursor-pointer"
+                            >
+                              <option value="simplified">Simplified (简体中文)</option>
+                              <option value="traditional">Traditional (繁體中文)</option>
+                            </select>
+                          </div>
+                        )}
 
-                    {effectivePartnerLang === "zh" && (
-                      <div className="flex items-center justify-between py-3 border-b border-border-subtle text-sm">
-                        <span className="text-ink font-medium">Chinese script</span>
-                        <select
-                          value={translateChineseScript}
-                          onChange={(e) =>
-                            setTranslateChineseScript(
-                              e.target.value === "traditional" ? "traditional" : "simplified"
-                            )
-                          }
-                          className="bg-paper border border-border-subtle rounded-lg px-2.5 py-1.5 text-xs font-semibold text-ink focus:outline-none focus:border-brand cursor-pointer"
-                        >
-                          <option value="simplified">Simplified (简体中文)</option>
-                          <option value="traditional">Traditional (繁體中文)</option>
-                        </select>
-                      </div>
-                    )}
+                        {dialectVoices.length > 0 && (
+                          <div className="py-3 border-b border-border-subtle">
+                            <label className="block text-[11px] font-semibold text-ink-muted mb-1.5">
+                              Tibetan speaker ({activeDialectGroup.toUpperCase()} · Monlam)
+                            </label>
+                            <select
+                              value={translateVoiceName}
+                              onChange={(e) => setTranslateVoiceName(e.target.value)}
+                              className="w-full bg-paper border border-border-subtle rounded-lg px-3 py-2 text-xs font-semibold text-ink focus:outline-none focus:border-brand cursor-pointer"
+                            >
+                              <option value="">
+                                Auto ({translateVoiceGender === "male" ? "Male" : "Female"} Default)
+                              </option>
+                              {dialectVoices.map((v) => (
+                                <option key={v.id} value={v.id}>
+                                  {v.label}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                        )}
 
-                    {!isEnZhMode && dialectVoices.length > 0 && (
-                      <div className="py-3 border-b border-border-subtle">
-                        <label className="block text-[11px] font-semibold text-ink-muted mb-1.5">
-                          Tibetan speaker ({activeDialectGroup.toUpperCase()} · Monlam)
-                        </label>
-                        <select
-                          value={translateVoiceName}
-                          onChange={(e) => setTranslateVoiceName(e.target.value)}
-                          className="w-full bg-paper border border-border-subtle rounded-lg px-3 py-2 text-xs font-semibold text-ink focus:outline-none focus:border-brand cursor-pointer"
-                        >
-                          <option value="">
-                            Auto ({translateVoiceGender === "male" ? "Male" : "Female"} Default)
-                          </option>
-                          {dialectVoices.map((v) => (
-                            <option key={v.id} value={v.id}>
-                              {v.label}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    )}
-
-                    {!isEnZhMode && (
-                      <div className="flex items-center justify-between py-3 text-sm">
-                        <span className="text-ink font-medium">Dialect</span>
-                        <select
-                          value={dialect}
-                          onChange={(e) => handleDialectChange(e.target.value as DialectId)}
-                          className="bg-paper border border-border-subtle rounded-lg px-2.5 py-1.5 text-xs font-semibold text-ink focus:outline-none focus:border-brand cursor-pointer"
-                        >
-                          {DIALECT_OPTIONS.map((d) => (
-                            <option key={d.id} value={d.id}>
-                              {d.label}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
+                        <div className="flex items-center justify-between py-3 text-sm">
+                          <span className="text-ink font-medium">Dialect</span>
+                          <select
+                            value={dialect}
+                            onChange={(e) => handleDialectChange(e.target.value as DialectId)}
+                            className="bg-paper border border-border-subtle rounded-lg px-2.5 py-1.5 text-xs font-semibold text-ink focus:outline-none focus:border-brand cursor-pointer"
+                          >
+                            {DIALECT_OPTIONS.map((d) => (
+                              <option key={d.id} value={d.id}>
+                                {d.label}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      </>
                     )}
                   </div>
                 </>

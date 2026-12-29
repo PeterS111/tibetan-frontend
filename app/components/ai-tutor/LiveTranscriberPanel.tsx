@@ -15,7 +15,7 @@ import {
   AlertCircle,
   X,
 } from "lucide-react";
-import type { LiveTranscriberController } from "@/hooks/useLiveTranscriber";
+import type { DirectPairId, LiveTranscriberController } from "@/hooks/useLiveTranscriber";
 
 interface LiveCopyStrings {
   title: string;
@@ -129,11 +129,34 @@ interface LiveTranscriberPanelProps {
   live: LiveTranscriberController;
   partnerLangPref: string;
   activePartnerCfg: PartnerLangMetaLite;
-  isEnZhMode: boolean;
+  directPair: DirectPairId | null;
   directionMode: string;
   playingKey: string | null;
   loadingAudioKey: string | null;
   onSpeakLine: (utteranceId: string, text: string, langCode: string) => void;
+}
+
+function resolveLiveLineLang(
+  text: string,
+  hintLang: string,
+  directPair: DirectPairId | null,
+  fallbackPartnerId: string
+): string {
+  if (/[\u0F00-\u0FFF]/.test(text) || (hintLang === "bo" && !text)) {
+    return "bo";
+  }
+  if (directPair === "en_zh") {
+    return /[\u4E00-\u9FFF]/.test(text) ? "zh" : "en";
+  }
+  if (directPair === "en_ne") {
+    return /[\u0900-\u097F]/.test(text) ? "ne" : "en";
+  }
+  if (directPair === "ne_zh") {
+    if (/[\u0900-\u097F]/.test(text)) return "ne";
+    if (/[\u4E00-\u9FFF]/.test(text)) return "zh";
+    return hintLang === "zh" ? "zh" : "ne";
+  }
+  return hintLang && hintLang !== "bo" ? hintLang : fallbackPartnerId;
 }
 
 function formatTimer(sec: number): string {
@@ -153,6 +176,7 @@ function formatTimeHHMM(ts: number): string {
 function BilingualNoticeText({ text }: { text: string }) {
   const lines = text.split("\n").filter(Boolean);
   if (lines.length === 0) return null;
+  const isTrilingual = lines.length >= 3;
   return (
     <div className="space-y-0.5 min-w-0">
       {lines.map((line, idx) =>
@@ -162,6 +186,10 @@ function BilingualNoticeText({ text }: { text: string }) {
             lang="bo"
             className="font-tibetan text-[15px] sm:text-base leading-[1.85] font-normal break-words"
           >
+            {line}
+          </div>
+        ) : isTrilingual && idx >= 2 ? (
+          <div key={idx} className="text-[11px] opacity-80 leading-snug break-words">
             {line}
           </div>
         ) : (
@@ -178,7 +206,7 @@ export default function LiveTranscriberPanel({
   live,
   partnerLangPref,
   activePartnerCfg,
-  isEnZhMode,
+  directPair,
   directionMode,
   playingKey,
   loadingAudioKey,
@@ -274,19 +302,32 @@ export default function LiveTranscriberPanel({
     } catch {}
   };
 
-  const activeDirCaption = isEnZhMode
-    ? directionMode === "bo_to_en" || directionMode === "bo_to_partner"
-      ? "English → 中文"
+  const activeDirCaption =
+    directPair === "en_zh"
+      ? directionMode === "bo_to_en" || directionMode === "bo_to_partner"
+        ? "English → 中文"
+        : directionMode === "en_to_bo" || directionMode === "partner_to_bo"
+        ? "中文 → English"
+        : "Auto · English ↔ 中文"
+      : directPair === "en_ne"
+      ? directionMode === "bo_to_en" || directionMode === "bo_to_partner"
+        ? "English → नेपाली"
+        : directionMode === "en_to_bo" || directionMode === "partner_to_bo"
+        ? "नेपाली → English"
+        : "Auto · English ↔ नेपाली"
+      : directPair === "ne_zh"
+      ? directionMode === "bo_to_en" || directionMode === "bo_to_partner"
+        ? "नेपाली → 中文 (NE → ZH)"
+        : directionMode === "en_to_bo" || directionMode === "partner_to_bo"
+        ? "中文 → नेपाली (ZH → NE)"
+        : "Auto · नेपाली ↔ 中文 (NE ↔ ZH)"
+      : partnerLangPref === "auto"
+      ? `Auto (All 8) · Active: ${activePartnerCfg.native}`
+      : directionMode === "bo_to_en" || directionMode === "bo_to_partner"
+      ? `Tibetan → ${activePartnerCfg.native}`
       : directionMode === "en_to_bo" || directionMode === "partner_to_bo"
-      ? "中文 → English"
-      : "Auto · English ↔ 中文"
-    : partnerLangPref === "auto"
-    ? `Auto (All 8) · Active: ${activePartnerCfg.native}`
-    : directionMode === "bo_to_en" || directionMode === "bo_to_partner"
-    ? `Tibetan → ${activePartnerCfg.native}`
-    : directionMode === "en_to_bo" || directionMode === "partner_to_bo"
-    ? `${activePartnerCfg.native} → Tibetan`
-    : `Auto · Tibetan ↔ ${activePartnerCfg.native}`;
+      ? `${activePartnerCfg.native} → Tibetan`
+      : `Auto · Tibetan ↔ ${activePartnerCfg.native}`;
 
   const isListening = live.status === "listening";
   const isPaused = live.status === "paused";
@@ -345,7 +386,7 @@ export default function LiveTranscriberPanel({
           <div className="max-w-4xl mx-auto">
             {live.utterances.length === 0 ? (
               <div className="min-h-[42vh] flex flex-col items-center justify-center text-center px-4 py-8">
-                {isEnZhMode ? (
+                {directPair === "en_zh" ? (
                   <>
                     <div
                       lang="zh"
@@ -364,6 +405,60 @@ export default function LiveTranscriberPanel({
                     </p>
                     <p className="text-xs sm:text-sm text-ink-muted max-w-md leading-relaxed">
                       Tap Start once and speak naturally — pure live bilingual speech transcription &amp; translation on screen (no AI voice commands).
+                    </p>
+                  </>
+                ) : directPair === "en_ne" ? (
+                  <>
+                    <div
+                      lang="ne"
+                      className="text-3xl sm:text-4xl font-semibold text-ink leading-snug mb-1.5"
+                    >
+                      प्रत्यक्ष क्याप्सन
+                    </div>
+                    <div className="font-serif text-xl sm:text-2xl font-semibold text-ink mb-2.5">
+                      Live Captions
+                    </div>
+                    <p
+                      lang="ne"
+                      className="text-sm sm:text-base text-ink-light mb-2 max-w-md leading-relaxed"
+                    >
+                      एक पटक &apos;सुन्न सुरु&apos; थिचेर स्वाभाविक रूपमा कुराकानी गर्नुहोस् — स्क्रिनमा प्रत्यक्ष नेपाली र अंग्रेजी बोलीको शुद्ध रूपान्तरण र अनुवाद देखिन्छ (AI आवाज निर्देशन बिना)।
+                    </p>
+                    <p className="text-xs sm:text-sm text-ink-muted max-w-md leading-relaxed">
+                      Tap Start once and speak naturally — pure live Nepali &amp; English speech transcription &amp; translation on screen (no AI voice commands).
+                    </p>
+                  </>
+                ) : directPair === "ne_zh" ? (
+                  <>
+                    <div
+                      lang="ne"
+                      className="text-2xl sm:text-4xl font-semibold text-ink leading-snug mb-1"
+                    >
+                      प्रत्यक्ष क्याप्सन
+                    </div>
+                    <div
+                      lang="zh"
+                      className="text-xl sm:text-2xl font-semibold text-ink leading-snug mb-0.5"
+                    >
+                      实时字幕
+                    </div>
+                    <div className="font-serif text-xs sm:text-sm font-semibold uppercase tracking-wider text-ink-muted mb-2.5">
+                      Live Captions
+                    </div>
+                    <p
+                      lang="ne"
+                      className="text-sm sm:text-base text-ink-light mb-1.5 max-w-md leading-relaxed"
+                    >
+                      एक पटक &apos;सुन्न सुरु&apos; थिचेर स्वाभाविक रूपमा कुराकानी गर्नुहोस् — स्क्रिनमा प्रत्यक्ष नेपाली र चिनियाँ बोलीको शुद्ध रूपान्तरण र अनुवाद देखिन्छ।
+                    </p>
+                    <p
+                      lang="zh"
+                      className="text-sm sm:text-base text-ink-light mb-1.5 max-w-md leading-relaxed"
+                    >
+                      点击一次“开始监听”即可自然对话 — 屏幕实时显示纯粹的尼泊尔语与中文语音转写与翻译。
+                    </p>
+                    <p className="text-[11px] sm:text-xs text-ink-muted max-w-md leading-relaxed">
+                      Tap Start once and speak naturally — pure live Nepali &amp; Chinese transcription and translation on screen (no AI voice commands).
                     </p>
                   </>
                 ) : (
@@ -401,25 +496,19 @@ export default function LiveTranscriberPanel({
                   const isStreaming = u.status === "streaming";
                   const isError = u.status === "error";
 
-                  const srcLangForPlay = isSourceTib
-                    ? "bo"
-                    : isEnZhMode
-                    ? /[\u4E00-\u9FFF]/.test(u.sourceText)
-                      ? "zh"
-                      : "en"
-                    : u.sourceLang && u.sourceLang !== "bo"
-                    ? u.sourceLang
-                    : activePartnerCfg.id;
+                  const srcLangForPlay = resolveLiveLineLang(
+                    u.sourceText,
+                    u.sourceLang,
+                    directPair,
+                    activePartnerCfg.id
+                  );
 
-                  const tgtLangForPlay = isTargetTib
-                    ? "bo"
-                    : isEnZhMode
-                    ? /[\u4E00-\u9FFF]/.test(u.targetText)
-                      ? "zh"
-                      : "en"
-                    : u.targetLang && u.targetLang !== "bo"
-                    ? u.targetLang
-                    : activePartnerCfg.id;
+                  const tgtLangForPlay = resolveLiveLineLang(
+                    u.targetText,
+                    u.targetLang,
+                    directPair,
+                    activePartnerCfg.id
+                  );
 
                   const srcKey = `${u.id}_src`;
                   const tgtKey = `${u.id}_tgt`;
@@ -468,7 +557,7 @@ export default function LiveTranscriberPanel({
                           {isStreaming && !u.targetText ? (
                             <span
                               className="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse"
-                              aria-label={isEnZhMode ? "翻译中…" : "Transcribing…"}
+                              aria-label={directPair === "en_zh" ? "翻译中…" : directPair === "en_ne" ? "अनुवाद हुँदैछ…" : directPair === "ne_zh" ? "अनुवाद हुँदैछ… · 翻译中…" : "Transcribing…"}
                             />
                           ) : !isStreaming && u.sourceText ? (
                             <button
@@ -535,7 +624,7 @@ export default function LiveTranscriberPanel({
                             {isStreaming && Boolean(u.targetText) ? (
                               <span
                                 className="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse"
-                                aria-label={isEnZhMode ? "翻译中…" : "Transcribing…"}
+                                aria-label={directPair === "en_zh" ? "翻译中…" : directPair === "en_ne" ? "अनुवाद हुँदैछ…" : directPair === "ne_zh" ? "अनुवाद हुँदैछ… · 翻译中…" : "Transcribing…"}
                               />
                             ) : !isStreaming && u.targetText ? (
                               <button
@@ -597,8 +686,14 @@ export default function LiveTranscriberPanel({
             className="absolute bottom-3 left-1/2 -translate-x-1/2 z-10 inline-flex items-center gap-1.5 min-h-[40px] px-4 rounded-full bg-ink text-white text-xs font-bold shadow-lg hover:bg-ink-light transition-colors cursor-pointer whitespace-nowrap"
           >
             <ArrowDown size={14} className="shrink-0" />
-            {isEnZhMode ? (
+            {directPair === "en_zh" ? (
               <span>实时字幕 · Live captions</span>
+            ) : directPair === "en_ne" ? (
+              <span>प्रत्यक्ष क्याप्सन · Live captions</span>
+            ) : directPair === "ne_zh" ? (
+              <span>
+                प्रत्यक्ष क्याप्सन · 实时字幕 <span className="opacity-75 font-semibold">· Live</span>
+              </span>
             ) : (
               <>
                 <span lang="bo" className="font-tibetan text-sm leading-[1.5] font-normal">
@@ -642,8 +737,17 @@ export default function LiveTranscriberPanel({
                       ))}
                     </div>
                     <span className="text-xs font-bold text-ink truncate">
-                      {isEnZhMode ? (
-                        `Listening · ${formatTimer(live.elapsedSeconds)}`
+                      {directPair === "en_zh" ? (
+                        `正在听 · Listening · ${formatTimer(live.elapsedSeconds)}`
+                      ) : directPair === "en_ne" ? (
+                        `सुन्दैछु · Listening · ${formatTimer(live.elapsedSeconds)}`
+                      ) : directPair === "ne_zh" ? (
+                        <>
+                          <span>सुन्दैछु · 正在听</span>
+                          <span className="text-ink-muted font-semibold text-[11px] ml-1">
+                            · Listening · {formatTimer(live.elapsedSeconds)}
+                          </span>
+                        </>
                       ) : (
                         <>
                           <span lang="bo" className="font-tibetan text-sm leading-[1.6] font-normal mr-1">
@@ -661,8 +765,17 @@ export default function LiveTranscriberPanel({
                   <>
                     <span className="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0" />
                     <span className="text-xs font-bold text-ink">
-                      {isEnZhMode ? (
-                        `Paused · 已暂停 · ${formatTimer(live.elapsedSeconds)}`
+                      {directPair === "en_zh" ? (
+                        `已暂停 · Paused · ${formatTimer(live.elapsedSeconds)}`
+                      ) : directPair === "en_ne" ? (
+                        `रोकिएको · Paused · ${formatTimer(live.elapsedSeconds)}`
+                      ) : directPair === "ne_zh" ? (
+                        <>
+                          <span>रोकिएको · 已暂停</span>
+                          <span className="text-ink-muted font-semibold text-[11px] ml-1">
+                            · Paused · {formatTimer(live.elapsedSeconds)}
+                          </span>
+                        </>
                       ) : (
                         <>
                           <span lang="bo" className="font-tibetan text-sm leading-[1.6] font-normal mr-1">
@@ -676,8 +789,15 @@ export default function LiveTranscriberPanel({
                 )}
                 {live.status === "idle" && live.utterances.length > 0 && (
                   <span className="text-xs font-semibold text-ink-muted inline-flex flex-wrap items-center gap-x-1.5">
-                    {isEnZhMode ? (
+                    {directPair === "en_zh" ? (
                       <span>已保存 {doneCount} 条记录 · {doneCount} lines saved</span>
+                    ) : directPair === "en_ne" ? (
+                      <span>{doneCount} हरफ सुरक्षित · {doneCount} lines saved</span>
+                    ) : directPair === "ne_zh" ? (
+                      <span>
+                        {doneCount} सुरक्षित · 已保存 {doneCount} 条{" "}
+                        <span className="text-[11px] opacity-80">({doneCount} saved)</span>
+                      </span>
                     ) : (
                       <>
                         <span lang="bo" className="font-tibetan text-sm leading-[1.6] font-normal text-ink">
@@ -723,27 +843,43 @@ export default function LiveTranscriberPanel({
                 className="flex-1 min-w-0 min-h-[54px] px-4 rounded-full bg-ink hover:bg-ink-light text-white font-bold shadow-sm flex items-center justify-center gap-2.5 transition-transform active:scale-[0.98] cursor-pointer"
               >
                 <Pause size={18} className="shrink-0" />
-                <span className="truncate flex items-center gap-1.5">
-                  {isEnZhMode ? (
-                    <span className="text-sm sm:text-base">Pause · 暂停</span>
-                  ) : (
-                    <>
-                      <span lang="bo" className="font-tibetan text-[18px] leading-[1.4] font-normal">
-                        མཚམས་འཇོག
-                      </span>
-                      <span className="text-white/45">·</span>
-                      <span className="text-sm sm:text-base">{copy.pause}</span>
-                    </>
-                  )}
-                </span>
+                {directPair === "en_zh" ? (
+                  <span className="truncate text-sm sm:text-base">暂停 · Pause</span>
+                ) : directPair === "en_ne" ? (
+                  <span className="truncate text-sm sm:text-base">रोक्नुहोस् · Pause</span>
+                ) : directPair === "ne_zh" ? (
+                  <span className="flex flex-col items-start leading-tight min-w-0">
+                    <span className="text-sm sm:text-[15px] font-bold truncate">रोक्नुहोस् · 暂停</span>
+                    <span className="text-[10px] font-semibold text-white/75">Pause</span>
+                  </span>
+                ) : (
+                  <span className="truncate flex items-center gap-1.5">
+                    <span lang="bo" className="font-tibetan text-[18px] leading-[1.4] font-normal">
+                      མཚམས་འཇོག
+                    </span>
+                    <span className="text-white/45">·</span>
+                    <span className="text-sm sm:text-base">{copy.pause}</span>
+                  </span>
+                )}
               </button>
               <button
                 type="button"
                 onClick={live.stopListening}
-                className="px-4 min-h-[54px] rounded-full bg-surface border border-border-strong text-rose-700 hover:bg-rose-50 font-bold text-xs inline-flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer"
+                className="px-3.5 sm:px-4 min-h-[54px] rounded-full bg-surface border border-border-strong text-rose-700 hover:bg-rose-50 font-bold text-xs inline-flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer"
               >
-                <Square size={12} fill="currentColor" />
-                <span>{isEnZhMode ? "Stop · 停止" : copy.stop}</span>
+                <Square size={12} fill="currentColor" className="shrink-0" />
+                {directPair === "en_zh" ? (
+                  <span>停止 · Stop</span>
+                ) : directPair === "en_ne" ? (
+                  <span>बन्द · Stop</span>
+                ) : directPair === "ne_zh" ? (
+                  <span className="flex flex-col items-start leading-tight">
+                    <span className="text-[11px] font-bold">बन्द · 停止</span>
+                    <span className="text-[9px] font-semibold opacity-75">Stop</span>
+                  </span>
+                ) : (
+                  <span>{copy.stop}</span>
+                )}
               </button>
             </div>
           ) : isPaused ? (
@@ -754,27 +890,43 @@ export default function LiveTranscriberPanel({
                 className="flex-1 min-w-0 min-h-[54px] px-4 rounded-full bg-brand hover:bg-brand-dark text-ink font-bold shadow-sm flex items-center justify-center gap-2.5 transition-transform active:scale-[0.98] cursor-pointer"
               >
                 <Play size={18} fill="currentColor" className="shrink-0" />
-                <span className="truncate flex items-center gap-1.5">
-                  {isEnZhMode ? (
-                    <span className="text-sm sm:text-base">Resume · 继续</span>
-                  ) : (
-                    <>
-                      <span lang="bo" className="font-tibetan text-[18px] leading-[1.4] font-normal">
-                        མུ་མཐུད།
-                      </span>
-                      <span className="text-ink/45">·</span>
-                      <span className="text-sm sm:text-base">{copy.resume}</span>
-                    </>
-                  )}
-                </span>
+                {directPair === "en_zh" ? (
+                  <span className="truncate text-sm sm:text-base">继续 · Resume</span>
+                ) : directPair === "en_ne" ? (
+                  <span className="truncate text-sm sm:text-base">पुनः सुरु · Resume</span>
+                ) : directPair === "ne_zh" ? (
+                  <span className="flex flex-col items-start leading-tight min-w-0">
+                    <span className="text-sm sm:text-[15px] font-bold truncate">पुनः सुरु · 继续</span>
+                    <span className="text-[10px] font-semibold text-ink/75">Resume</span>
+                  </span>
+                ) : (
+                  <span className="truncate flex items-center gap-1.5">
+                    <span lang="bo" className="font-tibetan text-[18px] leading-[1.4] font-normal">
+                      མུ་མཐུད།
+                    </span>
+                    <span className="text-ink/45">·</span>
+                    <span className="text-sm sm:text-base">{copy.resume}</span>
+                  </span>
+                )}
               </button>
               <button
                 type="button"
                 onClick={live.stopListening}
-                className="px-4 min-h-[54px] rounded-full bg-surface border border-border-subtle text-ink-muted hover:text-ink font-bold text-xs inline-flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer"
+                className="px-3.5 sm:px-4 min-h-[54px] rounded-full bg-surface border border-border-subtle text-ink-muted hover:text-ink font-bold text-xs inline-flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer"
               >
-                <Square size={12} fill="currentColor" />
-                <span>{isEnZhMode ? "Stop · 停止" : copy.stop}</span>
+                <Square size={12} fill="currentColor" className="shrink-0" />
+                {directPair === "en_zh" ? (
+                  <span>停止 · Stop</span>
+                ) : directPair === "en_ne" ? (
+                  <span>बन्द · Stop</span>
+                ) : directPair === "ne_zh" ? (
+                  <span className="flex flex-col items-start leading-tight">
+                    <span className="text-[11px] font-bold">बन्द · 停止</span>
+                    <span className="text-[9px] font-semibold opacity-75">Stop</span>
+                  </span>
+                ) : (
+                  <span>{copy.stop}</span>
+                )}
               </button>
             </div>
           ) : (
@@ -791,9 +943,17 @@ export default function LiveTranscriberPanel({
               )}
               <span className="flex flex-col items-start min-w-0 leading-tight">
                 <span className="flex items-center gap-1.5 sm:gap-2 max-w-full">
-                  {isEnZhMode ? (
+                  {directPair === "en_zh" ? (
                     <span className="text-sm sm:text-base font-bold truncate">
-                      {isStarting ? "Starting mic… · 正在启动…" : "Start Live Captions · 开始实时字幕"}
+                      {isStarting ? "正在启动… · Starting mic…" : "开始实时字幕 · Start Live Captions"}
+                    </span>
+                  ) : directPair === "en_ne" ? (
+                    <span className="text-sm sm:text-base font-bold truncate">
+                      {isStarting ? "सुरु हुँदैछ… · Starting mic…" : "सुन्न सुरु · Start Live Captions"}
+                    </span>
+                  ) : directPair === "ne_zh" ? (
+                    <span className="text-sm sm:text-base font-bold truncate">
+                      {isStarting ? "सुरु हुँदैछ… · 正在启动…" : "सुन्न सुरु · 开始实时字幕"}
                     </span>
                   ) : (
                     <>
@@ -811,7 +971,11 @@ export default function LiveTranscriberPanel({
                   )}
                 </span>
                 <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-ink/75 truncate max-w-full">
-                  {activeDirCaption}
+                  {directPair === "ne_zh"
+                    ? isStarting
+                      ? `Starting mic… · ${activeDirCaption}`
+                      : `Start Live Captions · ${activeDirCaption}`
+                    : activeDirCaption}
                 </span>
               </span>
             </button>

@@ -6,6 +6,11 @@ import { useState, useRef, useCallback, useEffect } from "react";
 // TYPES
 // ============================================================================
 export type LiveTranscriberState = "idle" | "starting" | "listening" | "paused";
+export type DirectPairId = "en_zh" | "en_ne" | "ne_zh";
+
+export function isDirectPairId(val: string | undefined | null): val is DirectPairId {
+  return val === "en_zh" || val === "en_ne" || val === "ne_zh";
+}
 
 export interface LiveUtterance {
   seq: number;
@@ -13,7 +18,7 @@ export interface LiveUtterance {
   leadId: string;
   status: "streaming" | "done" | "error";
   createdAt: number;
-  pair: "tibetan" | "en_zh";
+  pair: "tibetan" | DirectPairId;
   direction: string;
   sourceLang: string;
   targetLang: string;
@@ -66,10 +71,10 @@ const MIN_VOICED_FRAMES = 10; // ~320 ms minimum speech (filters clicks/coughs)
 const SOFT_SPLIT_FRAMES = 204; // ~6.5 s monologue soft split on breath dip
 const SOFT_SPLIT_DIP_FRAMES = 5; // ~160 ms breath pause triggers soft split
 const HARD_SPLIT_FRAMES = 344; // ~11.0 s hard split cap for continuous speech
-const END_SILENCE_FRAMES_EN_ZH = 16; // ~512 ms crisp pause dispatch for Direct EN <-> ZH
-const SOFT_SPLIT_FRAMES_EN_ZH = 150; // ~4.8 s monologue soft split for Direct EN <-> ZH
-const SOFT_SPLIT_DIP_FRAMES_EN_ZH = 4; // ~128 ms breath dip triggers soft split in EN <-> ZH
-const HARD_SPLIT_FRAMES_EN_ZH = 250; // ~8.0 s hard split cap for Direct EN <-> ZH
+const END_SILENCE_FRAMES_EN_ZH = 16; // ~512 ms crisp pause dispatch for Direct pairs (en_zh, en_ne, ne_zh)
+const SOFT_SPLIT_FRAMES_EN_ZH = 150; // ~4.8 s monologue soft split for Direct pairs
+const SOFT_SPLIT_DIP_FRAMES_EN_ZH = 4; // ~128 ms breath dip triggers soft split in Direct pairs
+const HARD_SPLIT_FRAMES_EN_ZH = 250; // ~8.0 s hard split cap for Direct pairs
 const IDLE_AUTO_PAUSE_MS = 180_000; // 3 minutes of zero speech auto-pauses mic
 const MAX_IN_FLIGHT = 2;
 const MAX_IN_FLIGHT_EN_ZH = 3;
@@ -90,11 +95,18 @@ function makeLiveMsgId(prefix: string): string {
 function formatLiveBilingualMsg(
   tibetan: string,
   english: string,
-  isEnZh: boolean,
-  chinese?: string
+  partnerLang: string,
+  chinese?: string,
+  nepali?: string
 ): string {
-  if (isEnZh) {
+  if (partnerLang === "en_zh") {
     return `${chinese || english}\n${english}`;
+  }
+  if (partnerLang === "en_ne") {
+    return `${nepali || english}\n${english}`;
+  }
+  if (partnerLang === "ne_zh") {
+    return `${nepali || english}\n${chinese || english}\n${english}`;
   }
   if (/[\u0F00-\u0FFF]/.test(english)) return english;
   return `${tibetan}\n${english}`;
@@ -385,7 +397,8 @@ export function useLiveTranscriber(options: UseLiveTranscriberOptions) {
   const runChunkUpload = useCallback(
     async (job: { seq: number; wavBlob: Blob; leadId: string; assistantId: string }) => {
       const opts = optionsRef.current;
-      const isEnZh = opts.partnerLang === "en_zh";
+      const partnerPref = opts.partnerLang;
+      const activeDirectPair = isDirectPairId(partnerPref) ? partnerPref : null;
       const controller = new AbortController();
       activeAbortsRef.current.add(controller);
 
@@ -396,17 +409,30 @@ export function useLiveTranscriber(options: UseLiveTranscriberOptions) {
         const token = await getFastToken();
         if (!token) throw new Error("Authentication unavailable. Please sign in again.");
 
-        const normalizedDir = isEnZh
-          ? opts.direction === "bo_to_en" || opts.direction === "bo_to_partner"
-            ? "en_to_zh"
+        const normalizedDir =
+          activeDirectPair === "en_zh"
+            ? opts.direction === "bo_to_en" || opts.direction === "bo_to_partner"
+              ? "en_to_zh"
+              : opts.direction === "en_to_bo" || opts.direction === "partner_to_bo"
+              ? "zh_to_en"
+              : "auto"
+            : activeDirectPair === "en_ne"
+            ? opts.direction === "bo_to_en" || opts.direction === "bo_to_partner"
+              ? "en_to_ne"
+              : opts.direction === "en_to_bo" || opts.direction === "partner_to_bo"
+              ? "ne_to_en"
+              : "auto"
+            : activeDirectPair === "ne_zh"
+            ? opts.direction === "bo_to_en" || opts.direction === "bo_to_partner"
+              ? "ne_to_zh"
+              : opts.direction === "en_to_bo" || opts.direction === "partner_to_bo"
+              ? "zh_to_ne"
+              : "auto"
+            : opts.direction === "bo_to_en" || opts.direction === "bo_to_partner"
+            ? "bo_to_partner"
             : opts.direction === "en_to_bo" || opts.direction === "partner_to_bo"
-            ? "zh_to_en"
-            : "auto"
-          : opts.direction === "bo_to_en" || opts.direction === "bo_to_partner"
-          ? "bo_to_partner"
-          : opts.direction === "en_to_bo" || opts.direction === "partner_to_bo"
-          ? "partner_to_bo"
-          : "auto";
+            ? "partner_to_bo"
+            : "auto";
 
         const recentHistory = utterancesRef.current
           .filter((u) => u.status === "done" && u.seq < job.seq && u.sourceText)
@@ -452,8 +478,9 @@ export function useLiveTranscriber(options: UseLiveTranscriberOptions) {
           const bilingualQuota = formatLiveBilingualMsg(
             "དེ་རིང་གི་བེད་སྤྱོད་ཚད་གཞི་རྫོགས་སོང་། སང་ཉིན་བསྐྱར་དུ་ཚོད་ལྟ་གནང་རོགས།",
             msg,
-            isEnZh,
-            "今日使用额度已达上限，请明天再试。"
+            partnerPref,
+            "今日使用额度已达上限，请明天再试。",
+            "आजको प्रयोग सीमा सकिएको छ। कृपया भोलि पुनः प्रयास गर्नुहोस्।"
           );
           setErrorBanner(bilingualQuota);
           opts.onQuotaExceeded?.(bilingualQuota);
@@ -472,8 +499,9 @@ export function useLiveTranscriber(options: UseLiveTranscriberOptions) {
             formatLiveBilingualMsg(
               "སྐད་ཆ་ཡི་གེར་ཕབ་ཐུབ་མ་སོང་། བསྐྱར་དུ་ཚོད་ལྟ་གནང་རོགས།",
               msg,
-              isEnZh,
-              "无法识别该句语音，请重试。"
+              partnerPref,
+              "无法识别该句语音，请重试。",
+              "त्यो वाक्य रूपान्तरण गर्न सकिएन। कृपया पुनः प्रयास गर्नुहोस्।"
             )
           );
           return;
@@ -518,17 +546,20 @@ export function useLiveTranscriber(options: UseLiveTranscriberOptions) {
             if (
               opts.partnerLang === "auto" &&
               resolvedPartner &&
-              resolvedPartner !== "en_zh" &&
+              !isDirectPairId(resolvedPartner) &&
               resolvedPartner !== "bo"
             ) {
               opts.onDetectedPartnerLang?.(resolvedPartner);
             }
+            const resolvedPair: "tibetan" | DirectPairId = isDirectPairId(String(u.pair || ""))
+              ? (String(u.pair) as DirectPairId)
+              : "tibetan";
             updateUtteranceBySeq(job.seq, (prev) => ({
               ...prev,
               id: String(u.id || prev.id),
               leadId: String(u.lead_id || prev.leadId),
               status: "done",
-              pair: u.pair === "en_zh" ? "en_zh" : "tibetan",
+              pair: resolvedPair,
               direction: String(u.direction || prev.direction),
               sourceLang: String(u.source_lang || prev.sourceLang),
               targetLang: String(u.target_lang || prev.targetLang),
@@ -543,8 +574,9 @@ export function useLiveTranscriber(options: UseLiveTranscriberOptions) {
             const bilingualErr = formatLiveBilingualMsg(
               "སྐད་ཆ་ཡི་གེར་ཕབ་ཐུབ་མ་སོང་། བསྐྱར་དུ་ཚོད་ལྟ་གནང་རོགས།",
               errMsg,
-              isEnZh,
-              "无法识别该句语音，请重试。"
+              partnerPref,
+              "无法识别该句语音，请重试。",
+              "त्यो वाक्य रूपान्तरण गर्न सकिएन। कृपया पुनः प्रयास गर्नुहोस्।"
             );
             setUtterances((prev) => {
               const target = prev.find((x) => x.seq === job.seq);
@@ -595,8 +627,9 @@ export function useLiveTranscriber(options: UseLiveTranscriberOptions) {
             formatLiveBilingualMsg(
               "དྲ་རྒྱའི་མཐུད་ལམ་ལ་སྐྱོན་ཤོར་སོང་། བསྐྱར་དུ་ཚོད་ལྟ་གནང་རོགས།",
               msg,
-              isEnZh,
-              "实时转写出现网络错误，请重试。"
+              partnerPref,
+              "实时转写出现网络错误，请重试。",
+              "प्रत्यक्ष रूपान्तरणमा नेटवर्क समस्या आयो। कृपया पुनः प्रयास गर्नुहोस्।"
             )
           );
         }
@@ -613,8 +646,9 @@ export function useLiveTranscriber(options: UseLiveTranscriberOptions) {
 
   useEffect(() => {
     pumpQueueRef.current = () => {
-      const maxInFlight =
-        optionsRef.current.partnerLang === "en_zh" ? MAX_IN_FLIGHT_EN_ZH : MAX_IN_FLIGHT;
+      const maxInFlight = isDirectPairId(optionsRef.current.partnerLang)
+        ? MAX_IN_FLIGHT_EN_ZH
+        : MAX_IN_FLIGHT;
       while (inFlightRef.current < maxInFlight && pendingQueueRef.current.length > 0) {
         const nextJob = pendingQueueRef.current.shift();
         if (nextJob) runChunkUpload(nextJob);
@@ -639,7 +673,7 @@ export function useLiveTranscriber(options: UseLiveTranscriberOptions) {
       leadId,
       status: "streaming",
       createdAt: Date.now(),
-      pair: opts.partnerLang === "en_zh" ? "en_zh" : "tibetan",
+      pair: isDirectPairId(opts.partnerLang) ? opts.partnerLang : "tibetan",
       direction: opts.direction,
       sourceLang: "",
       targetLang: "",
@@ -714,11 +748,11 @@ export function useLiveTranscriber(options: UseLiveTranscriberOptions) {
         silenceRunRef.current += 1;
       }
 
-      const isEnZh = optionsRef.current.partnerLang === "en_zh";
-      const endSilenceFrames = isEnZh ? END_SILENCE_FRAMES_EN_ZH : END_SILENCE_FRAMES;
-      const softSplitFrames = isEnZh ? SOFT_SPLIT_FRAMES_EN_ZH : SOFT_SPLIT_FRAMES;
-      const softSplitDipFrames = isEnZh ? SOFT_SPLIT_DIP_FRAMES_EN_ZH : SOFT_SPLIT_DIP_FRAMES;
-      const hardSplitFrames = isEnZh ? HARD_SPLIT_FRAMES_EN_ZH : HARD_SPLIT_FRAMES;
+      const isFastDirect = isDirectPairId(optionsRef.current.partnerLang);
+      const endSilenceFrames = isFastDirect ? END_SILENCE_FRAMES_EN_ZH : END_SILENCE_FRAMES;
+      const softSplitFrames = isFastDirect ? SOFT_SPLIT_FRAMES_EN_ZH : SOFT_SPLIT_FRAMES;
+      const softSplitDipFrames = isFastDirect ? SOFT_SPLIT_DIP_FRAMES_EN_ZH : SOFT_SPLIT_DIP_FRAMES;
+      const hardSplitFrames = isFastDirect ? HARD_SPLIT_FRAMES_EN_ZH : HARD_SPLIT_FRAMES;
 
       // Natural pause dispatch (~512 ms for EN <-> ZH, ~704 ms for Tibetan pairs)
       if (silenceRunRef.current >= endSilenceFrames) {
@@ -876,13 +910,13 @@ export function useLiveTranscriber(options: UseLiveTranscriberOptions) {
       setStatusNotice(null);
 
       if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
-        const isEnZh = optionsRef.current.partnerLang === "en_zh";
         setErrorBanner(
           formatLiveBilingualMsg(
             "བཤེར་ཆས་འདིའི་ནང་སྐད་ལེན་བེད་སྤྱོད་བྱེད་མི་ཐུབ།",
             "Microphone access is not supported on this browser.",
-            isEnZh,
-            "当前浏览器不支持麦克风访问。"
+            optionsRef.current.partnerLang,
+            "当前浏览器不支持麦克风访问。",
+            "यो ब्राउजरमा माइक्रोफोन सुविधा उपलब्ध छैन।"
           )
         );
         return;
@@ -1015,13 +1049,13 @@ export function useLiveTranscriber(options: UseLiveTranscriberOptions) {
           if (manualTeardownRef.current) return;
           const st = ctx.state as string;
           if ((st === "suspended" || st === "interrupted") && statusRef.current === "listening") {
-            const isEnZh = optionsRef.current.partnerLang === "en_zh";
             pauseListening(
               formatLiveBilingualMsg(
                 "མ་ལག་གིས་སྐད་ལེན་མཚམས་བཞག་སོང་། མུ་མཐུད་མནན་རོགས།",
                 "Microphone paused by system interruption — tap Resume.",
-                isEnZh,
-                "麦克风因系统中断已暂停 — 请点击继续。"
+                optionsRef.current.partnerLang,
+                "麦克风因系统中断已暂停 — 请点击继续。",
+                "प्रणाली अवरोधका कारण माइक्रोफोन रोकिएको छ — पुनः सुरु थिच्नुहोस्।"
               )
             );
           }
@@ -1031,13 +1065,13 @@ export function useLiveTranscriber(options: UseLiveTranscriberOptions) {
           audioTrack.onended = () => {
             if (manualTeardownRef.current) return;
             if (statusRef.current === "listening") {
-              const isEnZh = optionsRef.current.partnerLang === "en_zh";
               pauseListening(
                 formatLiveBilingualMsg(
                   "སྐད་ལེན་མཐུད་ལམ་ཆད་སོང་། མུ་མཐུད་མནན་རོགས།",
                   "Microphone disconnected — tap Resume.",
-                  isEnZh,
-                  "麦克风连接已断开 — 请点击继续。"
+                  optionsRef.current.partnerLang,
+                  "麦克风连接已断开 — 请点击继续。",
+                  "माइक्रोफोन विच्छेद भयो — पुनः सुरु थिच्नुहोस्।"
                 )
               );
             }
@@ -1062,13 +1096,13 @@ export function useLiveTranscriber(options: UseLiveTranscriberOptions) {
           if (statusRef.current !== "listening") return;
           setElapsedSeconds((s) => s + 1);
           if (Date.now() - lastVoiceActivityTsRef.current > IDLE_AUTO_PAUSE_MS) {
-            const isEnZh = optionsRef.current.partnerLang === "en_zh";
             pauseListening(
               formatLiveBilingualMsg(
                 "སྐར་མ་གསུམ་རིང་སྐད་ཆ་མེད་པས་རང་འགུལ་གྱིས་མཚམས་བཞག་ཡོད། མུ་མཐུད་མནན་རོགས།",
                 "Auto-paused after 3 minutes of silence — tap Resume anytime.",
-                isEnZh,
-                "静音超过 3 分钟已自动暂停 — 随时点击继续。"
+                optionsRef.current.partnerLang,
+                "静音超过 3 分钟已自动暂停 — 随时点击继续。",
+                "३ मिनेटसम्म मौन भएकाले स्वतः रोकिएको छ — पुनः सुरु थिच्नुहोस्।"
               )
             );
           }
@@ -1078,22 +1112,23 @@ export function useLiveTranscriber(options: UseLiveTranscriberOptions) {
         statusRef.current = "idle";
         setStatus("idle");
         const errName = err instanceof Error ? err.name : "";
-        const isEnZh = optionsRef.current.partnerLang === "en_zh";
         setErrorBanner(
           errName === "NotAllowedError"
             ? formatLiveBilingualMsg(
                 "སྐད་ལེན་ཆོག་མཆན་མ་ཐོབ། བཤེར་ཆས་སྒྲིག་འགོད་ནང་སྐད་ལེན་ཆོག་མཆན་ཕྱེ་རོགས།",
                 "Microphone permission was denied. Enable mic access in your browser settings.",
-                isEnZh,
-                "麦克风权限被拒绝，请在浏览器设置中允许麦克风访问。"
+                optionsRef.current.partnerLang,
+                "麦克风权限被拒绝，请在浏览器设置中允许麦克风访问。",
+                "माइक्रोफोन अनुमति अस्वीकार गरियो। कृपया ब्राउजर सेटिङमा माइक्रोफोन खोल्नुहोस्।"
               )
             : formatLiveBilingualMsg(
                 "སྐད་ལེན་འགོ་འཛུགས་ཐུབ་མ་སོང་། སྒྲིག་འགོད་ནང་སྐད་ལེན་བདམས་ནས་ཚོད་ལྟ་གནང་རོགས།",
                 err instanceof Error && err.message
                   ? err.message
                   : "Could not start live microphone. Check your selected microphone in Settings.",
-                isEnZh,
-                "无法启动麦克风，请在设置中检查所选麦克风。"
+                optionsRef.current.partnerLang,
+                "无法启动麦克风，请在设置中检查所选麦克风。",
+                "माइक्रोफोन सुरु गर्न सकिएन। सेटिङमा छानिएको माइक्रोफोन जाँच गर्नुहोस्।"
               )
         );
       }
@@ -1149,16 +1184,24 @@ export function useLiveTranscriber(options: UseLiveTranscriberOptions) {
               sLang = parts[0] || "";
               tLang = parts[1] || "";
             }
-            const isEnZh =
-              (sLang === "en" && tLang === "zh") || (sLang === "zh" && tLang === "en");
+            const savedDirectPair: DirectPairId | null =
+              (sLang === "en" && tLang === "zh") || (sLang === "zh" && tLang === "en")
+                ? "en_zh"
+                : (sLang === "en" && tLang === "ne") || (sLang === "ne" && tLang === "en")
+                ? "en_ne"
+                : (sLang === "ne" && tLang === "zh") || (sLang === "zh" && tLang === "ne")
+                ? "ne_zh"
+                : null;
             const partnerCode =
-              isEnZh ? "en_zh" : sLang === "bo" ? tLang || "en" : sLang || "en";
+              savedDirectPair ?? (sLang === "bo" ? tLang || "en" : sLang || "en");
 
             const sourceText = cur.tibetan || "";
             let targetText = "";
 
-            if (isEnZh) {
+            if (savedDirectPair === "en_zh" || savedDirectPair === "ne_zh") {
               targetText = tLang === "zh" ? next.tibetan || "" : next.english || "";
+            } else if (savedDirectPair === "en_ne") {
+              targetText = tLang === "ne" ? next.tibetan || "" : next.english || "";
             } else if (tLang === "bo") {
               targetText = next.tibetan || "";
             } else {
@@ -1172,7 +1215,7 @@ export function useLiveTranscriber(options: UseLiveTranscriberOptions) {
               leadId: cur.id,
               status: "done",
               createdAt: Number.isFinite(ts) ? ts : Date.now(),
-              pair: isEnZh ? "en_zh" : "tibetan",
+              pair: savedDirectPair ?? "tibetan",
               direction: dir || `${sLang}_to_${tLang}`,
               sourceLang: sLang,
               targetLang: tLang,
