@@ -2875,8 +2875,8 @@ export default function AiTutorPage() {
         const activeTargetLangForVoice: PartnerLang =
           translatePartnerLang === "auto"
             ? autoDetectedPartnerLang
-            : directPairReq
-            ? DIRECT_PAIRS_META[directPairReq].langB
+            : isDirectPairId(translatePartnerLang)
+            ? DIRECT_PAIRS_META[translatePartnerLang].langB
             : translatePartnerLang;
         const activePartnerVoice =
           activeTargetLangForVoice === "en"
@@ -3722,8 +3722,8 @@ export default function AiTutorPage() {
   const effectivePartnerLang: PartnerLang =
     translatePartnerLang === "auto"
       ? autoDetectedPartnerLang
-      : activeDirectMeta
-      ? activeDirectMeta.langB
+      : isDirectPairId(translatePartnerLang)
+      ? DIRECT_PAIRS_META[translatePartnerLang].langB
       : translatePartnerLang;
   const activePartnerCfg = PARTNER_LANGS[effectivePartnerLang] || PARTNER_LANGS.en;
   const activePartnerVoiceList =
