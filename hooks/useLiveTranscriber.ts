@@ -35,6 +35,11 @@ export interface SavedLiveMessageInput {
   createdAt?: string;
 }
 
+interface ScreenWakeLockSentinelLike {
+  release: () => Promise<void>;
+  addEventListener?: (type: string, listener: () => void) => void;
+}
+
 export interface UseLiveTranscriberOptions {
   apiBaseUrl: string;
   getToken: () => Promise<string | null>;
@@ -212,7 +217,7 @@ export function useLiveTranscriber(options: UseLiveTranscriberOptions) {
   const scriptNodeRef = useRef<ScriptProcessorNode | null>(null);
   const silentGainRef = useRef<GainNode | null>(null);
   const workletBlobUrlRef = useRef<string | null>(null);
-  const wakeLockRef = useRef<WakeLockSentinel | null>(null);
+  const wakeLockRef = useRef<ScreenWakeLockSentinelLike | null>(null);
   const elapsedTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const manualTeardownRef = useRef<boolean>(false);
 
@@ -296,12 +301,12 @@ export function useLiveTranscriber(options: UseLiveTranscriberOptions) {
   const acquireWakeLock = useCallback(async () => {
     if (typeof navigator === "undefined" || !("wakeLock" in navigator)) return;
     try {
-      const nav = navigator as Navigator & {
-        wakeLock?: { request: (type: "screen") => Promise<WakeLockSentinel> };
+      const nav = navigator as unknown as {
+        wakeLock?: { request: (type: "screen") => Promise<ScreenWakeLockSentinelLike> };
       };
       if (!nav.wakeLock || wakeLockRef.current) return;
       const sentinel = await nav.wakeLock.request("screen");
-      sentinel.addEventListener("release", () => {
+      sentinel.addEventListener?.("release", () => {
         if (wakeLockRef.current === sentinel) wakeLockRef.current = null;
       });
       wakeLockRef.current = sentinel;

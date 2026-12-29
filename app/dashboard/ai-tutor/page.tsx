@@ -1375,26 +1375,6 @@ export default function AiTutorPage() {
     } catch {}
   }, []);
 
-  // Continuous Voice-to-Text Live Transcriber hook
-  const liveTranscriber = useLiveTranscriber({
-    apiBaseUrl: process.env.NEXT_PUBLIC_API_URL || "",
-    getToken,
-    partnerLang: translatePartnerLang,
-    fallbackPartnerLang: autoDetectedPartnerLang,
-    direction: translateDirectionMode,
-    dialect,
-    chineseScript: translateChineseScript,
-    selectedMicId,
-    onDetectedPartnerLang: (pl) => {
-      if (isPartnerLang(pl)) setAutoDetectedPartnerLang(pl);
-    },
-    onConversationSaved: () => {
-      refreshConversations();
-    },
-    onQuotaExceeded: (msg) => setErrorBanner(msg),
-    onMicDevicesRefreshed: refreshMicrophones,
-  });
-
   const clearTtsCache = useCallback(() => {
     ttsCacheRef.current.forEach((url) => {
       try {
@@ -1499,6 +1479,26 @@ export default function AiTutorPage() {
       }
     } catch {}
   }, [getToken]);
+
+  // Continuous Voice-to-Text Live Transcriber hook
+  const liveTranscriber = useLiveTranscriber({
+    apiBaseUrl: process.env.NEXT_PUBLIC_API_URL || "",
+    getToken,
+    partnerLang: translatePartnerLang,
+    fallbackPartnerLang: autoDetectedPartnerLang,
+    direction: translateDirectionMode,
+    dialect,
+    chineseScript: translateChineseScript,
+    selectedMicId,
+    onDetectedPartnerLang: (pl) => {
+      if (isPartnerLang(pl)) setAutoDetectedPartnerLang(pl);
+    },
+    onConversationSaved: () => {
+      refreshConversations();
+    },
+    onQuotaExceeded: (msg) => setErrorBanner(msg),
+    onMicDevicesRefreshed: refreshMicrophones,
+  });
 
   const loadConversationById = useCallback(
     async (convId: string, opts?: { closeDrawer?: boolean; silent?: boolean }) => {
@@ -1860,22 +1860,6 @@ export default function AiTutorPage() {
     setErrorBanner(null);
     setTranslatorSubMode(nextSub);
   };
-
-  const handleSpeakLiveLine = useCallback(
-    (utteranceId: string, text: string, langCode: string) => {
-      liveTranscriber.pauseListening("Paused mic to play audio — tap Resume when ready.");
-      const mappedLang: "bo" | PartnerLang =
-        langCode === "bo" ? "bo" : isPartnerLang(langCode) ? langCode : "en";
-      speakTibetan(utteranceId, text, {
-        language: mappedLang,
-        slow: false,
-        msgId: utteranceId,
-        targetMode: "translate",
-      });
-    },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [liveTranscriber.pauseListening, speakTibetan]
-  );
 
   const handleStartNewChat = (targetModeOverride?: ModeId) => {
     const targetMode = targetModeOverride ?? mode;
@@ -2258,6 +2242,22 @@ export default function AiTutorPage() {
       }
     },
     [getToken, playingKey, mode, dialect, getVoiceForMode, playAudioPayload, stopPlayback]
+  );
+
+  const handleSpeakLiveLine = useCallback(
+    (utteranceId: string, text: string, langCode: string) => {
+      liveTranscriber.pauseListening("Paused mic to play audio — tap Resume when ready.");
+      const mappedLang: "bo" | PartnerLang =
+        langCode === "bo" ? "bo" : isPartnerLang(langCode) ? langCode : "en";
+      speakTibetan(utteranceId, text, {
+        language: mappedLang,
+        slow: false,
+        msgId: utteranceId,
+        targetMode: "translate",
+      });
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [liveTranscriber.pauseListening, speakTibetan]
   );
 
   // ============================================================================

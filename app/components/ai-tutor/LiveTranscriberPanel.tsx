@@ -29,7 +29,7 @@ interface LiveTranscriberPanelProps {
   live: LiveTranscriberController;
   partnerLangPref: string;
   activePartnerCfg: PartnerLangMetaLite;
-  partnerLangsMap: Record<string, PartnerLangMetaLite>;
+  partnerLangsMap: Partial<Record<string, PartnerLangMetaLite>>;
   isEnZhMode: boolean;
   directionMode: string;
   showPhonetics: boolean;
