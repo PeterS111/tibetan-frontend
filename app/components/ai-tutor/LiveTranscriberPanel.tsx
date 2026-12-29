@@ -13,10 +13,111 @@ import {
   ArrowDown,
   Loader2,
   AlertCircle,
-  Radio,
   X,
 } from "lucide-react";
 import type { LiveTranscriberController } from "@/hooks/useLiveTranscriber";
+
+interface LiveCopyStrings {
+  title: string;
+  subtitle: string;
+  start: string;
+  starting: string;
+  pause: string;
+  resume: string;
+  stop: string;
+  paused: string;
+}
+
+const LIVE_COPY_BY_LANG: Partial<Record<string, LiveCopyStrings>> = {
+  en: {
+    title: "Live Bilingual Captions",
+    subtitle:
+      "Tap Start Listening once and speak naturally back and forth — pure live speech transcription & translation on screen (no AI voice commands).",
+    start: "Start Listening",
+    starting: "Starting…",
+    pause: "Pause",
+    resume: "Resume",
+    stop: "Stop",
+    paused: "Paused",
+  },
+  zh: {
+    title: "实时双语字幕",
+    subtitle:
+      "点击一次“开始监听”即可自然对话 — 屏幕实时显示纯粹的语音转写与双语翻译（不接受 AI 语音指令）。",
+    start: "开始监听",
+    starting: "正在启动…",
+    pause: "暂停",
+    resume: "继续",
+    stop: "停止",
+    paused: "已暂停",
+  },
+  ne: {
+    title: "प्रत्यक्ष द्विभाषी क्याप्सन",
+    subtitle:
+      "एक पटक 'सुन्न सुरु' थिचेर स्वाभाविक रूपमा कुराकानी गर्नुहोस् — बोलेको कुरा जस्ताको तस्तै स्क्रिनमा लेखिन्छ र अनुवाद हुन्छ (यसमा AI निर्देशन चल्दैन)।",
+    start: "सुन्न सुरु",
+    starting: "सुरु हुँदैछ…",
+    pause: "रोक्नुहोस्",
+    resume: "पुनः सुरु",
+    stop: "बन्द",
+    paused: "रोकिएको",
+  },
+  fr: {
+    title: "Sous-titres bilingues en direct",
+    subtitle:
+      "Appuyez une fois sur Démarrer et parlez naturellement — transcription et traduction en direct à l'écran (sans commandes vocales IA).",
+    start: "Démarrer",
+    starting: "Démarrage…",
+    pause: "Pause",
+    resume: "Reprendre",
+    stop: "Arrêter",
+    paused: "En pause",
+  },
+  es: {
+    title: "Subtítulos bilingües en vivo",
+    subtitle:
+      "Pulsa Iniciar una sola vez y hablad con naturalidad — transcripción y traducción en vivo en pantalla (sin comandos de voz a la IA).",
+    start: "Iniciar",
+    starting: "Iniciando…",
+    pause: "Pausar",
+    resume: "Reanudar",
+    stop: "Detener",
+    paused: "En pausa",
+  },
+  pl: {
+    title: "Napisy na żywo",
+    subtitle:
+      "Naciśnij raz Rozpocznij i rozmawiajcie swobodnie — czysty zapis mowy i tłumaczenie na żywo na ekranie (bez poleceń głosowych do AI).",
+    start: "Rozpocznij",
+    starting: "Uruchamianie…",
+    pause: "Wstrzymaj",
+    resume: "Wznów",
+    stop: "Stop",
+    paused: "Wstrzymano",
+  },
+  de: {
+    title: "Live-Untertitel",
+    subtitle:
+      "Einmal auf Start tippen und natürlich miteinander sprechen — reine Live-Transkription & Übersetzung auf dem Bildschirm (keine KI-Sprachbefehle).",
+    start: "Starten",
+    starting: "Startet…",
+    pause: "Pause",
+    resume: "Fortsetzen",
+    stop: "Stopp",
+    paused: "Pausiert",
+  },
+  ru: {
+    title: "Живые субтитры",
+    subtitle:
+      "Нажмите «Начать» один раз и общайтесь свободно — чистая живая транскрипция и перевод речи на экране (без голосовых команд ИИ).",
+    start: "Начать",
+    starting: "Запуск…",
+    pause: "Пауза",
+    resume: "Продолжить",
+    stop: "Стоп",
+    paused: "Пауза",
+  },
+};
 
 interface PartnerLangMetaLite {
   id: string;
@@ -124,6 +225,7 @@ export default function LiveTranscriberPanel({
   const isListening = live.status === "listening";
   const isPaused = live.status === "paused";
   const isStarting = live.status === "starting";
+  const copy = LIVE_COPY_BY_LANG[activePartnerCfg.id] || LIVE_COPY_BY_LANG.en!;
 
   return (
     <div className="flex-1 min-h-0 flex flex-col">
@@ -172,20 +274,16 @@ export default function LiveTranscriberPanel({
           <div className="max-w-4xl mx-auto">
             {live.utterances.length === 0 ? (
               <div className="min-h-[42vh] flex flex-col items-center justify-center text-center px-4 py-8">
-                <div className="w-12 h-12 rounded-2xl bg-brand-light border border-brand/30 text-brand-dark flex items-center justify-center mb-4 shadow-2xs">
-                  <Radio size={22} className={isListening ? "animate-pulse" : ""} />
-                </div>
-
                 {isEnZhMode ? (
                   <>
-                    <div className="font-serif text-3xl sm:text-4xl font-semibold text-ink mb-2">
+                    <div className="font-serif text-3xl sm:text-4xl font-semibold text-ink mb-2.5">
                       Live Captions · 实时字幕
                     </div>
-                    <p className="text-sm text-ink-light mb-1.5 max-w-md">
-                      点击一次开始监听，双方自由对话 — 屏幕实时显示中英双语字幕。
+                    <p className="text-sm sm:text-base text-ink-light mb-2 max-w-md leading-relaxed">
+                      点击一次“开始监听”即可自然对话 — 屏幕实时显示纯粹的中英语音转写与翻译（不接受 AI 语音指令）。
                     </p>
                     <p className="text-xs sm:text-sm text-ink-muted max-w-md leading-relaxed">
-                      Tap Start once and leave the mic open — live bilingual captions appear as you speak.
+                      Tap Start once and speak naturally — pure live bilingual speech transcription &amp; translation on screen (no AI voice commands).
                     </p>
                   </>
                 ) : (
@@ -196,27 +294,20 @@ export default function LiveTranscriberPanel({
                     >
                       ཐད་ཀའི་སྐད་སྒྱུར་ཡི་གེ།
                     </div>
-                    <div className="font-serif text-xl sm:text-2xl font-semibold text-ink mb-1.5">
-                      Live Bilingual Captions
+                    <div className="font-serif text-xl sm:text-2xl font-semibold text-ink mb-2.5">
+                      {copy.title}
                     </div>
+                    <p
+                      lang="bo"
+                      className="font-tibetan text-base sm:text-lg text-ink-light leading-[1.9] max-w-md mb-2"
+                    >
+                      ཉན་འགོ་ཚུགས་ཐེངས་གཅིག་མནན་ནས་རང་བཞིན་གྱིས་སྐད་ཆ་ཤོད་དང་། སྐད་ཆ་ཇི་བཞིན་ཡི་གེར་ཕབ་སྟེ་ཐད་ཀར་སྐད་སྒྱུར་བྱེད་ཀྱི་ཡོད།
+                    </p>
                     <p className="text-xs sm:text-sm text-ink-muted max-w-md leading-relaxed">
-                      Tap Start Listening once and speak naturally back and forth. Transcripts and
-                      translations stream directly onto your screen — no buttons between turns.
+                      {copy.subtitle}
                     </p>
                   </>
                 )}
-
-                <div className="flex flex-wrap items-center justify-center gap-1.5 mt-4">
-                  <span className="px-2.5 py-1 rounded-full bg-surface border border-border-subtle text-[11px] font-semibold text-ink-muted">
-                    Hands-free VAD
-                  </span>
-                  <span className="px-2.5 py-1 rounded-full bg-surface border border-border-subtle text-[11px] font-semibold text-ink-muted">
-                    Zero quota on silence
-                  </span>
-                  <span className="px-2.5 py-1 rounded-full bg-surface border border-border-subtle text-[11px] font-semibold text-ink-muted">
-                    Text auto-saved to History
-                  </span>
-                </div>
               </div>
             ) : (
               <div className="space-y-2.5 pb-4">
@@ -406,7 +497,16 @@ export default function LiveTranscriberPanel({
                   <>
                     <span className="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0" />
                     <span className="text-xs font-bold text-ink">
-                      Paused · {formatTimer(live.elapsedSeconds)}
+                      {isEnZhMode ? (
+                        `Paused · 已暂停 · ${formatTimer(live.elapsedSeconds)}`
+                      ) : (
+                        <>
+                          <span lang="bo" className="font-tibetan text-sm leading-[1.6] font-normal mr-1">
+                            མཚམས་བཞག
+                          </span>
+                          <span>· {copy.paused} · {formatTimer(live.elapsedSeconds)}</span>
+                        </>
+                      )}
                     </span>
                   </>
                 )}
@@ -459,7 +559,7 @@ export default function LiveTranscriberPanel({
                         མཚམས་འཇོག
                       </span>
                       <span className="text-white/45">·</span>
-                      <span className="text-sm sm:text-base">Pause Listening</span>
+                      <span className="text-sm sm:text-base">{copy.pause}</span>
                     </>
                   )}
                 </span>
@@ -470,7 +570,7 @@ export default function LiveTranscriberPanel({
                 className="px-4 min-h-[54px] rounded-full bg-surface border border-border-strong text-rose-700 hover:bg-rose-50 font-bold text-xs inline-flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer"
               >
                 <Square size={12} fill="currentColor" />
-                <span>Stop</span>
+                <span>{isEnZhMode ? "Stop · 停止" : copy.stop}</span>
               </button>
             </div>
           ) : isPaused ? (
@@ -490,7 +590,7 @@ export default function LiveTranscriberPanel({
                         མུ་མཐུད།
                       </span>
                       <span className="text-ink/45">·</span>
-                      <span className="text-sm sm:text-base">Resume Listening</span>
+                      <span className="text-sm sm:text-base">{copy.resume}</span>
                     </>
                   )}
                 </span>
@@ -501,7 +601,7 @@ export default function LiveTranscriberPanel({
                 className="px-4 min-h-[54px] rounded-full bg-surface border border-border-subtle text-ink-muted hover:text-ink font-bold text-xs inline-flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer"
               >
                 <Square size={12} fill="currentColor" />
-                <span>End</span>
+                <span>{isEnZhMode ? "Stop · 停止" : copy.stop}</span>
               </button>
             </div>
           ) : (
@@ -520,7 +620,7 @@ export default function LiveTranscriberPanel({
                 <span className="flex items-center gap-1.5 sm:gap-2 max-w-full">
                   {isEnZhMode ? (
                     <span className="text-sm sm:text-base font-bold truncate">
-                      {isStarting ? "Starting mic…" : "Start Live Captions · 开始实时字幕"}
+                      {isStarting ? "Starting mic… · 正在启动…" : "Start Live Captions · 开始实时字幕"}
                     </span>
                   ) : (
                     <>
@@ -532,7 +632,7 @@ export default function LiveTranscriberPanel({
                       </span>
                       <span className="text-ink/45 shrink-0">·</span>
                       <span className="text-sm sm:text-base font-bold shrink-0">
-                        {isStarting ? "Starting…" : "Start Listening"}
+                        {isStarting ? copy.starting : copy.start}
                       </span>
                     </>
                   )}

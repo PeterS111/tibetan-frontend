@@ -102,8 +102,8 @@ const PARTNER_LANGS: Record<PartnerLang, PartnerLangConfig> = {
     placeholder: "བོད་ཡིག་གམ་དབྱིན་ཡིག་འབྲི... · Type Tibetan or English…",
     playLabel: "English",
     heroTitle: "AI Translator · Tibetan ↔ English",
-    heroTibetan: "བོད་སྐད་དམ་དབྱིན་སྐད་ཤོད་དང་། རང་འགུལ་གྱིས་སྐད་སྒྱུར་བྱེད་ཐུབ།",
-    heroSubtitle: "Speak Tibetan or English — automatically translates, follows vocal instructions, or chats with you.",
+    heroTibetan: "བོད་སྐད་དམ་དབྱིན་སྐད་ཤོད་དང་། རིག་ནུས་ཀྱིས་སྐད་སྒྱུར་དང་ངག་ཐོག་བཀའ་མངགས། དྲི་བར་ལན་འདེབས་བཅས་བྱེད་ཐུབ།",
+    heroSubtitle: "Speak Tibetan or English — intelligent AI translates, follows vocal commands (e.g. 'say politely'), or answers questions.",
     starterCards: [
       { tibetan: "བཀྲ་ཤིས་བདེ་ལེགས། ཁྱེད་རང་སྐུ་གཟུགས་བདེ་པོ་ཡིན་པས།", phonetic: "Tashi delek! Khyerang ku-zuk de-po yin-pe?", english: "Hello! How are you?" },
       { tibetan: "དེ་རིང་ཁ་ལག་ཞིམ་པོ་བྱུང་བར་ཐུགས་རྗེ་ཆེ།", phonetic: "De-ring kha-lak zhim-po jung-war thuk-je-che.", english: "Thank you for the delicious meal today." },
@@ -121,8 +121,8 @@ const PARTNER_LANGS: Record<PartnerLang, PartnerLangConfig> = {
     placeholder: "བོད་ཡིག་གམ་རྒྱ་ཡིག་འབྲི... · 输入藏语或中文…",
     playLabel: "中文",
     heroTitle: "AI Translator · 藏语 ↔ 中文",
-    heroTibetan: "བོད་སྐད་དམ་རྒྱ་སྐད་ཤོད་དང་། རང་འགུལ་གྱིས་སྐད་སྒྱུར་བྱེད་ཐུབ།",
-    heroSubtitle: "请说藏语或中文 — 自动识别语言并翻译或对话。",
+    heroTibetan: "བོད་སྐད་དམ་རྒྱ་སྐད་ཤོད་དང་། རིག་ནུས་ཀྱིས་སྐད་སྒྱུར་དང་ངག་ཐོག་བཀའ་མངགས། དྲི་བར་ལན་འདེབས་བཅས་བྱེད་ཐུབ།",
+    heroSubtitle: "请说藏语或中文 — 智能 AI 自动翻译、执行语音指令（如“说客气一点”）或回答问题。",
     starterCards: [
       { tibetan: "བཀྲ་ཤིས་བདེ་ལེགས། ཁྱེད་རང་སྐུ་གཟུགས་བདེ་པོ་ཡིན་པས།", phonetic: "Tashi delek! Khyerang ku-zuk de-po yin-pe?", english: "扎西德勒！您身体好吗？" },
       { tibetan: "དེ་རིང་ཁ་ལག་ཞིམ་པོ་བྱུང་བར་ཐུགས་རྗེ་ཆེ།", phonetic: "De-ring kha-lak zhim-po jung-war thuk-je-che.", english: "谢谢今天的美味饭菜。" },
@@ -140,8 +140,8 @@ const PARTNER_LANGS: Record<PartnerLang, PartnerLangConfig> = {
     placeholder: "བོད་ཡིག་གམ་བལ་ཡིག་འབྲི... · तिब्बती वा नेपाली लेख्नुहोस्…",
     playLabel: "नेपाली",
     heroTitle: "AI Translator · तिब्बती ↔ नेपाली",
-    heroTibetan: "བོད་སྐད་དམ་བལ་སྐད་ཤོད་དང་། རང་འགུལ་གྱིས་སྐད་སྒྱུར་བྱེད་ཐུབ།",
-    heroSubtitle: "तिब्बती वा नेपाली बोल्नुहोस् — स्वतः पहिचान गरी अनुवाद गर्दछ।",
+    heroTibetan: "བོད་སྐད་དམ་བལ་སྐད་ཤོད་དང་། རིག་ནུས་ཀྱིས་སྐད་སྒྱུར་དང་ངག་ཐོག་བཀའ་མངགས། དྲི་བར་ལན་འདེབས་བཅས་བྱེད་ཐུབ།",
+    heroSubtitle: "तिब्बती वा नेपाली बोल्नुहोस् — स्मार्ट AI ले अनुवाद गर्छ, आवाजको निर्देशन मान्छ र प्रश्नहरूको जवाफ दिन्छ।",
     starterCards: [
       { tibetan: "བཀྲ་ཤིས་བདེ་ལེགས། ཁྱེད་རང་སྐུ་གཟུགས་བདེ་པོ་ཡིན་པས།", phonetic: "Tashi delek! Khyerang ku-zuk de-po yin-pe?", english: "नमस्ते! तपाईंलाई कस्तो छ?" },
       { tibetan: "དེ་རིང་ཁ་ལག་ཞིམ་པོ་བྱུང་བར་ཐུགས་རྗེ་ཆེ།", phonetic: "De-ring kha-lak zhim-po jung-war thuk-je-che.", english: "आजको मीठो खानाको लागि धन्यवाद।" },
@@ -159,8 +159,8 @@ const PARTNER_LANGS: Record<PartnerLang, PartnerLangConfig> = {
     placeholder: "བོད་ཡིག་གམ་ཧྥ་ཡིག་འབྲི... · Tibétain ou français…",
     playLabel: "Français",
     heroTitle: "AI Translator · Tibétain ↔ Français",
-    heroTibetan: "བོད་སྐད་དམ་ཧྥ་སྐད་ཤོད་དང་། རང་འགུལ་གྱིས་སྐད་སྒྱུར་བྱེད་ཐུབ།",
-    heroSubtitle: "Parlez tibétain ou français — détection et traduction automatiques.",
+    heroTibetan: "བོད་སྐད་དམ་ཧྥ་སྐད་ཤོད་དང་། རིག་ནུས་ཀྱིས་སྐད་སྒྱུར་དང་ངག་ཐོག་བཀའ་མངགས། དྲི་བར་ལན་འདེབས་བཅས་བྱེད་ཐུབ།",
+    heroSubtitle: "Parlez tibétain ou français — l'IA traduit, suit vos consignes vocales (ex. « dis-le poliment ») ou répond à vos questions.",
     starterCards: [
       { tibetan: "བཀྲ་ཤིས་བདེ་ལེགས། ཁྱེད་རང་སྐུ་གཟུགས་བདེ་པོ་ཡིན་པས།", phonetic: "Tashi delek! Khyerang ku-zuk de-po yin-pe?", english: "Bonjour ! Comment allez-vous ?" },
       { tibetan: "དེ་རིང་ཁ་ལག་ཞིམ་པོ་བྱུང་བར་ཐུགས་རྗེ་ཆེ།", phonetic: "De-ring kha-lak zhim-po jung-war thuk-je-che.", english: "Merci beaucoup pour ce délicieux repas." },
@@ -178,8 +178,8 @@ const PARTNER_LANGS: Record<PartnerLang, PartnerLangConfig> = {
     placeholder: "བོད་ཡིག་གམ་སི་པན་ཡིག་འབྲི... · Tibetano o español…",
     playLabel: "Español",
     heroTitle: "AI Translator · Tibetano ↔ Español",
-    heroTibetan: "བོད་སྐད་དམ་སི་པན་སྐད་ཤོད་དང་། རང་འགུལ་གྱིས་སྐད་སྒྱུར་བྱེད་ཐུབ།",
-    heroSubtitle: "Habla tibetano o español — detección y traducción automáticas.",
+    heroTibetan: "བོད་སྐད་དམ་སི་པན་སྐད་ཤོད་དང་། རིག་ནུས་ཀྱིས་སྐད་སྒྱུར་དང་ངག་ཐོག་བཀའ་མངགས། དྲི་བར་ལན་འདེབས་བཅས་བྱེད་ཐུབ།",
+    heroSubtitle: "Habla tibetano o español — la IA traduce, sigue instrucciones de voz (ej. «dilo con cortesía») o responde preguntas.",
     starterCards: [
       { tibetan: "བཀྲ་ཤིས་བདེ་ལེགས། ཁྱེད་རང་སྐུ་གཟུགས་བདེ་པོ་ཡིན་པས།", phonetic: "Tashi delek! Khyerang ku-zuk de-po yin-pe?", english: "¡Hola! ¿Cómo estás?" },
       { tibetan: "དེ་རིང་ཁ་ལག་ཞིམ་པོ་བྱུང་བར་ཐུགས་རྗེ་ཆེ།", phonetic: "De-ring kha-lak zhim-po jung-war thuk-je-che.", english: "Muchas gracias por la deliciosa comida." },
@@ -197,8 +197,8 @@ const PARTNER_LANGS: Record<PartnerLang, PartnerLangConfig> = {
     placeholder: "བོད་ཡིག་གམ་པོ་ལན་ཡིག་འབྲི... · Tybetański lub polski…",
     playLabel: "Polski",
     heroTitle: "AI Translator · Tybetański ↔ Polski",
-    heroTibetan: "བོད་སྐད་དམ་པོ་ལན་སྐད་ཤོད་དང་། རང་འགུལ་གྱིས་སྐད་སྒྱུར་བྱེད་ཐུབ།",
-    heroSubtitle: "Mów po tybetańsku lub po polsku — automatyczne wykrywanie i tłumaczenie.",
+    heroTibetan: "བོད་སྐད་དམ་པོ་ལན་སྐད་ཤོད་དང་། རིག་ནུས་ཀྱིས་སྐད་སྒྱུར་དང་ངག་ཐོག་བཀའ་མངགས། དྲི་བར་ལན་འདེབས་བཅས་བྱེད་ཐུབ།",
+    heroSubtitle: "Mów po tybetańsku lub po polsku — inteligentne AI tłumaczy, wykonuje polecenia głosowe (np. „powiedz uprzejmie”) i odpowiada na pytania.",
     starterCards: [
       { tibetan: "བཀྲ་ཤིས་བདེ་ལེགས། ཁྱེད་རང་སྐུ་གཟུགས་བདེ་པོ་ཡིན་པས།", phonetic: "Tashi delek! Khyerang ku-zuk de-po yin-pe?", english: "Cześć! Jak się masz?" },
       { tibetan: "དེ་རིང་ཁ་ལག་ཞིམ་པོ་བྱུང་བར་ཐུགས་རྗེ་ཆེ།", phonetic: "De-ring kha-lak zhim-po jung-war thuk-je-che.", english: "Dziękuję za pyszny posiłek dzisiaj." },
@@ -216,8 +216,8 @@ const PARTNER_LANGS: Record<PartnerLang, PartnerLangConfig> = {
     placeholder: "བོད་ཡིག་གམ་འཇར་མན་ཡིག་འབྲི... · Tibetisch oder Deutsch…",
     playLabel: "Deutsch",
     heroTitle: "AI Translator · Tibetisch ↔ Deutsch",
-    heroTibetan: "བོད་སྐད་དམ་འཇར་མན་སྐད་ཤོད་དང་། རང་འགུལ་གྱིས་སྐད་སྒྱུར་བྱེད་ཐུབ།",
-    heroSubtitle: "Sprechen Sie Tibetisch oder Deutsch — automatische Erkennung & Übersetzung.",
+    heroTibetan: "བོད་སྐད་དམ་འཇར་མན་སྐད་ཤོད་དང་། རིག་ནུས་ཀྱིས་སྐད་སྒྱུར་དང་ངག་ཐོག་བཀའ་མངགས། དྲི་བར་ལན་འདེབས་བཅས་བྱེད་ཐུབ།",
+    heroSubtitle: "Sprechen Sie Tibetisch oder Deutsch — die KI übersetzt, befolgt Sprachbefehle (z. B. „höflich sagen“) oder beantwortet Fragen.",
     starterCards: [
       { tibetan: "བཀྲ་ཤིས་བདེ་ལེགས། ཁྱེད་རང་སྐུ་གཟུགས་བདེ་པོ་ཡིན་པས།", phonetic: "Tashi delek! Khyerang ku-zuk de-po yin-pe?", english: "Hallo! Wie geht es Ihnen?" },
       { tibetan: "དེ་རིང་ཁ་ལག་ཞིམ་པོ་བྱུང་བར་ཐུགས་རྗེ་ཆེ།", phonetic: "De-ring kha-lak zhim-po jung-war thuk-je-che.", english: "Vielen Dank für das köstliche Essen heute." },
@@ -235,8 +235,8 @@ const PARTNER_LANGS: Record<PartnerLang, PartnerLangConfig> = {
     placeholder: "བོད་ཡིག་གམ་ཨུ་རུ་སུའི་ཡི་གེ་འབྲི... · Тибетский или русский…",
     playLabel: "Русский",
     heroTitle: "AI Translator · Тибетский ↔ Русский",
-    heroTibetan: "བོད་སྐད་དམ་ཨུ་རུ་སུའི་སྐད་ཤོད་དང་། རང་འགུལ་གྱིས་སྐད་སྒྱུར་བྱེད་ཐུབ།",
-    heroSubtitle: "Говорите по-тибетски или по-русски — автоматическое определение и перевод.",
+    heroTibetan: "བོད་སྐད་དམ་ཨུ་རུ་སུའི་སྐད་ཤོད་དང་། རིག་ནུས་ཀྱིས་སྐད་སྒྱུར་དང་ངག་ཐོག་བཀའ་མངགས། དྲི་བར་ལན་འདེབས་བཅས་བྱེད་ཐུབ།",
+    heroSubtitle: "Говорите по-тибетски или по-русски — умный ИИ переводит, выполняет голосовые команды (напр., «скажи вежливо») и отвечает на вопросы.",
     starterCards: [
       { tibetan: "བཀྲ་ཤིས་བདེ་ལེགས། ཁྱེད་རང་སྐུ་གཟུགས་བདེ་པོ་ཡིན་པས།", phonetic: "Tashi delek! Khyerang ku-zuk de-po yin-pe?", english: "Здравствуйте! Как вы поживаете?" },
       { tibetan: "དེ་རིང་ཁ་ལག་ཞིམ་པོ་བྱུང་བར་ཐུགས་རྗེ་ཆེ།", phonetic: "De-ring kha-lak zhim-po jung-war thuk-je-che.", english: "Большое спасибо за вкусную еду сегодня." },
@@ -3687,28 +3687,34 @@ export default function AiTutorPage() {
       {/* Compact Language Pair Bar (Translate) OR Mode Description Strip (Tutor) */}
       <div className="shrink-0 px-3 sm:px-6 pt-2 pb-1">
         {mode === "translate" ? (
-          <div className="max-w-4xl mx-auto space-y-1.5 sm:space-y-0 sm:flex sm:flex-wrap sm:items-center sm:justify-between sm:gap-2">
-            {/* 2-Pill Translator Sub-Mode Switcher: Voice vs Live Text */}
-            <div className="grid grid-cols-2 sm:inline-flex items-center gap-1 bg-surface border border-border-subtle rounded-full p-1 shadow-2xs w-full sm:w-auto">
+          <div className="max-w-4xl mx-auto flex flex-col items-center gap-2">
+            {/* Row 1: Centered 2-Pill Translator Sub-Mode Switcher */}
+            <div className="inline-grid grid-cols-2 sm:inline-flex items-center gap-1 bg-surface border border-border-subtle rounded-full p-1 shadow-2xs max-w-full">
               <button
                 type="button"
                 onClick={() => handleTranslatorSubModeChange("voice")}
-                className={`inline-flex items-center justify-center gap-1.5 px-3 min-h-[40px] sm:min-h-[34px] rounded-full text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                className={`inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 min-h-[40px] sm:min-h-[34px] rounded-full text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
                   translatorSubMode === "voice"
                     ? "bg-ink text-white shadow-2xs"
                     : "text-ink-muted hover:text-ink"
                 }`}
               >
                 <Volume2 size={13} className="shrink-0" />
-                <span lang="bo" className="font-tibetan text-[13px] font-normal leading-[1.5]">
-                  སྐད་ཐོག
-                </span>
-                <span>· Voice</span>
+                {isEnZhMode ? (
+                  <span>Voice · 智能语音</span>
+                ) : (
+                  <>
+                    <span lang="bo" className="font-tibetan text-[13px] font-normal leading-[1.5]">
+                      སྐད་ཐོག
+                    </span>
+                    <span>· Voice</span>
+                  </>
+                )}
               </button>
               <button
                 type="button"
                 onClick={() => handleTranslatorSubModeChange("live")}
-                className={`inline-flex items-center justify-center gap-1.5 px-3 min-h-[40px] sm:min-h-[34px] rounded-full text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                className={`inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 min-h-[40px] sm:min-h-[34px] rounded-full text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
                   translatorSubMode === "live"
                     ? "bg-brand text-ink shadow-2xs"
                     : "text-ink-muted hover:text-ink"
@@ -3720,17 +3726,24 @@ export default function AiTutorPage() {
                     liveTranscriber.status === "listening" ? "animate-pulse text-emerald-700" : ""
                   }`}
                 />
-                <span lang="bo" className="font-tibetan text-[13px] font-normal leading-[1.5]">
-                  ཐད་ཀའི་ཡི་གེ
-                </span>
-                <span>· Live Text</span>
+                {isEnZhMode ? (
+                  <span>Live Text · 实时字幕</span>
+                ) : (
+                  <>
+                    <span lang="bo" className="font-tibetan text-[13px] font-normal leading-[1.5]">
+                      ཐད་ཀའི་ཡི་གེ
+                    </span>
+                    <span>· Live Text</span>
+                  </>
+                )}
                 {liveTranscriber.status === "listening" && (
                   <span className="w-2 h-2 rounded-full bg-emerald-600 animate-pulse shrink-0" />
                 )}
               </button>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-1.5 sm:flex-1 sm:justify-end">
+            {/* Row 2: Centered Language Pair Selector Bar */}
+            <div className="flex flex-wrap items-center justify-center gap-1.5 w-full">
               <div className="inline-flex items-center gap-1 bg-surface border border-border-subtle rounded-full p-1 shadow-2xs min-w-0 max-w-full">
                 <span className="px-2.5 py-1 rounded-full bg-paper text-ink text-xs font-bold inline-flex items-center gap-1 shrink-0">
                   {isEnZhMode ? (
@@ -3963,19 +3976,16 @@ export default function AiTutorPage() {
           ) : activeMessages.length === 0 ? (
             mode === "translate" ? (
               <div className="min-h-[42vh] flex flex-col items-center justify-center text-center px-4 py-8 animate-in fade-in">
-                <div className="w-12 h-12 rounded-2xl bg-brand-light border border-brand/30 text-brand-dark flex items-center justify-center mb-4 shadow-2xs">
-                  <ArrowLeftRight size={22} />
-                </div>
                 {isEnZhMode ? (
                   <>
                     <div className="font-serif text-3xl sm:text-4xl font-semibold text-ink mb-2">
                       English ↔ 中文
                     </div>
-                    <div className="text-base sm:text-lg text-ink-light mb-1.5">
-                      请说英语或中文 — 实时语音翻译。
+                    <div className="text-base sm:text-lg text-ink-light mb-1.5 max-w-md">
+                      请说英语或中文 — 智能 AI 实时语音翻译、执行语音指令或回答问题。
                     </div>
-                    <p className="text-xs sm:text-sm text-ink-muted max-w-sm leading-relaxed">
-                      Speak English or Chinese — instant voice translation, instructions, or chat.
+                    <p className="text-xs sm:text-sm text-ink-muted max-w-md leading-relaxed">
+                      Speak English or Chinese — intelligent AI translates, follows vocal commands, or answers questions.
                     </p>
                   </>
                 ) : (
@@ -3990,16 +4000,14 @@ export default function AiTutorPage() {
                     </div>
                     <div
                       lang="bo"
-                      className="font-tibetan text-base sm:text-lg text-ink-light leading-[1.7] max-w-md mb-1.5"
+                      className="font-tibetan text-base sm:text-lg text-ink-light leading-[1.9] max-w-md mb-2"
                     >
                       {translatePartnerLang === "auto"
-                        ? "བོད་སྐད་དམ་སྐད་ཡིག་བརྒྱད་པོ་གང་རུང་ཤོད་དང་། རང་འགུལ་གྱིས་སྐད་སྒྱུར་བྱེད་ཐུབ།"
+                        ? "བོད་སྐད་དམ་སྐད་ཡིག་བརྒྱད་པོ་གང་རུང་ཤོད་དང་། རིག་ནུས་ཀྱིས་སྐད་སྒྱུར་དང་ངག་ཐོག་བཀའ་མངགས། དྲི་བར་ལན་འདེབས་བཅས་བྱེད་ཐུབ།"
                         : activePartnerCfg.heroTibetan}
                     </div>
-                    <p className="text-xs sm:text-sm text-ink-muted max-w-sm leading-relaxed">
-                      {translatePartnerLang === "auto"
-                        ? "Tap the mic and speak Tibetan or EN, 中文, नेपाली, FR, ES, PL, DE, RU."
-                        : activePartnerCfg.heroSubtitle}
+                    <p className="text-xs sm:text-sm text-ink-muted max-w-md leading-relaxed">
+                      {activePartnerCfg.heroSubtitle}
                     </p>
                   </>
                 )}
