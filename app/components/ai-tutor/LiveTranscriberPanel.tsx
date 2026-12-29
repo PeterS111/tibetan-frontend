@@ -347,10 +347,19 @@ export default function LiveTranscriberPanel({
               <div className="min-h-[42vh] flex flex-col items-center justify-center text-center px-4 py-8">
                 {isEnZhMode ? (
                   <>
-                    <div className="font-serif text-3xl sm:text-4xl font-semibold text-ink mb-2.5">
-                      Live Captions · 实时字幕
+                    <div
+                      lang="zh"
+                      className="text-3xl sm:text-4xl font-semibold text-ink leading-snug mb-1.5"
+                    >
+                      实时字幕
                     </div>
-                    <p className="text-sm sm:text-base text-ink-light mb-2 max-w-md leading-relaxed">
+                    <div className="font-serif text-xl sm:text-2xl font-semibold text-ink mb-2.5">
+                      Live Captions
+                    </div>
+                    <p
+                      lang="zh"
+                      className="text-sm sm:text-base text-ink-light mb-2 max-w-md leading-relaxed"
+                    >
                       点击一次“开始监听”即可自然对话 — 屏幕实时显示纯粹的中英语音转写与翻译（不接受 AI 语音指令）。
                     </p>
                     <p className="text-xs sm:text-sm text-ink-muted max-w-md leading-relaxed">

@@ -4102,10 +4102,19 @@ export default function AiTutorPage() {
               <div className="min-h-[42vh] flex flex-col items-center justify-center text-center px-4 py-8 animate-in fade-in">
                 {isEnZhMode ? (
                   <>
-                    <div className="font-serif text-3xl sm:text-4xl font-semibold text-ink mb-2.5">
-                      Voice + AI · 智能语音翻译
+                    <div
+                      lang="zh"
+                      className="text-3xl sm:text-4xl font-semibold text-ink leading-snug mb-1.5"
+                    >
+                      智能语音翻译
                     </div>
-                    <div className="text-sm sm:text-base text-ink-light mb-2 max-w-md leading-relaxed">
+                    <div className="font-serif text-xl sm:text-2xl font-semibold text-ink mb-2.5">
+                      Voice + AI
+                    </div>
+                    <div
+                      lang="zh"
+                      className="text-sm sm:text-base text-ink-light mb-2 max-w-md leading-relaxed"
+                    >
                       请说英语或中文 — 智能 AI 实时语音翻译、执行语音指令或回答问题。
                     </div>
                     <p className="text-xs sm:text-sm text-ink-muted max-w-md leading-relaxed">

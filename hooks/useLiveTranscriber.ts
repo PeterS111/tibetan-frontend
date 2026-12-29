@@ -66,8 +66,14 @@ const MIN_VOICED_FRAMES = 10; // ~320 ms minimum speech (filters clicks/coughs)
 const SOFT_SPLIT_FRAMES = 204; // ~6.5 s monologue soft split on breath dip
 const SOFT_SPLIT_DIP_FRAMES = 5; // ~160 ms breath pause triggers soft split
 const HARD_SPLIT_FRAMES = 344; // ~11.0 s hard split cap for continuous speech
+const END_SILENCE_FRAMES_EN_ZH = 16; // ~512 ms crisp pause dispatch for Direct EN <-> ZH
+const SOFT_SPLIT_FRAMES_EN_ZH = 150; // ~4.8 s monologue soft split for Direct EN <-> ZH
+const SOFT_SPLIT_DIP_FRAMES_EN_ZH = 4; // ~128 ms breath dip triggers soft split in EN <-> ZH
+const HARD_SPLIT_FRAMES_EN_ZH = 250; // ~8.0 s hard split cap for Direct EN <-> ZH
 const IDLE_AUTO_PAUSE_MS = 180_000; // 3 minutes of zero speech auto-pauses mic
 const MAX_IN_FLIGHT = 2;
+const MAX_IN_FLIGHT_EN_ZH = 3;
+const TOKEN_CACHE_TTL_MS = 40_000;
 const METER_INTERVAL_MS = 38; // ~26 fps reactive voice meter
 
 const SESSION_LIVE_CONV_KEY = "loplao_ai_live_conv_id_v1";
@@ -255,6 +261,20 @@ export function useLiveTranscriber(options: UseLiveTranscriberOptions) {
   const inFlightRef = useRef<number>(0);
   const pendingQueueRef = useRef<Array<{ seq: number; wavBlob: Blob; leadId: string; assistantId: string }>>([]);
   const activeAbortsRef = useRef<Set<AbortController>>(new Set());
+  const cachedAuthTokenRef = useRef<{ token: string; expiresAt: number } | null>(null);
+
+  const getFastToken = useCallback(async (): Promise<string | null> => {
+    const now = Date.now();
+    const cached = cachedAuthTokenRef.current;
+    if (cached && cached.expiresAt > now) {
+      return cached.token;
+    }
+    const fresh = await optionsRef.current.getToken();
+    if (fresh) {
+      cachedAuthTokenRef.current = { token: fresh, expiresAt: now + TOKEN_CACHE_TTL_MS };
+    }
+    return fresh;
+  }, []);
 
   useEffect(() => {
     statusRef.current = status;
@@ -373,7 +393,7 @@ export function useLiveTranscriber(options: UseLiveTranscriberOptions) {
       setInFlightCount(inFlightRef.current);
 
       try {
-        const token = await opts.getToken();
+        const token = await getFastToken();
         if (!token) throw new Error("Authentication unavailable. Please sign in again.");
 
         const normalizedDir = isEnZh
@@ -416,6 +436,10 @@ export function useLiveTranscriber(options: UseLiveTranscriberOptions) {
           body: formData,
           signal: controller.signal,
         });
+
+        if (res.status === 401) {
+          cachedAuthTokenRef.current = null;
+        }
 
         if (res.status === 429) {
           removeUtteranceBySeq(job.seq);
@@ -584,12 +608,14 @@ export function useLiveTranscriber(options: UseLiveTranscriberOptions) {
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [removeUtteranceBySeq, updateUtteranceBySeq]
+    [getFastToken, removeUtteranceBySeq, updateUtteranceBySeq]
   );
 
   useEffect(() => {
     pumpQueueRef.current = () => {
-      while (inFlightRef.current < MAX_IN_FLIGHT && pendingQueueRef.current.length > 0) {
+      const maxInFlight =
+        optionsRef.current.partnerLang === "en_zh" ? MAX_IN_FLIGHT_EN_ZH : MAX_IN_FLIGHT;
+      while (inFlightRef.current < maxInFlight && pendingQueueRef.current.length > 0) {
         const nextJob = pendingQueueRef.current.shift();
         if (nextJob) runChunkUpload(nextJob);
       }
@@ -688,8 +714,14 @@ export function useLiveTranscriber(options: UseLiveTranscriberOptions) {
         silenceRunRef.current += 1;
       }
 
-      // Natural pause dispatch (~704 ms silence)
-      if (silenceRunRef.current >= END_SILENCE_FRAMES) {
+      const isEnZh = optionsRef.current.partnerLang === "en_zh";
+      const endSilenceFrames = isEnZh ? END_SILENCE_FRAMES_EN_ZH : END_SILENCE_FRAMES;
+      const softSplitFrames = isEnZh ? SOFT_SPLIT_FRAMES_EN_ZH : SOFT_SPLIT_FRAMES;
+      const softSplitDipFrames = isEnZh ? SOFT_SPLIT_DIP_FRAMES_EN_ZH : SOFT_SPLIT_DIP_FRAMES;
+      const hardSplitFrames = isEnZh ? HARD_SPLIT_FRAMES_EN_ZH : HARD_SPLIT_FRAMES;
+
+      // Natural pause dispatch (~512 ms for EN <-> ZH, ~704 ms for Tibetan pairs)
+      if (silenceRunRef.current >= endSilenceFrames) {
         const voiced = voicedCountRef.current;
         const trimTrailing = Math.max(0, silenceRunRef.current - OVERLAP_FRAMES);
         const dispatchEnd = Math.max(0, buf.length - trimTrailing);
@@ -709,10 +741,10 @@ export function useLiveTranscriber(options: UseLiveTranscriberOptions) {
         return;
       }
 
-      // Continuous monologue soft-split (~6.5 s with breath dip) or hard cap (~11 s)
+      // Continuous monologue soft-split (~4.8 s EN <-> ZH / ~6.5 s Tibetan) or hard cap (~8.0 s / ~11.0 s)
       const shouldSoftSplit =
-        buf.length >= SOFT_SPLIT_FRAMES && silenceRunRef.current >= SOFT_SPLIT_DIP_FRAMES;
-      const shouldHardSplit = buf.length >= HARD_SPLIT_FRAMES;
+        buf.length >= softSplitFrames && silenceRunRef.current >= softSplitDipFrames;
+      const shouldHardSplit = buf.length >= hardSplitFrames;
 
       if (shouldSoftSplit || shouldHardSplit) {
         const chunkFrames = buf.slice();
@@ -1017,6 +1049,14 @@ export function useLiveTranscriber(options: UseLiveTranscriberOptions) {
         statusRef.current = "listening";
         setStatus("listening");
         acquireWakeLock();
+        // Pre-warm auth token & Render TCP/TLS socket before first phrase finishes
+        getFastToken().catch(() => {});
+        if (optionsRef.current.apiBaseUrl) {
+          fetch(`${optionsRef.current.apiBaseUrl}/api/wakeup`, {
+            method: "GET",
+            keepalive: true,
+          }).catch(() => {});
+        }
 
         elapsedTimerRef.current = setInterval(() => {
           if (statusRef.current !== "listening") return;
@@ -1058,7 +1098,7 @@ export function useLiveTranscriber(options: UseLiveTranscriberOptions) {
         );
       }
     },
-    [acquireWakeLock, handlePcmFrame, pauseListening, teardownAudio]
+    [acquireWakeLock, getFastToken, handlePcmFrame, pauseListening, teardownAudio]
   );
 
   const startListening = useCallback(async () => {
