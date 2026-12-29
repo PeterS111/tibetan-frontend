@@ -16,6 +16,7 @@ import {
   Heart,
   ArrowLeftRight,
   Mic,
+  Radio,
 } from "lucide-react";
 import { useDevBypass } from "@/hooks/useDevBypass";
 import { usePlatform } from "@/hooks/usePlatform";
@@ -109,46 +110,45 @@ export function MobileHome({
       {/* Live Site Announcements (dismissible per id:updated_at) */}
       <AnnouncementBanner variant="dashboard-mobile" />
 
-      {/* 1-Tap Voice Translator Launcher (Strictly Developer Access Only) */}
+      {/* 1-Tap AI Translator Launcher (Strictly Developer Access Only) */}
       {!isChecking && isDevUnlocked && (
         <Link
           href="/dashboard/ai-tutor?mode=translate"
           className="mb-4 bg-ink text-white rounded-[1.5rem] px-4 py-3.5 border border-ink shadow-sm active:scale-[0.98] transition-transform flex items-center justify-between gap-3 relative overflow-hidden"
         >
           <div className="flex items-center gap-3 min-w-0 flex-1">
-            <div className="w-11 h-11 rounded-2xl bg-brand text-ink flex items-center justify-center shrink-0">
-              <Mic size={20} />
+            <div className="w-11 h-11 rounded-2xl bg-brand text-ink flex items-center justify-center shrink-0 shadow-xs">
+              <Radio size={20} />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
                 <span
                   lang="bo"
-                  className="font-tibetan text-[21px] text-white leading-[1.35]"
+                  className="font-tibetan text-[21px] text-white leading-[1.4]"
                 >
                   སྐད་སྒྱུར།
                 </span>
-                <span className="font-serif text-sm text-brand leading-tight">
+                <span className="font-serif text-base text-white leading-tight">
                   AI Translator
                 </span>
                 <span className="text-[8px] font-bold uppercase tracking-widest px-1.5 py-0.5 rounded-full bg-white/10 text-brand">
                   Dev
                 </span>
               </div>
-              <div
-                lang="bo"
-                className="font-tibetan text-[13px] text-white/85 leading-[1.6] truncate"
-              >
-                བོད་དབྱིན་སྐད་སྒྱུར་དང་སྐད་ཆ་ཤོད།
+              <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                <span className="px-2 py-0.5 rounded-full bg-brand text-ink text-[10px] font-bold leading-tight">
+                  Live Text
+                </span>
+                <span className="px-2 py-0.5 rounded-full bg-white/12 border border-white/20 text-white/90 text-[10px] font-semibold leading-tight">
+                  + Voice + AI
+                </span>
               </div>
-              <div className="text-[11px] font-semibold text-brand/90 truncate">
-                Bilingual Voice AI · BO ↔ EN
+              <div className="text-[11px] text-white/75 mt-1 truncate">
+                Live bilingual transcriber · optional Voice + AI
               </div>
             </div>
           </div>
-          <div className="flex items-center gap-1.5 shrink-0 text-brand">
-            <ArrowLeftRight size={15} />
-            <ChevronRight size={18} />
-          </div>
+          <ChevronRight size={18} className="text-brand shrink-0" />
         </Link>
       )}
 

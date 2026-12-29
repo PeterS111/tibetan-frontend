@@ -313,17 +313,42 @@ export default function LiveTranscriberPanel({
               <div className="space-y-2.5 pb-4">
                 {live.utterances.map((u) => {
                   const isSourceTib =
-                    u.sourceLang === "bo" ||
-                    (!u.sourceLang && /[\u0F00-\u0FFF]/.test(u.sourceText));
+                    /[\u0F00-\u0FFF]/.test(u.sourceText) ||
+                    (u.sourceLang === "bo" && !u.sourceText);
                   const isTargetTib =
-                    u.targetLang === "bo" ||
-                    (!u.targetLang && /[\u0F00-\u0FFF]/.test(u.targetText));
+                    /[\u0F00-\u0FFF]/.test(u.targetText) ||
+                    (u.targetLang === "bo" && !u.targetText);
                   const isStreaming = u.status === "streaming";
                   const isError = u.status === "error";
-                  const langForPlay = u.targetLang || "bo";
-                  const playTag = `${u.id}:${langForPlay}:norm`;
-                  const isPlayingThis = playingKey === playTag;
-                  const isLoadingThis = loadingAudioKey === playTag;
+
+                  const srcLangForPlay = isSourceTib
+                    ? "bo"
+                    : isEnZhMode
+                    ? /[\u4E00-\u9FFF]/.test(u.sourceText)
+                      ? "zh"
+                      : "en"
+                    : u.sourceLang && u.sourceLang !== "bo"
+                    ? u.sourceLang
+                    : activePartnerCfg.id;
+
+                  const tgtLangForPlay = isTargetTib
+                    ? "bo"
+                    : isEnZhMode
+                    ? /[\u4E00-\u9FFF]/.test(u.targetText)
+                      ? "zh"
+                      : "en"
+                    : u.targetLang && u.targetLang !== "bo"
+                    ? u.targetLang
+                    : activePartnerCfg.id;
+
+                  const srcKey = `${u.id}_src`;
+                  const tgtKey = `${u.id}_tgt`;
+                  const srcPlayTag = `${srcKey}:${srcLangForPlay}:norm`;
+                  const tgtPlayTag = `${tgtKey}:${tgtLangForPlay}:norm`;
+                  const isPlayingSrc = playingKey === srcPlayTag;
+                  const isLoadingSrc = loadingAudioKey === srcPlayTag;
+                  const isPlayingTgt = playingKey === tgtPlayTag;
+                  const isLoadingTgt = loadingAudioKey === tgtPlayTag;
 
                   return (
                     <article
@@ -336,9 +361,9 @@ export default function LiveTranscriberPanel({
                           : "border-border-subtle"
                       }`}
                     >
-                      <div className="flex items-start justify-between gap-3">
+                      {/* Row 1: Spoken Text First + matching Speaker button */}
+                      <div className="flex items-center justify-between gap-3">
                         <div className="flex-1 min-w-0">
-                          {/* 1. Spoken Text First */}
                           {isSourceTib ? (
                             <div
                               lang="bo"
@@ -357,61 +382,42 @@ export default function LiveTranscriberPanel({
                               )}
                             </div>
                           )}
-
-                          {/* 2. Translation Underneath */}
-                          {(Boolean(u.targetText) || (isStreaming && Boolean(u.sourceText))) && (
-                            <div className="mt-1.5 pt-1.5 border-t border-border-subtle/70">
-                              {isTargetTib ? (
-                                <div
-                                  lang="bo"
-                                  className="font-tibetan text-[25px] sm:text-[30px] leading-[1.9] text-ink break-words"
-                                >
-                                  {u.targetText || (isStreaming ? "…" : "")}
-                                  {isStreaming && Boolean(u.targetText) && (
-                                    <span className="inline-block w-1.5 h-5 bg-brand ml-1 align-middle animate-pulse rounded-xs" />
-                                  )}
-                                </div>
-                              ) : (
-                                <div className="text-lg sm:text-xl font-semibold text-ink leading-snug break-words">
-                                  {u.targetText || (isStreaming ? "…" : "")}
-                                  {isStreaming && Boolean(u.targetText) && (
-                                    <span className="inline-block w-1.5 h-5 bg-brand ml-1 align-middle animate-pulse rounded-xs" />
-                                  )}
-                                </div>
-                              )}
-                            </div>
-                          )}
                         </div>
 
-                        {/* Right: Streaming dot OR on-demand Speaker replay button */}
                         <div className="shrink-0">
-                          {isStreaming ? (
+                          {isStreaming && !u.targetText ? (
                             <span
-                              className="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse mt-2"
+                              className="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse"
                               aria-label={isEnZhMode ? "翻译中…" : "Transcribing…"}
                             />
-                          ) : u.targetText ? (
+                          ) : !isStreaming && u.sourceText ? (
                             <button
                               type="button"
-                              disabled={isLoadingThis}
-                              onClick={() => onSpeakLine(u.id, u.targetText, langForPlay)}
+                              disabled={isLoadingSrc}
+                              onClick={() => onSpeakLine(srcKey, u.sourceText, srcLangForPlay)}
                               title={
-                                isPlayingThis
+                                isPlayingSrc
                                   ? "Stop audio"
-                                  : "Listen to translation (pauses live mic)"
+                                  : isSourceTib
+                                  ? "Play Tibetan"
+                                  : "Play original speech"
                               }
                               aria-label={
-                                isPlayingThis ? "Stop audio" : "Listen to translation"
+                                isPlayingSrc
+                                  ? "Stop audio"
+                                  : isSourceTib
+                                  ? "Play Tibetan"
+                                  : "Play original speech"
                               }
                               className={`w-9 h-9 rounded-full border flex items-center justify-center transition-colors cursor-pointer ${
-                                isPlayingThis
+                                isPlayingSrc
                                   ? "bg-brand border-brand text-ink"
                                   : "bg-paper border-border-subtle text-ink-muted hover:text-ink hover:border-ink"
                               }`}
                             >
-                              {isLoadingThis ? (
+                              {isLoadingSrc ? (
                                 <Loader2 size={14} className="animate-spin" />
-                              ) : isPlayingThis ? (
+                              ) : isPlayingSrc ? (
                                 <Square size={10} fill="currentColor" />
                               ) : (
                                 <Volume2 size={15} />
@@ -420,6 +426,74 @@ export default function LiveTranscriberPanel({
                           ) : null}
                         </div>
                       </div>
+
+                      {/* Row 2: Translation Underneath + matching Speaker button */}
+                      {(Boolean(u.targetText) || (isStreaming && Boolean(u.sourceText))) && (
+                        <div className="mt-2 pt-2 border-t border-border-subtle/70 flex items-center justify-between gap-3">
+                          <div className="flex-1 min-w-0">
+                            {isTargetTib ? (
+                              <div
+                                lang="bo"
+                                className="font-tibetan text-[25px] sm:text-[30px] leading-[1.9] text-ink break-words"
+                              >
+                                {u.targetText || (isStreaming ? "…" : "")}
+                                {isStreaming && Boolean(u.targetText) && (
+                                  <span className="inline-block w-1.5 h-5 bg-brand ml-1 align-middle animate-pulse rounded-xs" />
+                                )}
+                              </div>
+                            ) : (
+                              <div className="text-lg sm:text-xl font-semibold text-ink leading-snug break-words">
+                                {u.targetText || (isStreaming ? "…" : "")}
+                                {isStreaming && Boolean(u.targetText) && (
+                                  <span className="inline-block w-1.5 h-5 bg-brand ml-1 align-middle animate-pulse rounded-xs" />
+                                )}
+                              </div>
+                            )}
+                          </div>
+
+                          <div className="shrink-0">
+                            {isStreaming && Boolean(u.targetText) ? (
+                              <span
+                                className="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse"
+                                aria-label={isEnZhMode ? "翻译中…" : "Transcribing…"}
+                              />
+                            ) : !isStreaming && u.targetText ? (
+                              <button
+                                type="button"
+                                disabled={isLoadingTgt}
+                                onClick={() => onSpeakLine(tgtKey, u.targetText, tgtLangForPlay)}
+                                title={
+                                  isPlayingTgt
+                                    ? "Stop audio"
+                                    : isTargetTib
+                                    ? "Play Tibetan"
+                                    : "Play translation"
+                                }
+                                aria-label={
+                                  isPlayingTgt
+                                    ? "Stop audio"
+                                    : isTargetTib
+                                    ? "Play Tibetan"
+                                    : "Play translation"
+                                }
+                                className={`w-9 h-9 rounded-full border flex items-center justify-center transition-colors cursor-pointer ${
+                                  isPlayingTgt
+                                    ? "bg-brand border-brand text-ink"
+                                    : "bg-paper border-border-subtle text-ink-muted hover:text-ink hover:border-ink"
+                                }`}
+                              >
+                                {isLoadingTgt ? (
+                                  <Loader2 size={14} className="animate-spin" />
+                                ) : isPlayingTgt ? (
+                                  <Square size={10} fill="currentColor" />
+                                ) : (
+                                  <Volume2 size={15} />
+                                )}
+                              </button>
+                            ) : null}
+                          </div>
+                        </div>
+                      )}
 
                       {isError && u.errorMsg && (
                         <div className="mt-2 text-[11px] font-semibold text-rose-700">

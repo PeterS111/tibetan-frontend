@@ -14,6 +14,7 @@ import {
   Award,
   ArrowLeftRight,
   Mic,
+  Radio,
 } from "lucide-react";
 import { useDevBypass } from "@/hooks/useDevBypass";
 import { SiteFooter } from "@/app/components/ui/SiteFooter";
@@ -115,23 +116,32 @@ export function WebDashboard({
                 href="/dashboard/ai-tutor?mode=translate"
                 className="group bg-ink hover:bg-ink-light text-white border border-ink hover:border-brand rounded-2xl px-4 py-3 shadow-2xs transition-all inline-flex items-center gap-3"
               >
-                <div className="w-9 h-9 rounded-xl bg-brand text-ink flex items-center justify-center shrink-0">
-                  <Mic size={17} />
+                <div className="w-10 h-10 rounded-xl bg-brand text-ink flex items-center justify-center shrink-0">
+                  <Radio size={18} />
                 </div>
                 <div className="min-w-0">
-                  <div className="text-xs font-bold text-white leading-tight flex items-center gap-1.5">
-                    <span>AI Translator</span>
-                    <ArrowLeftRight size={12} className="text-brand" />
-                  </div>
-                  <div className="text-[11px] text-brand mt-0.5 flex items-center gap-1">
-                    <span lang="bo" className="font-tibetan text-[13px] leading-none">
+                  <div className="flex items-center gap-2 leading-tight">
+                    <span className="font-serif text-sm font-medium text-white">
+                      AI Translator
+                    </span>
+                    <span
+                      lang="bo"
+                      className="font-tibetan text-[15px] text-brand leading-[1.4] font-normal"
+                    >
                       སྐད་སྒྱུར།
                     </span>
-                    <span>· Bilingual Voice AI</span>
+                  </div>
+                  <div className="flex items-center gap-1.5 mt-1">
+                    <span className="px-2 py-0.5 rounded-full bg-brand text-ink text-[10px] font-bold leading-tight">
+                      Live Text
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full bg-white/12 border border-white/20 text-white/90 text-[10px] font-semibold leading-tight">
+                      + Voice + AI
+                    </span>
                   </div>
                 </div>
                 <ArrowRight
-                  size={14}
+                  size={15}
                   className="text-brand transition-transform group-hover:translate-x-0.5 shrink-0"
                 />
               </Link>
