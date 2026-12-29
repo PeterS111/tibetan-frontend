@@ -1271,10 +1271,12 @@ export function OwnerAiUsageTab({
                             ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
                             : r.endpoint === "chat"
                             ? "bg-sky-50 text-sky-800 border border-sky-200"
+                            : r.endpoint === "live_transcribe"
+                            ? "bg-violet-50 text-violet-800 border border-violet-200"
                             : "bg-brand-light text-ink border border-brand/30"
                         }`}
                       >
-                        {r.endpoint}
+                        {r.endpoint === "live_transcribe" ? "Live Text" : r.endpoint}
                       </span>
                       {r.mode && <span className="text-[11px] text-ink-muted">{r.mode}</span>}
                     </td>

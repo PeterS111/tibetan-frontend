@@ -46,9 +46,12 @@ import {
   Clock,
   Keyboard,
   VolumeX,
+  Radio,
 } from "lucide-react";
 import { useDevBypass } from "@/hooks/useDevBypass";
 import { usePlatform } from "@/hooks/usePlatform";
+import { useLiveTranscriber } from "@/hooks/useLiveTranscriber";
+import LiveTranscriberPanel from "@/app/components/ai-tutor/LiveTranscriberPanel";
 import {
   applyAudioPlaybackRate,
   bindPlaybackRateGuards,
@@ -1054,6 +1057,7 @@ export default function AiTutorPage() {
 
   // Sub-tab inside Tutor + Translate dock state
   const [tutorSubtab, setTutorSubtab] = useState<TutorSubtab>("chat");
+  const [translatorSubMode, setTranslatorSubMode] = useState<"voice" | "live">("voice");
   const [translateKeyboardOpen, setTranslateKeyboardOpen] = useState<boolean>(false);
   const [translateDirectionMode, setTranslateDirectionMode] =
     useState<TranslateRecordDir>("auto");
@@ -1260,6 +1264,9 @@ export default function AiTutorPage() {
         if (p.inputKind && INPUT_KIND_CYCLE.some((k) => k.id === p.inputKind)) {
           setInputKind(p.inputKind);
         }
+        if (p.translatorSubMode === "voice" || p.translatorSubMode === "live") {
+          setTranslatorSubMode(p.translatorSubMode);
+        }
       }
     } catch {}
   }, []);
@@ -1298,6 +1305,7 @@ export default function AiTutorPage() {
       translateAutoSpeak,
       autoSendVoice,
       inputKind,
+      translatorSubMode,
     };
 
     if (typeof window !== "undefined") {
@@ -1347,6 +1355,7 @@ export default function AiTutorPage() {
     translateAutoSpeak,
     autoSendVoice,
     inputKind,
+    translatorSubMode,
     isDevUnlocked,
     user,
     getToken,
@@ -1365,6 +1374,26 @@ export default function AiTutorPage() {
       setAudioDevices(mics);
     } catch {}
   }, []);
+
+  // Continuous Voice-to-Text Live Transcriber hook
+  const liveTranscriber = useLiveTranscriber({
+    apiBaseUrl: process.env.NEXT_PUBLIC_API_URL || "",
+    getToken,
+    partnerLang: translatePartnerLang,
+    fallbackPartnerLang: autoDetectedPartnerLang,
+    direction: translateDirectionMode,
+    dialect,
+    chineseScript: translateChineseScript,
+    selectedMicId,
+    onDetectedPartnerLang: (pl) => {
+      if (isPartnerLang(pl)) setAutoDetectedPartnerLang(pl);
+    },
+    onConversationSaved: () => {
+      refreshConversations();
+    },
+    onQuotaExceeded: (msg) => setErrorBanner(msg),
+    onMicDevicesRefreshed: refreshMicrophones,
+  });
 
   const clearTtsCache = useCallback(() => {
     ttsCacheRef.current.forEach((url) => {
@@ -1490,6 +1519,23 @@ export default function AiTutorPage() {
 
         const conv = data?.conversation;
         const rawMsgs: ChatMessage[] = Array.isArray(data?.messages) ? data.messages : [];
+        const isLiveConv =
+          convId.startsWith("tr_live_") ||
+          String(conv?.title || "").trim().startsWith("[Live]");
+        if (isLiveConv) {
+          stopPlayback();
+          liveTranscriber.loadSavedLiveMessages(convId, rawMsgs);
+          setMode("translate");
+          setTranslatorSubMode("live");
+          if (conv?.dialect && DIALECT_OPTIONS.some((d) => d.id === conv.dialect)) {
+            setDialect(conv.dialect as DialectId);
+          }
+          setActiveGloss(null);
+          setExpandedEvalMsgIds({});
+          if (opts?.closeDrawer) setHistoryDrawerOpen(false);
+          return;
+        }
+        liveTranscriber.stopListening();
         const targetMode: ModeId = normalizeModeId(conv?.mode);
         const msgs: ChatMessage[] = rawMsgs.map((m) => {
           const normalizedMsgMode = normalizeModeId(m.msgMode || conv?.mode);
@@ -1592,6 +1638,9 @@ export default function AiTutorPage() {
       );
       if (res.ok) {
         setSavedConversations((prev) => prev.filter((c) => c.id !== conv.id));
+        if (liveTranscriber.sessionConvId === conv.id) {
+          liveTranscriber.clearSession();
+        }
         const convMode = normalizeModeId(conv.mode);
         if (convIdsRef.current[convMode] === conv.id) {
           updateModeMessages(convMode, () => []);
@@ -1716,6 +1765,9 @@ export default function AiTutorPage() {
             if (sp.inputKind && INPUT_KIND_CYCLE.some((k) => k.id === sp.inputKind)) {
               setInputKind(sp.inputKind);
             }
+            if (sp.translatorSubMode === "voice" || sp.translatorSubMode === "live") {
+              setTranslatorSubMode(sp.translatorSubMode);
+            }
           }
           prefsSyncedFromDbRef.current = true;
         } else {
@@ -1734,7 +1786,13 @@ export default function AiTutorPage() {
             !autoResumedRef.current &&
             (threadsRef.current[resolvedMode]?.length ?? 0) === 0
           ) {
-            const latestForMode = list.find((c) => normalizeModeId(c.mode) === resolvedMode);
+            const latestForMode = list.find(
+              (c) =>
+                normalizeModeId(c.mode) === resolvedMode &&
+                (resolvedMode !== "translate" ||
+                  (!c.id.startsWith("tr_live_") &&
+                    !String(c.title || "").trim().startsWith("[Live]")))
+            );
             if (latestForMode) {
               autoResumedRef.current = true;
               loadConversationById(latestForMode.id, { silent: true });
@@ -1781,6 +1839,7 @@ export default function AiTutorPage() {
   };
 
   const handleModeChange = (nextMode: ModeId) => {
+    liveTranscriber.stopListening();
     if (isRecording) stopRecording(true);
     stopPlayback();
     setMode(nextMode);
@@ -1789,8 +1848,43 @@ export default function AiTutorPage() {
     setCustomReadOpen(false);
   };
 
+  const handleTranslatorSubModeChange = (nextSub: "voice" | "live") => {
+    if (nextSub === translatorSubMode) return;
+    if (nextSub === "voice") {
+      liveTranscriber.stopListening();
+    } else {
+      if (isRecording) stopRecording(true);
+      stopPlayback();
+    }
+    setActiveGloss(null);
+    setErrorBanner(null);
+    setTranslatorSubMode(nextSub);
+  };
+
+  const handleSpeakLiveLine = useCallback(
+    (utteranceId: string, text: string, langCode: string) => {
+      liveTranscriber.pauseListening("Paused mic to play audio — tap Resume when ready.");
+      const mappedLang: "bo" | PartnerLang =
+        langCode === "bo" ? "bo" : isPartnerLang(langCode) ? langCode : "en";
+      speakTibetan(utteranceId, text, {
+        language: mappedLang,
+        slow: false,
+        msgId: utteranceId,
+        targetMode: "translate",
+      });
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [liveTranscriber.pauseListening, speakTibetan]
+  );
+
   const handleStartNewChat = (targetModeOverride?: ModeId) => {
     const targetMode = targetModeOverride ?? mode;
+    if (targetMode === "translate" && translatorSubMode === "live" && !targetModeOverride) {
+      stopPlayback();
+      liveTranscriber.clearSession();
+      setHistoryDrawerOpen(false);
+      return;
+    }
     chatReqIdRef.current += 1;
     if (chatAbortRef.current) {
       chatAbortRef.current.abort();
@@ -3171,6 +3265,7 @@ export default function AiTutorPage() {
   ) => {
     if (isRecording || isTranscribing || isTranslating || isSending || evaluatingMsgId) return;
 
+    liveTranscriber.stopListening();
     setErrorBanner(null);
     stopPlayback();
 
@@ -3358,7 +3453,10 @@ export default function AiTutorPage() {
   const activeInputKindObj =
     INPUT_KIND_CYCLE.find((k) => k.id === inputKind) || INPUT_KIND_CYCLE[0];
   const learnerFirstName = user?.firstName || "Scholar";
-  const hasActiveConversation = activeMessages.length > 0;
+  const hasActiveConversation =
+    mode === "translate" && translatorSubMode === "live"
+      ? liveTranscriber.utterances.length > 0
+      : activeMessages.length > 0;
   const showFullDeeperGrid = (!isNative && !hasActiveConversation) || deeperExpanded;
 
   const activeDialectGroup = dialectGroupOf(dialect);
@@ -3643,99 +3741,159 @@ export default function AiTutorPage() {
       {/* Compact Language Pair Bar (Translate) OR Mode Description Strip (Tutor) */}
       <div className="shrink-0 px-3 sm:px-6 pt-2 pb-1">
         {mode === "translate" ? (
-          <div className="max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-1.5">
-            <div className="inline-flex items-center gap-1 bg-surface border border-border-subtle rounded-full p-1 shadow-2xs">
-              <span className="px-2.5 py-1 rounded-full bg-paper text-ink text-xs font-bold inline-flex items-center gap-1">
-                {isEnZhMode ? (
-                  <span>English</span>
-                ) : (
-                  <span lang="bo" className="font-tibetan text-[15px] leading-none font-normal">
-                    བོད་སྐད།
-                  </span>
-                )}
-              </span>
+          <div className="max-w-4xl mx-auto space-y-1.5 sm:space-y-0 sm:flex sm:flex-wrap sm:items-center sm:justify-between sm:gap-2">
+            {/* 2-Pill Translator Sub-Mode Switcher: Voice vs Live Text */}
+            <div className="grid grid-cols-2 sm:inline-flex items-center gap-1 bg-surface border border-border-subtle rounded-full p-1 shadow-2xs w-full sm:w-auto">
               <button
                 type="button"
-                onClick={() =>
-                  setTranslateDirectionMode((prev) =>
-                    prev === "auto"
-                      ? "bo_to_partner"
-                      : prev === "bo_to_partner" || prev === "bo_to_en"
-                      ? "partner_to_bo"
-                      : "auto"
-                  )
-                }
-                title={
-                  isEnZhMode
-                    ? "Cycle direction: Auto ↔ / EN → 中文 / 中文 → EN"
-                    : "Cycle direction: Auto ↔ / Tibetan → Partner / Partner → Tibetan"
-                }
-                className="px-2 py-1 rounded-full bg-brand-light hover:bg-brand text-ink text-[11px] font-bold transition-colors cursor-pointer inline-flex items-center gap-1"
+                onClick={() => handleTranslatorSubModeChange("voice")}
+                className={`inline-flex items-center justify-center gap-1.5 px-3 min-h-[40px] sm:min-h-[34px] rounded-full text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                  translatorSubMode === "voice"
+                    ? "bg-ink text-white shadow-2xs"
+                    : "text-ink-muted hover:text-ink"
+                }`}
               >
-                <span>
-                  {translateDirectionMode === "bo_to_partner" ||
-                  translateDirectionMode === "bo_to_en"
-                    ? "→"
-                    : translateDirectionMode === "partner_to_bo" ||
-                      translateDirectionMode === "en_to_bo"
-                    ? "←"
-                    : "⇄"}
+                <Volume2 size={13} className="shrink-0" />
+                <span lang="bo" className="font-tibetan text-[13px] font-normal leading-[1.5]">
+                  སྐད་ཐོག
                 </span>
-                <span className="hidden sm:inline text-[10px]">
-                  {translateDirectionMode === "auto" ? "Auto" : ""}
-                </span>
+                <span>· Voice</span>
               </button>
-              <select
-                value={translatePartnerLang}
-                onChange={(e) => {
-                  const nextLang = e.target.value;
-                  if (isPartnerLangPref(nextLang)) {
-                    setTranslatePartnerLang(nextLang);
-                    setActiveGloss(null);
-                  }
-                }}
-                aria-label="Choose partner translation language"
-                className="bg-transparent hover:bg-paper rounded-full pl-2 pr-2 py-1 text-xs font-bold text-ink focus:outline-none cursor-pointer"
+              <button
+                type="button"
+                onClick={() => handleTranslatorSubModeChange("live")}
+                className={`inline-flex items-center justify-center gap-1.5 px-3 min-h-[40px] sm:min-h-[34px] rounded-full text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                  translatorSubMode === "live"
+                    ? "bg-brand text-ink shadow-2xs"
+                    : "text-ink-muted hover:text-ink"
+                }`}
               >
-                <optgroup label="Tibetan Pairs">
-                  <option value="auto">✨ Auto (All 8)</option>
-                  {PARTNER_LANG_ORDER.map((pl) => {
-                    const cfg = PARTNER_LANGS[pl];
-                    return (
-                      <option key={pl} value={pl}>
-                        {cfg.native}
-                        {cfg.native !== cfg.name ? ` · ${cfg.name}` : ""}
-                      </option>
-                    );
-                  })}
-                </optgroup>
-                <optgroup label="Direct (Ultra-Fast)">
-                  <option value="en_zh">中文 · Fast EN ↔ 中文</option>
-                </optgroup>
-              </select>
-              {translatePartnerLang === "auto" && (
-                <span
-                  className="px-2 py-0.5 rounded-full bg-brand-light text-brand-dark text-[10px] font-bold shrink-0"
-                  title="Currently detected partner language for Tibetan replies"
-                >
-                  → {activePartnerCfg.native}
+                <Radio
+                  size={13}
+                  className={`shrink-0 ${
+                    liveTranscriber.status === "listening" ? "animate-pulse text-emerald-700" : ""
+                  }`}
+                />
+                <span lang="bo" className="font-tibetan text-[13px] font-normal leading-[1.5]">
+                  ཐད་ཀའི་ཡི་གེ
                 </span>
-              )}
+                <span>· Live Text</span>
+                {liveTranscriber.status === "listening" && (
+                  <span className="w-2 h-2 rounded-full bg-emerald-600 animate-pulse shrink-0" />
+                )}
+              </button>
             </div>
 
-            <button
-              type="button"
-              onClick={() => setTranslateAutoSpeak((v) => !v)}
-              title={translateAutoSpeak ? "Turn auto-speak off" : "Turn auto-speak on"}
-              className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full border text-[11px] font-bold transition-colors cursor-pointer ${
-                translateAutoSpeak
-                  ? "bg-brand-light border-brand/40 text-ink"
-                  : "bg-surface border-border-subtle text-ink-muted"
-              }`}
-            >
-              {translateAutoSpeak ? <Volume2 size={12} /> : <VolumeX size={12} />}
-              <span>{translateAutoSpeak ? "Auto-speak" : "Muted"}</span>
-            </button>
+            <div className="flex flex-wrap items-center justify-between gap-1.5 sm:flex-1 sm:justify-end">
+              <div className="inline-flex items-center gap-1 bg-surface border border-border-subtle rounded-full p-1 shadow-2xs min-w-0 max-w-full">
+                <span className="px-2.5 py-1 rounded-full bg-paper text-ink text-xs font-bold inline-flex items-center gap-1 shrink-0">
+                  {isEnZhMode ? (
+                    <span>English</span>
+                  ) : (
+                    <span lang="bo" className="font-tibetan text-[15px] leading-none font-normal">
+                      བོད་སྐད།
+                    </span>
+                  )}
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setTranslateDirectionMode((prev) =>
+                      prev === "auto"
+                        ? "bo_to_partner"
+                        : prev === "bo_to_partner" || prev === "bo_to_en"
+                        ? "partner_to_bo"
+                        : "auto"
+                    )
+                  }
+                  title={
+                    isEnZhMode
+                      ? "Cycle direction: Auto ↔ / EN → 中文 / 中文 → EN"
+                      : "Cycle direction: Auto ↔ / Tibetan → Partner / Partner → Tibetan"
+                  }
+                  className="px-2 py-1 rounded-full bg-brand-light hover:bg-brand text-ink text-[11px] font-bold transition-colors cursor-pointer inline-flex items-center gap-1 shrink-0"
+                >
+                  <span>
+                    {translateDirectionMode === "bo_to_partner" ||
+                    translateDirectionMode === "bo_to_en"
+                      ? "→"
+                      : translateDirectionMode === "partner_to_bo" ||
+                        translateDirectionMode === "en_to_bo"
+                      ? "←"
+                      : "⇄"}
+                  </span>
+                  <span className="hidden sm:inline text-[10px]">
+                    {translateDirectionMode === "auto" ? "Auto" : ""}
+                  </span>
+                </button>
+                <select
+                  value={translatePartnerLang}
+                  onChange={(e) => {
+                    const nextLang = e.target.value;
+                    if (isPartnerLangPref(nextLang)) {
+                      setTranslatePartnerLang(nextLang);
+                      setActiveGloss(null);
+                    }
+                  }}
+                  aria-label="Choose partner translation language"
+                  className="bg-transparent hover:bg-paper rounded-full pl-2 pr-2 py-1 text-xs font-bold text-ink focus:outline-none cursor-pointer min-w-0 max-w-[140px] sm:max-w-none"
+                >
+                  <optgroup label="Tibetan Pairs">
+                    <option value="auto">✨ Auto (All 8)</option>
+                    {PARTNER_LANG_ORDER.map((pl) => {
+                      const cfg = PARTNER_LANGS[pl];
+                      return (
+                        <option key={pl} value={pl}>
+                          {cfg.native}
+                          {cfg.native !== cfg.name ? ` · ${cfg.name}` : ""}
+                        </option>
+                      );
+                    })}
+                  </optgroup>
+                  <optgroup label="Direct (Ultra-Fast)">
+                    <option value="en_zh">中文 · Fast EN ↔ 中文</option>
+                  </optgroup>
+                </select>
+                {translatePartnerLang === "auto" && (
+                  <span
+                    className="px-2 py-0.5 rounded-full bg-brand-light text-brand-dark text-[10px] font-bold shrink-0"
+                    title="Currently detected partner language for Tibetan replies"
+                  >
+                    → {activePartnerCfg.native}
+                  </span>
+                )}
+              </div>
+
+              {translatorSubMode === "live" ? (
+                <button
+                  type="button"
+                  onClick={() => setShowPhonetics((v) => !v)}
+                  title={showPhonetics ? "Hide phonetics / pinyin" : "Show phonetics / pinyin"}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[36px] rounded-full border text-[11px] font-bold transition-colors cursor-pointer shrink-0 ${
+                    showPhonetics
+                      ? "bg-brand-light border-brand/40 text-ink"
+                      : "bg-surface border-border-subtle text-ink-muted"
+                  }`}
+                >
+                  <span className="font-serif text-xs leading-none">Aa</span>
+                  <span>Phonetics</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setTranslateAutoSpeak((v) => !v)}
+                  title={translateAutoSpeak ? "Turn auto-speak off" : "Turn auto-speak on"}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[36px] rounded-full border text-[11px] font-bold transition-colors cursor-pointer shrink-0 ${
+                    translateAutoSpeak
+                      ? "bg-brand-light border-brand/40 text-ink"
+                      : "bg-surface border-border-subtle text-ink-muted"
+                  }`}
+                >
+                  {translateAutoSpeak ? <Volume2 size={12} /> : <VolumeX size={12} />}
+                  <span>{translateAutoSpeak ? "Auto-speak" : "Muted"}</span>
+                </button>
+              )}
+            </div>
           </div>
         ) : (
           <div className="max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
@@ -3848,8 +4006,23 @@ export default function AiTutorPage() {
       )}
 
       {/* ====================================================================
-          2. SCROLLABLE STAGE (PER-MODE STARTER CARDS OR ACTIVE CONVERSATION)
+          2. SCROLLABLE STAGE (LIVE TEXT PANEL OR VOICE-TO-VOICE / TUTOR STAGE)
       ==================================================================== */}
+      {mode === "translate" && translatorSubMode === "live" ? (
+        <LiveTranscriberPanel
+          live={liveTranscriber}
+          partnerLangPref={translatePartnerLang}
+          activePartnerCfg={activePartnerCfg}
+          partnerLangsMap={PARTNER_LANGS}
+          isEnZhMode={isEnZhMode}
+          directionMode={translateDirectionMode}
+          showPhonetics={showPhonetics}
+          playingKey={playingKey}
+          loadingAudioKey={loadingAudioKey}
+          onSpeakLine={handleSpeakLiveLine}
+        />
+      ) : (
+      <>
       <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar px-3 sm:px-6 py-3">
         <div className="max-w-4xl mx-auto">
           {loadingConvId ? (
@@ -5352,6 +5525,8 @@ export default function AiTutorPage() {
           )}
         </div>
       </footer>
+      </>
+      )}
 
       {/* ====================================================================
           4. CONVERSATION HISTORY SLIDE-OVER DRAWER (SYNCED WITH SUPABASE)
@@ -5427,7 +5602,10 @@ export default function AiTutorPage() {
                 filteredHistory.map((conv) => {
                   const convNormMode = normalizeModeId(conv.mode);
                   const isActiveConv =
-                    convIdsByMode[convNormMode] === conv.id && mode === convNormMode;
+                    mode === convNormMode &&
+                    (convNormMode === "translate" && translatorSubMode === "live"
+                      ? liveTranscriber.sessionConvId === conv.id
+                      : convIdsByMode[convNormMode] === conv.id);
                   const isEditing = editingConvId === conv.id;
                   const isLoadingThis = loadingConvId === conv.id;
                   const modeLabel = MODE_MAP[convNormMode]?.label || conv.mode || "Chat";
