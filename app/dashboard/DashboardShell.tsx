@@ -2,10 +2,10 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { UserButton, useUser, useAuth, useClerk } from "@clerk/clerk-react";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, Suspense } from "react";
 import {
   LayoutDashboard,
   Settings,
@@ -34,6 +34,15 @@ import { usePlatform } from "@/hooks/usePlatform";
 import { useTimeTracker } from "@/hooks/useTimeTracker";
 import { DevBypassProvider, useDevBypass } from "@/hooks/useDevBypass";
 
+function ShellSearchModeSync({ onMode }: { onMode: (m: string) => void }) {
+  const searchParams = useSearchParams();
+  const modeParam = searchParams.get("mode") || "";
+  useEffect(() => {
+    onMode(modeParam);
+  }, [modeParam, onMode]);
+  return null;
+}
+
 function DashboardShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -44,6 +53,7 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
 
   const [profile, setProfile] = useState<any>(null);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [aiModeParam, setAiModeParam] = useState<string>("");
 
   const { isNative, isCapacitor, isReady } = usePlatform();
   useTimeTracker();
@@ -143,7 +153,7 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
           href: "/dashboard/ai-tutor?mode=translate",
           icon: ArrowLeftRight,
         },
-        { name: "AI Tutor", href: "/dashboard/ai-tutor", icon: Sparkles },
+        { name: "AI Tutor", href: "/dashboard/ai-tutor?mode=tutor", icon: Sparkles },
       ]
     : [];
 
@@ -173,6 +183,12 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
         pathname.startsWith("/dashboard/certificate/")
       );
     }
+    if (href.startsWith("/dashboard/ai-tutor")) {
+      if (!pathname?.startsWith("/dashboard/ai-tutor")) return false;
+      return href.includes("mode=translate")
+        ? aiModeParam === "translate"
+        : aiModeParam !== "translate";
+    }
     return pathname === href || pathname.startsWith(`${href}/`);
   };
 
@@ -201,6 +217,9 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
 
     return (
       <div className="flex flex-col h-[100dvh] w-full max-w-[100vw] overflow-hidden bg-paper text-ink font-sans">
+        <Suspense fallback={null}>
+          <ShellSearchModeSync onMode={setAiModeParam} />
+        </Suspense>
         <main
           className={`flex-1 w-full max-w-[100vw] bg-paper ${
             isAiTutorPage
@@ -551,6 +570,9 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
                 }`
           }`}
         >
+          <Suspense fallback={null}>
+            <ShellSearchModeSync onMode={setAiModeParam} />
+          </Suspense>
           {children}
         </div>
       </main>

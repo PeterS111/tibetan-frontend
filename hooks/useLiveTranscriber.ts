@@ -18,9 +18,7 @@ export interface LiveUtterance {
   sourceLang: string;
   targetLang: string;
   sourceText: string;
-  sourcePhonetic: string;
   targetText: string;
-  targetPhonetic: string;
   partnerLang: string;
   errorMsg?: string;
 }
@@ -459,8 +457,6 @@ export function useLiveTranscriber(options: UseLiveTranscriberOptions) {
               targetLang: String(evt.target_lang || prev.targetLang || ""),
               sourceText: String(evt.source_text ?? prev.sourceText),
               targetText: String(evt.target_text ?? prev.targetText),
-              sourcePhonetic: String(evt.source_phonetic ?? prev.sourcePhonetic),
-              targetPhonetic: String(evt.target_phonetic ?? prev.targetPhonetic),
             }));
           } else if (evType === "empty") {
             finalized = true;
@@ -487,9 +483,7 @@ export function useLiveTranscriber(options: UseLiveTranscriberOptions) {
               sourceLang: String(u.source_lang || prev.sourceLang),
               targetLang: String(u.target_lang || prev.targetLang),
               sourceText: String(u.source_text || prev.sourceText),
-              sourcePhonetic: String(u.source_phonetic || ""),
               targetText: String(u.target_text || prev.targetText),
-              targetPhonetic: String(u.target_phonetic || ""),
               partnerLang: resolvedPartner || prev.partnerLang,
             }));
             opts.onConversationSaved?.();
@@ -585,9 +579,7 @@ export function useLiveTranscriber(options: UseLiveTranscriberOptions) {
       sourceLang: "",
       targetLang: "",
       sourceText: "",
-      sourcePhonetic: "",
       targetText: "",
-      targetPhonetic: "",
       partnerLang: opts.partnerLang === "auto" ? opts.fallbackPartnerLang : opts.partnerLang,
     };
 
@@ -1041,19 +1033,14 @@ export function useLiveTranscriber(options: UseLiveTranscriberOptions) {
               isEnZh ? "en_zh" : sLang === "bo" ? tLang || "en" : sLang || "en";
 
             const sourceText = cur.tibetan || "";
-            const sourcePhonetic = cur.phonetic || "";
             let targetText = "";
-            let targetPhonetic = "";
 
             if (isEnZh) {
               targetText = tLang === "zh" ? next.tibetan || "" : next.english || "";
-              targetPhonetic = tLang === "zh" ? next.phonetic || "" : "";
             } else if (tLang === "bo") {
               targetText = next.tibetan || "";
-              targetPhonetic = next.phonetic || "";
             } else {
               targetText = next.english || "";
-              targetPhonetic = tLang === "zh" ? next.phonetic || "" : "";
             }
 
             const ts = next.createdAt ? Date.parse(next.createdAt) : Date.now();
@@ -1068,9 +1055,7 @@ export function useLiveTranscriber(options: UseLiveTranscriberOptions) {
               sourceLang: sLang,
               targetLang: tLang,
               sourceText,
-              sourcePhonetic,
               targetText,
-              targetPhonetic,
               partnerLang: partnerCode,
             });
             i += 1;

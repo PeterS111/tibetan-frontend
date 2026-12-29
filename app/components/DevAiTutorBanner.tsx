@@ -13,7 +13,7 @@ export function DevAiTutorBanner({ className }: { className?: string }) {
 
   return (
     <Link
-      href="/dashboard/ai-tutor"
+      href="/dashboard/ai-tutor?mode=tutor"
       className={twMerge(
         "block bg-surface border border-brand/50 rounded-[1.5rem] p-4 sm:p-5 shadow-sm hover:border-ink hover:shadow-md transition-all active:scale-[0.99] group relative overflow-hidden",
         className

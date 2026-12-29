@@ -22,17 +22,14 @@ interface PartnerLangMetaLite {
   id: string;
   name: string;
   native: string;
-  tibetan?: string;
 }
 
 interface LiveTranscriberPanelProps {
   live: LiveTranscriberController;
   partnerLangPref: string;
   activePartnerCfg: PartnerLangMetaLite;
-  partnerLangsMap: Partial<Record<string, PartnerLangMetaLite>>;
   isEnZhMode: boolean;
   directionMode: string;
-  showPhonetics: boolean;
   playingKey: string | null;
   loadingAudioKey: string | null;
   onSpeakLine: (utteranceId: string, text: string, langCode: string) => void;
@@ -56,10 +53,8 @@ export default function LiveTranscriberPanel({
   live,
   partnerLangPref,
   activePartnerCfg,
-  partnerLangsMap,
   isEnZhMode,
   directionMode,
-  showPhonetics,
   playingKey,
   loadingAudioKey,
   onSpeakLine,
@@ -98,28 +93,12 @@ export default function LiveTranscriberPanel({
     el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
   };
 
-  const renderLangLabel = (code: string) => {
-    if (code === "bo") {
-      return (
-        <span lang="bo" className="font-tibetan text-[13px] leading-[1.6] font-normal">
-          བོད་སྐད།
-        </span>
-      );
-    }
-    if (code === "zh") return <span>中文</span>;
-    if (code === "en") return <span>English</span>;
-    const cfg = partnerLangsMap[code];
-    return <span>{cfg ? cfg.native : code.toUpperCase()}</span>;
-  };
-
   const handleCopyTranscript = async () => {
     const done = live.utterances.filter((u) => u.status === "done" || u.targetText);
     if (done.length === 0) return;
     const lines = done.map((u) => {
       const t = formatTimeHHMM(u.createdAt);
-      const srcPh = u.sourcePhonetic ? ` (${u.sourcePhonetic})` : "";
-      const tgtPh = u.targetPhonetic ? ` (${u.targetPhonetic})` : "";
-      return `[${t}] ${u.sourceLang.toUpperCase()}: ${u.sourceText}${srcPh}\n→ ${u.targetLang.toUpperCase()}: ${u.targetText}${tgtPh}`;
+      return `[${t}] ${u.sourceText}\n${u.targetText}`;
     });
     try {
       await navigator.clipboard.writeText(lines.join("\n\n"));
@@ -240,10 +219,14 @@ export default function LiveTranscriberPanel({
                 </div>
               </div>
             ) : (
-              <div className="space-y-3 pb-4">
+              <div className="space-y-2.5 pb-4">
                 {live.utterances.map((u) => {
-                  const isTargetTib = u.targetLang === "bo";
-                  const isSourceTib = u.sourceLang === "bo";
+                  const isSourceTib =
+                    u.sourceLang === "bo" ||
+                    (!u.sourceLang && /[\u0F00-\u0FFF]/.test(u.sourceText));
+                  const isTargetTib =
+                    u.targetLang === "bo" ||
+                    (!u.targetLang && /[\u0F00-\u0FFF]/.test(u.targetText));
                   const isStreaming = u.status === "streaming";
                   const isError = u.status === "error";
                   const langForPlay = u.targetLang || "bo";
@@ -254,7 +237,7 @@ export default function LiveTranscriberPanel({
                   return (
                     <article
                       key={u.seq}
-                      className={`bg-surface border rounded-[20px] px-4 py-3.5 sm:px-5 sm:py-4 shadow-sm transition-colors ${
+                      className={`bg-surface border rounded-[18px] px-4 py-3 sm:px-5 sm:py-3.5 shadow-sm transition-colors ${
                         isStreaming
                           ? "border-brand/70 bg-surface"
                           : isError
@@ -262,129 +245,90 @@ export default function LiveTranscriberPanel({
                           : "border-border-subtle"
                       }`}
                     >
-                      {/* Direction & Status / On-Demand Audio Header */}
-                      <div className="flex items-center justify-between gap-2 mb-1.5">
-                        <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-brand-dark min-w-0">
-                          {u.sourceLang && u.targetLang ? (
-                            <>
-                              {renderLangLabel(u.sourceLang)}
-                              <span className="text-ink-muted">→</span>
-                              {renderLangLabel(u.targetLang)}
-                            </>
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex-1 min-w-0">
+                          {/* 1. Spoken Text First */}
+                          {isSourceTib ? (
+                            <div
+                              lang="bo"
+                              className="font-tibetan text-[22px] sm:text-[25px] leading-[1.9] text-ink/85 break-words"
+                            >
+                              {u.sourceText || (isStreaming ? "…" : "")}
+                              {isStreaming && !u.targetText && (
+                                <span className="inline-block w-1.5 h-5 bg-brand ml-1 align-middle animate-pulse rounded-xs" />
+                              )}
+                            </div>
                           ) : (
-                            <span className="text-ink-muted">Detecting language…</span>
+                            <div className="text-[15px] sm:text-lg text-ink/85 leading-snug break-words">
+                              {u.sourceText || (isStreaming ? "…" : "")}
+                              {isStreaming && !u.targetText && (
+                                <span className="inline-block w-1.5 h-4 bg-brand ml-1 align-middle animate-pulse rounded-xs" />
+                              )}
+                            </div>
+                          )}
+
+                          {/* 2. Translation Underneath */}
+                          {(Boolean(u.targetText) || (isStreaming && Boolean(u.sourceText))) && (
+                            <div className="mt-1.5 pt-1.5 border-t border-border-subtle/70">
+                              {isTargetTib ? (
+                                <div
+                                  lang="bo"
+                                  className="font-tibetan text-[25px] sm:text-[30px] leading-[1.9] text-ink break-words"
+                                >
+                                  {u.targetText || (isStreaming ? "…" : "")}
+                                  {isStreaming && Boolean(u.targetText) && (
+                                    <span className="inline-block w-1.5 h-5 bg-brand ml-1 align-middle animate-pulse rounded-xs" />
+                                  )}
+                                </div>
+                              ) : (
+                                <div className="text-lg sm:text-xl font-semibold text-ink leading-snug break-words">
+                                  {u.targetText || (isStreaming ? "…" : "")}
+                                  {isStreaming && Boolean(u.targetText) && (
+                                    <span className="inline-block w-1.5 h-5 bg-brand ml-1 align-middle animate-pulse rounded-xs" />
+                                  )}
+                                </div>
+                              )}
+                            </div>
                           )}
                         </div>
 
-                        <div className="flex items-center gap-1.5 shrink-0">
+                        {/* Right: Streaming dot OR on-demand Speaker replay button */}
+                        <div className="shrink-0">
                           {isStreaming ? (
-                            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700">
-                              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                              <span>{isEnZhMode ? "翻译中…" : "Transcribing…"}</span>
-                            </span>
-                          ) : (
-                            <>
-                              <span className="text-[11px] text-ink-muted">
-                                {formatTimeHHMM(u.createdAt)}
-                              </span>
-                              {u.targetText && (
-                                <button
-                                  type="button"
-                                  disabled={isLoadingThis}
-                                  onClick={() => onSpeakLine(u.id, u.targetText, langForPlay)}
-                                  title={
-                                    isPlayingThis
-                                      ? "Stop audio"
-                                      : "Listen to this line (pauses live mic)"
-                                  }
-                                  aria-label={
-                                    isPlayingThis ? "Stop audio" : "Listen to this line"
-                                  }
-                                  className={`w-9 h-9 rounded-full border flex items-center justify-center transition-colors cursor-pointer ${
-                                    isPlayingThis
-                                      ? "bg-brand border-brand text-ink"
-                                      : "bg-paper border-border-subtle text-ink-muted hover:text-ink hover:border-ink"
-                                  }`}
-                                >
-                                  {isLoadingThis ? (
-                                    <Loader2 size={14} className="animate-spin" />
-                                  ) : isPlayingThis ? (
-                                    <Square size={10} fill="currentColor" />
-                                  ) : (
-                                    <Volume2 size={15} />
-                                  )}
-                                </button>
+                            <span
+                              className="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse mt-2"
+                              aria-label={isEnZhMode ? "翻译中…" : "Transcribing…"}
+                            />
+                          ) : u.targetText ? (
+                            <button
+                              type="button"
+                              disabled={isLoadingThis}
+                              onClick={() => onSpeakLine(u.id, u.targetText, langForPlay)}
+                              title={
+                                isPlayingThis
+                                  ? "Stop audio"
+                                  : "Listen to translation (pauses live mic)"
+                              }
+                              aria-label={
+                                isPlayingThis ? "Stop audio" : "Listen to translation"
+                              }
+                              className={`w-9 h-9 rounded-full border flex items-center justify-center transition-colors cursor-pointer ${
+                                isPlayingThis
+                                  ? "bg-brand border-brand text-ink"
+                                  : "bg-paper border-border-subtle text-ink-muted hover:text-ink hover:border-ink"
+                              }`}
+                            >
+                              {isLoadingThis ? (
+                                <Loader2 size={14} className="animate-spin" />
+                              ) : isPlayingThis ? (
+                                <Square size={10} fill="currentColor" />
+                              ) : (
+                                <Volume2 size={15} />
                               )}
-                            </>
-                          )}
+                            </button>
+                          ) : null}
                         </div>
                       </div>
-
-                      {/* Primary Translation Block */}
-                      {isTargetTib ? (
-                        <div>
-                          <div
-                            lang="bo"
-                            className="font-tibetan text-[26px] sm:text-[32px] leading-[1.95] text-ink break-words"
-                          >
-                            {u.targetText || (isStreaming ? "…" : "")}
-                            {isStreaming && (
-                              <span className="inline-block w-1.5 h-5 bg-brand ml-1 align-middle animate-pulse rounded-xs" />
-                            )}
-                          </div>
-                          {showPhonetics && u.targetPhonetic && (
-                            <div className="text-sm sm:text-[15px] text-ink-light mt-0.5 leading-snug">
-                              {u.targetPhonetic}
-                            </div>
-                          )}
-                        </div>
-                      ) : (
-                        <div>
-                          <div className="text-lg sm:text-2xl font-semibold text-ink leading-snug break-words">
-                            {u.targetText || (isStreaming ? "…" : "")}
-                            {isStreaming && (
-                              <span className="inline-block w-1.5 h-5 bg-brand ml-1 align-middle animate-pulse rounded-xs" />
-                            )}
-                          </div>
-                          {showPhonetics && u.targetPhonetic && (
-                            <div className="text-xs sm:text-sm text-ink-light italic mt-0.5 leading-snug">
-                              {u.targetPhonetic}
-                            </div>
-                          )}
-                        </div>
-                      )}
-
-                      {/* Verbatim Source Transcript */}
-                      {u.sourceText && (
-                        <div className="mt-2.5 pt-2 border-t border-border-subtle/80">
-                          {isSourceTib ? (
-                            <>
-                              <div
-                                lang="bo"
-                                className="font-tibetan text-[20px] sm:text-[22px] leading-[1.85] text-ink-muted break-words"
-                              >
-                                {u.sourceText}
-                              </div>
-                              {showPhonetics && u.sourcePhonetic && (
-                                <div className="text-xs text-ink-muted/85 mt-0.5 leading-snug">
-                                  {u.sourcePhonetic}
-                                </div>
-                              )}
-                            </>
-                          ) : (
-                            <>
-                              <div className="text-xs sm:text-sm text-ink-muted leading-relaxed break-words">
-                                {u.sourceText}
-                              </div>
-                              {showPhonetics && u.sourcePhonetic && (
-                                <div className="text-[11px] sm:text-xs text-ink-muted/80 italic mt-0.5 leading-snug">
-                                  {u.sourcePhonetic}
-                                </div>
-                              )}
-                            </>
-                          )}
-                        </div>
-                      )}
 
                       {isError && u.errorMsg && (
                         <div className="mt-2 text-[11px] font-semibold text-rose-700">

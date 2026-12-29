@@ -398,7 +398,7 @@ export function MobileHome({
       {/* Card V — AI Tutor (Strictly Developer Access Only) */}
       {!isChecking && isDevUnlocked && (
         <Link
-          href="/dashboard/ai-tutor"
+          href="/dashboard/ai-tutor?mode=tutor"
           className="mb-4 bg-ink text-white rounded-2xl p-4 border border-ink shadow-sm active:scale-[0.98] transition-transform flex items-center justify-between gap-3 relative overflow-hidden"
         >
           <div className="flex items-center gap-3 min-w-0">
@@ -421,7 +421,7 @@ export function MobileHome({
                 སློབ་སྟོན་པ།
               </div>
               <div className="text-[11px] text-white/75 truncate">
-                Translate, Chat, Read &amp; Ask with Gen-la
+                Chat, Scenes, Read &amp; Ask with Gen-la
               </div>
             </div>
           </div>

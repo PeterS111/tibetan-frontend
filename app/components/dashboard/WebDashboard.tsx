@@ -31,7 +31,7 @@ import {
 } from "@/app/lib/hubProgress";
 import { CULTURAL_LIST_PROGRESS_EVENT } from "@/app/lib/culturalProgress";
 
-const AI_TUTOR_CHIPS = ["AI Translator", "Gen-la Tutor", "Bilingual Voice", "Pronunciation"];
+const AI_TUTOR_CHIPS = ["Chat with Gen-la", "Role-Play Scenes", "Read & Drills", "Grammar Q&A"];
 
 interface WebDashboardProps {
   modules: any[];
@@ -487,9 +487,9 @@ export function WebDashboard({
 
                 <p className="mt-2.5 max-w-2xl text-xs sm:text-sm text-white/80 leading-relaxed">
                   Practice with{" "}
-                  <span className="text-white font-semibold">Gen-la</span> — use
-                  the bilingual voice AI translator, open conversation, reading
-                  and pronunciation feedback, or grammar Q&amp;A.
+                  <span className="text-white font-semibold">Gen-la</span> — open
+                  conversation, role-play scenes, reading and pronunciation
+                  feedback, or grammar &amp; culture Q&amp;A.
                 </p>
               </div>
 
@@ -517,18 +517,8 @@ export function WebDashboard({
 
                 <div className="pt-3 border-t border-white/10 flex flex-wrap items-center gap-2.5">
                   <Link
-                    href="/dashboard/ai-tutor?mode=translate"
-                    className="inline-flex items-center justify-center gap-2 rounded-full bg-brand hover:bg-brand-dark text-ink px-4 py-2 text-xs font-bold transition-colors"
-                  >
-                    <Mic size={14} />
-                    <span>Open AI Translator ·</span>
-                    <span lang="bo" className="font-tibetan text-[14px] leading-none font-normal">
-                      སྐད་སྒྱུར།
-                    </span>
-                  </Link>
-                  <Link
-                    href="/dashboard/ai-tutor"
-                    className="inline-flex items-center justify-center gap-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white border border-white/20 px-4 py-2 text-xs font-bold transition-colors"
+                    href="/dashboard/ai-tutor?mode=tutor"
+                    className="inline-flex items-center justify-center gap-2 rounded-full bg-brand hover:bg-brand-dark text-ink px-5 py-2.5 text-xs font-bold transition-colors"
                   >
                     <span>Open AI Tutor</span>
                     <ArrowRight size={13} />
