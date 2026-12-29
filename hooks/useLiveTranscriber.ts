@@ -81,6 +81,19 @@ function makeLiveMsgId(prefix: string): string {
   return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
 }
 
+function formatLiveBilingualMsg(
+  tibetan: string,
+  english: string,
+  isEnZh: boolean,
+  chinese?: string
+): string {
+  if (isEnZh) {
+    return `${chinese || english}\n${english}`;
+  }
+  if (/[\u0F00-\u0FFF]/.test(english)) return english;
+  return `${tibetan}\n${english}`;
+}
+
 // Inline Blob AudioWorklet: box-average downsamples hardware rate -> 16 kHz Int16
 // in 512-sample (32 ms) frames with per-frame RMS.
 const PCM_WORKLET_CODE = `
@@ -352,6 +365,7 @@ export function useLiveTranscriber(options: UseLiveTranscriberOptions) {
   const runChunkUpload = useCallback(
     async (job: { seq: number; wavBlob: Blob; leadId: string; assistantId: string }) => {
       const opts = optionsRef.current;
+      const isEnZh = opts.partnerLang === "en_zh";
       const controller = new AbortController();
       activeAbortsRef.current.add(controller);
 
@@ -360,9 +374,8 @@ export function useLiveTranscriber(options: UseLiveTranscriberOptions) {
 
       try {
         const token = await opts.getToken();
-        if (!token) throw new Error("Authentication unavailable.");
+        if (!token) throw new Error("Authentication unavailable. Please sign in again.");
 
-        const isEnZh = opts.partnerLang === "en_zh";
         const normalizedDir = isEnZh
           ? opts.direction === "bo_to_en" || opts.direction === "bo_to_partner"
             ? "en_to_zh"
@@ -412,8 +425,14 @@ export function useLiveTranscriber(options: UseLiveTranscriberOptions) {
             const errJson = await res.json();
             if (errJson?.error) msg = errJson.error;
           } catch {}
-          setErrorBanner(msg);
-          opts.onQuotaExceeded?.(msg);
+          const bilingualQuota = formatLiveBilingualMsg(
+            "དེ་རིང་གི་བེད་སྤྱོད་ཚད་གཞི་རྫོགས་སོང་། སང་ཉིན་བསྐྱར་དུ་ཚོད་ལྟ་གནང་རོགས།",
+            msg,
+            isEnZh,
+            "今日使用额度已达上限，请明天再试。"
+          );
+          setErrorBanner(bilingualQuota);
+          opts.onQuotaExceeded?.(bilingualQuota);
           stopListeningRef.current();
           return;
         }
@@ -425,7 +444,14 @@ export function useLiveTranscriber(options: UseLiveTranscriberOptions) {
             if (errJson?.error) msg = errJson.error;
           } catch {}
           removeUtteranceBySeq(job.seq);
-          setErrorBanner(msg);
+          setErrorBanner(
+            formatLiveBilingualMsg(
+              "སྐད་ཆ་ཡི་གེར་ཕབ་ཐུབ་མ་སོང་། བསྐྱར་དུ་ཚོད་ལྟ་གནང་རོགས།",
+              msg,
+              isEnZh,
+              "无法识别该句语音，请重试。"
+            )
+          );
           return;
         }
 
@@ -490,6 +516,12 @@ export function useLiveTranscriber(options: UseLiveTranscriberOptions) {
           } else if (evType === "error") {
             finalized = true;
             const errMsg = String(evt.error || "Could not transcribe phrase.");
+            const bilingualErr = formatLiveBilingualMsg(
+              "སྐད་ཆ་ཡི་གེར་ཕབ་ཐུབ་མ་སོང་། བསྐྱར་དུ་ཚོད་ལྟ་གནང་རོགས།",
+              errMsg,
+              isEnZh,
+              "无法识别该句语音，请重试。"
+            );
             setUtterances((prev) => {
               const target = prev.find((x) => x.seq === job.seq);
               if (!target) return prev;
@@ -497,10 +529,10 @@ export function useLiveTranscriber(options: UseLiveTranscriberOptions) {
                 return prev.filter((x) => x.seq !== job.seq);
               }
               return prev.map((x) =>
-                x.seq === job.seq ? { ...x, status: "error", errorMsg: errMsg } : x
+                x.seq === job.seq ? { ...x, status: "error", errorMsg: bilingualErr } : x
               );
             });
-            setErrorBanner(errMsg);
+            setErrorBanner(bilingualErr);
           }
         };
 
@@ -535,7 +567,14 @@ export function useLiveTranscriber(options: UseLiveTranscriberOptions) {
           const msg =
             err instanceof Error ? err.message : "Network error during live transcription.";
           removeUtteranceBySeq(job.seq);
-          setErrorBanner(msg);
+          setErrorBanner(
+            formatLiveBilingualMsg(
+              "དྲ་རྒྱའི་མཐུད་ལམ་ལ་སྐྱོན་ཤོར་སོང་། བསྐྱར་དུ་ཚོད་ལྟ་གནང་རོགས།",
+              msg,
+              isEnZh,
+              "实时转写出现网络错误，请重试。"
+            )
+          );
         }
       } finally {
         activeAbortsRef.current.delete(controller);
@@ -805,7 +844,15 @@ export function useLiveTranscriber(options: UseLiveTranscriberOptions) {
       setStatusNotice(null);
 
       if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
-        setErrorBanner("Microphone access is not supported on this browser.");
+        const isEnZh = optionsRef.current.partnerLang === "en_zh";
+        setErrorBanner(
+          formatLiveBilingualMsg(
+            "བཤེར་ཆས་འདིའི་ནང་སྐད་ལེན་བེད་སྤྱོད་བྱེད་མི་ཐུབ།",
+            "Microphone access is not supported on this browser.",
+            isEnZh,
+            "当前浏览器不支持麦克风访问。"
+          )
+        );
         return;
       }
 
@@ -936,7 +983,15 @@ export function useLiveTranscriber(options: UseLiveTranscriberOptions) {
           if (manualTeardownRef.current) return;
           const st = ctx.state as string;
           if ((st === "suspended" || st === "interrupted") && statusRef.current === "listening") {
-            pauseListening("Microphone paused by system interruption — tap Resume.");
+            const isEnZh = optionsRef.current.partnerLang === "en_zh";
+            pauseListening(
+              formatLiveBilingualMsg(
+                "མ་ལག་གིས་སྐད་ལེན་མཚམས་བཞག་སོང་། མུ་མཐུད་མནན་རོགས།",
+                "Microphone paused by system interruption — tap Resume.",
+                isEnZh,
+                "麦克风因系统中断已暂停 — 请点击继续。"
+              )
+            );
           }
         };
         const audioTrack = stream.getAudioTracks()[0];
@@ -944,7 +999,15 @@ export function useLiveTranscriber(options: UseLiveTranscriberOptions) {
           audioTrack.onended = () => {
             if (manualTeardownRef.current) return;
             if (statusRef.current === "listening") {
-              pauseListening("Microphone disconnected — tap Resume.");
+              const isEnZh = optionsRef.current.partnerLang === "en_zh";
+              pauseListening(
+                formatLiveBilingualMsg(
+                  "སྐད་ལེན་མཐུད་ལམ་ཆད་སོང་། མུ་མཐུད་མནན་རོགས།",
+                  "Microphone disconnected — tap Resume.",
+                  isEnZh,
+                  "麦克风连接已断开 — 请点击继续。"
+                )
+              );
             }
           };
         }
@@ -959,7 +1022,15 @@ export function useLiveTranscriber(options: UseLiveTranscriberOptions) {
           if (statusRef.current !== "listening") return;
           setElapsedSeconds((s) => s + 1);
           if (Date.now() - lastVoiceActivityTsRef.current > IDLE_AUTO_PAUSE_MS) {
-            pauseListening("Auto-paused after 3 minutes of silence. Tap Resume anytime.");
+            const isEnZh = optionsRef.current.partnerLang === "en_zh";
+            pauseListening(
+              formatLiveBilingualMsg(
+                "སྐར་མ་གསུམ་རིང་སྐད་ཆ་མེད་པས་རང་འགུལ་གྱིས་མཚམས་བཞག་ཡོད། མུ་མཐུད་མནན་རོགས།",
+                "Auto-paused after 3 minutes of silence — tap Resume anytime.",
+                isEnZh,
+                "静音超过 3 分钟已自动暂停 — 随时点击继续。"
+              )
+            );
           }
         }, 1000);
       } catch (err: unknown) {
@@ -967,12 +1038,23 @@ export function useLiveTranscriber(options: UseLiveTranscriberOptions) {
         statusRef.current = "idle";
         setStatus("idle");
         const errName = err instanceof Error ? err.name : "";
+        const isEnZh = optionsRef.current.partnerLang === "en_zh";
         setErrorBanner(
           errName === "NotAllowedError"
-            ? "Microphone permission was denied. Enable mic access in your browser settings."
-            : err instanceof Error && err.message
-            ? err.message
-            : "Could not start live microphone. Check your selected microphone in Settings."
+            ? formatLiveBilingualMsg(
+                "སྐད་ལེན་ཆོག་མཆན་མ་ཐོབ། བཤེར་ཆས་སྒྲིག་འགོད་ནང་སྐད་ལེན་ཆོག་མཆན་ཕྱེ་རོགས།",
+                "Microphone permission was denied. Enable mic access in your browser settings.",
+                isEnZh,
+                "麦克风权限被拒绝，请在浏览器设置中允许麦克风访问。"
+              )
+            : formatLiveBilingualMsg(
+                "སྐད་ལེན་འགོ་འཛུགས་ཐུབ་མ་སོང་། སྒྲིག་འགོད་ནང་སྐད་ལེན་བདམས་ནས་ཚོད་ལྟ་གནང་རོགས།",
+                err instanceof Error && err.message
+                  ? err.message
+                  : "Could not start live microphone. Check your selected microphone in Settings.",
+                isEnZh,
+                "无法启动麦克风，请在设置中检查所选麦克风。"
+              )
         );
       }
     },

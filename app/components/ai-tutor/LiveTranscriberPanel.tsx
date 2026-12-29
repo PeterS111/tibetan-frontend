@@ -150,6 +150,30 @@ function formatTimeHHMM(ts: number): string {
   }
 }
 
+function BilingualNoticeText({ text }: { text: string }) {
+  const lines = text.split("\n").filter(Boolean);
+  if (lines.length === 0) return null;
+  return (
+    <div className="space-y-0.5 min-w-0">
+      {lines.map((line, idx) =>
+        /[\u0F00-\u0FFF]/.test(line) ? (
+          <div
+            key={idx}
+            lang="bo"
+            className="font-tibetan text-[15px] sm:text-base leading-[1.85] font-normal break-words"
+          >
+            {line}
+          </div>
+        ) : (
+          <div key={idx} className="text-xs leading-snug break-words">
+            {line}
+          </div>
+        )
+      )}
+    </div>
+  );
+}
+
 export default function LiveTranscriberPanel({
   live,
   partnerLangPref,
@@ -161,37 +185,79 @@ export default function LiveTranscriberPanel({
   onSpeakLine,
 }: LiveTranscriberPanelProps) {
   const scrollRef = useRef<HTMLDivElement | null>(null);
-  const isNearBottomRef = useRef<boolean>(true);
+  const bottomEndRef = useRef<HTMLDivElement | null>(null);
+  const userScrolledUpRef = useRef<boolean>(false);
+  const lastScrollTopRef = useRef<number>(0);
+  const programmaticScrollUntilRef = useRef<number>(0);
+  const prevUtteranceCountRef = useRef<number>(0);
   const [showJumpToLive, setShowJumpToLive] = useState<boolean>(false);
   const [copied, setCopied] = useState<boolean>(false);
+
+  const scrollToLatest = (behavior: ScrollBehavior = "smooth") => {
+    const el = scrollRef.current;
+    if (!el) return;
+    programmaticScrollUntilRef.current = Date.now() + (behavior === "smooth" ? 550 : 180);
+    requestAnimationFrame(() => {
+      const container = scrollRef.current;
+      if (!container) return;
+      container.scrollTo({ top: container.scrollHeight, behavior });
+    });
+  };
 
   const handleScroll = () => {
     const el = scrollRef.current;
     if (!el) return;
-    const dist = el.scrollHeight - el.scrollTop - el.clientHeight;
-    const near = dist < 110;
-    isNearBottomRef.current = near;
-    if (near) setShowJumpToLive(false);
+    const currentTop = el.scrollTop;
+    const dist = el.scrollHeight - currentTop - el.clientHeight;
+    const nearBottom = dist < 140;
+
+    if (nearBottom) {
+      userScrolledUpRef.current = false;
+      setShowJumpToLive(false);
+    } else if (
+      Date.now() > programmaticScrollUntilRef.current &&
+      currentTop < lastScrollTopRef.current - 12 &&
+      dist > 220
+    ) {
+      userScrolledUpRef.current = true;
+      setShowJumpToLive(true);
+    }
+    lastScrollTopRef.current = currentTop;
   };
 
-  // Auto-scroll smoothly when user is near the bottom
+  // Always auto-scroll cleanly when new consecutive boxes appear or streaming text grows
   useEffect(() => {
-    if (live.utterances.length === 0) return;
-    const el = scrollRef.current;
-    if (!el) return;
-    if (isNearBottomRef.current) {
-      el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
-    } else {
-      setShowJumpToLive(true);
+    if (live.utterances.length === 0) {
+      prevUtteranceCountRef.current = 0;
+      userScrolledUpRef.current = false;
+      setShowJumpToLive(false);
+      return;
+    }
+
+    const isNewBox = live.utterances.length > prevUtteranceCountRef.current;
+    prevUtteranceCountRef.current = live.utterances.length;
+
+    if (isNewBox) {
+      userScrolledUpRef.current = false;
+      setShowJumpToLive(false);
+      scrollToLatest("smooth");
+    } else if (!userScrolledUpRef.current) {
+      scrollToLatest("auto");
     }
   }, [live.utterances]);
 
+  useEffect(() => {
+    if (live.status === "listening" && live.utterances.length > 0) {
+      userScrolledUpRef.current = false;
+      setShowJumpToLive(false);
+      scrollToLatest("smooth");
+    }
+  }, [live.status, live.utterances.length]);
+
   const jumpToBottom = () => {
-    const el = scrollRef.current;
-    if (!el) return;
-    isNearBottomRef.current = true;
+    userScrolledUpRef.current = false;
     setShowJumpToLive(false);
-    el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+    scrollToLatest("smooth");
   };
 
   const handleCopyTranscript = async () => {
@@ -225,6 +291,7 @@ export default function LiveTranscriberPanel({
   const isListening = live.status === "listening";
   const isPaused = live.status === "paused";
   const isStarting = live.status === "starting";
+  const doneCount = live.utterances.filter((u) => u.status === "done").length;
   const copy = LIVE_COPY_BY_LANG[activePartnerCfg.id] || LIVE_COPY_BY_LANG.en!;
 
   return (
@@ -234,7 +301,9 @@ export default function LiveTranscriberPanel({
         <div className="shrink-0 px-3 sm:px-6 pt-2 space-y-1.5">
           {live.statusNotice && (
             <div className="max-w-4xl mx-auto px-4 py-2 rounded-2xl bg-brand-light border border-brand/30 text-ink text-xs font-medium flex items-center justify-between gap-2">
-              <span>{live.statusNotice}</span>
+              <div className="min-w-0 flex-1">
+                <BilingualNoticeText text={live.statusNotice} />
+              </div>
               <button
                 type="button"
                 onClick={live.dismissNotice}
@@ -247,9 +316,11 @@ export default function LiveTranscriberPanel({
           )}
           {live.errorBanner && (
             <div className="max-w-4xl mx-auto px-4 py-2.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 min-w-0">
-                <AlertCircle size={15} className="shrink-0" />
-                <span className="break-words">{live.errorBanner}</span>
+              <div className="flex items-start gap-2 min-w-0 flex-1">
+                <AlertCircle size={15} className="shrink-0 mt-0.5" />
+                <div className="min-w-0 flex-1">
+                  <BilingualNoticeText text={live.errorBanner} />
+                </div>
               </div>
               <button
                 type="button"
@@ -496,13 +567,14 @@ export default function LiveTranscriberPanel({
                       )}
 
                       {isError && u.errorMsg && (
-                        <div className="mt-2 text-[11px] font-semibold text-rose-700">
-                          {u.errorMsg}
+                        <div className="mt-2 font-semibold text-rose-700">
+                          <BilingualNoticeText text={u.errorMsg} />
                         </div>
                       )}
                     </article>
                   );
                 })}
+                <div ref={bottomEndRef} aria-hidden="true" className="h-px" />
               </div>
             )}
           </div>
@@ -513,10 +585,19 @@ export default function LiveTranscriberPanel({
           <button
             type="button"
             onClick={jumpToBottom}
-            className="absolute bottom-3 left-1/2 -translate-x-1/2 z-10 inline-flex items-center gap-1.5 min-h-[40px] px-4 rounded-full bg-ink text-white text-xs font-bold shadow-lg hover:bg-ink-light transition-colors cursor-pointer"
+            className="absolute bottom-3 left-1/2 -translate-x-1/2 z-10 inline-flex items-center gap-1.5 min-h-[40px] px-4 rounded-full bg-ink text-white text-xs font-bold shadow-lg hover:bg-ink-light transition-colors cursor-pointer whitespace-nowrap"
           >
-            <ArrowDown size={14} />
-            <span>Live captions</span>
+            <ArrowDown size={14} className="shrink-0" />
+            {isEnZhMode ? (
+              <span>实时字幕 · Live captions</span>
+            ) : (
+              <>
+                <span lang="bo" className="font-tibetan text-sm leading-[1.5] font-normal">
+                  ཐད་ཀའི་ཡི་གེ
+                </span>
+                <span>· Live captions</span>
+              </>
+            )}
           </button>
         )}
       </div>
@@ -585,8 +666,17 @@ export default function LiveTranscriberPanel({
                   </>
                 )}
                 {live.status === "idle" && live.utterances.length > 0 && (
-                  <span className="text-xs font-semibold text-ink-muted">
-                    {live.utterances.filter((u) => u.status === "done").length} lines · Saved to History
+                  <span className="text-xs font-semibold text-ink-muted inline-flex flex-wrap items-center gap-x-1.5">
+                    {isEnZhMode ? (
+                      <span>已保存 {doneCount} 条记录 · {doneCount} lines saved</span>
+                    ) : (
+                      <>
+                        <span lang="bo" className="font-tibetan text-sm leading-[1.6] font-normal text-ink">
+                          ཚིག་ཕྲེང་ {doneCount} ཉར་ཚགས་བྱས་ཟིན།
+                        </span>
+                        <span>· {doneCount} lines saved</span>
+                      </>
+                    )}
                   </span>
                 )}
               </div>

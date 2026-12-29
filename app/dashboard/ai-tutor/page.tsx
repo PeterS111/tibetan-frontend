@@ -1025,6 +1025,43 @@ function UrlModeSync({
   return null;
 }
 
+function formatTranslateBilingual(
+  tibetan: string,
+  english: string,
+  isEnZh: boolean,
+  chinese?: string
+): string {
+  if (isEnZh) return `${chinese || english}\n${english}`;
+  if (/[\u0F00-\u0FFF]/.test(english)) return english;
+  return `${tibetan}\n${english}`;
+}
+
+function renderMultilineBilingualNotice(text: string): ReactNode {
+  const lines = text.split("\n").filter(Boolean);
+  if (lines.length <= 1 && !/[\u0F00-\u0FFF]/.test(text)) {
+    return <span>{text}</span>;
+  }
+  return (
+    <div className="space-y-0.5 min-w-0">
+      {lines.map((line, idx) =>
+        /[\u0F00-\u0FFF]/.test(line) ? (
+          <div
+            key={idx}
+            lang="bo"
+            className="font-tibetan text-[15px] sm:text-base leading-[1.85] font-normal break-words"
+          >
+            {line}
+          </div>
+        ) : (
+          <div key={idx} className="text-xs leading-snug break-words">
+            {line}
+          </div>
+        )
+      )}
+    </div>
+  );
+}
+
 // ============================================================================
 // MAIN V5 AI TUTOR COMPONENT
 // ============================================================================
@@ -2119,13 +2156,20 @@ export default function AiTutorPage() {
             )
           );
         } else if (errName !== "AbortError") {
-          setInfoNotice(
-            "Audio playback was blocked or unavailable — text and speech feedback still work normally."
-          );
+          const fallbackMsg =
+            opts?.targetMode === "translate"
+              ? formatTranslateBilingual(
+                  "སྒྲ་གཏོང་ཐུབ་མ་སོང་། ཡི་གེའི་སྐད་སྒྱུར་རྒྱུན་ལྡན་ལྟར་བེད་སྤྱོད་ཐུབ།",
+                  "Audio playback was blocked or unavailable — text translation still works normally.",
+                  translatePartnerLang === "en_zh",
+                  "语音播放不可用 — 文字翻译仍可正常使用。"
+                )
+              : "Audio playback was blocked or unavailable — text and speech feedback still work normally.";
+          setInfoNotice(fallbackMsg);
         }
       }
     },
-    [updateModeMessages]
+    [updateModeMessages, translatePartnerLang]
   );
 
   const speakTibetan = useCallback(
@@ -2207,14 +2251,25 @@ export default function AiTutorPage() {
 
         if (!res.ok) {
           let errMsg =
-            "Voice playback is temporarily unavailable — chat and speech feedback still work normally.";
+            resolvedMode === "translate"
+              ? "Voice playback is temporarily unavailable — text translation still works normally."
+              : "Voice playback is temporarily unavailable — chat and speech feedback still work normally.";
           try {
             const errJson = await res.json();
             if (errJson?.error) errMsg = errJson.error;
           } catch {}
           setLoadingAudioKey(null);
           setPlayingKey(null);
-          setInfoNotice(errMsg);
+          setInfoNotice(
+            resolvedMode === "translate"
+              ? formatTranslateBilingual(
+                  "སྒྲ་གཏོང་གནས་སྐབས་བེད་སྤྱོད་མི་ཐུབ། ཡི་གེའི་སྐད་སྒྱུར་རྒྱུན་ལྡན་ལྟར་བེད་སྤྱོད་ཐུབ།",
+                  errMsg,
+                  translatePartnerLang === "en_zh",
+                  "语音播放暂时不可用 — 文字翻译仍可正常使用。"
+                )
+              : errMsg
+          );
           return;
         }
 
@@ -2239,17 +2294,31 @@ export default function AiTutorPage() {
           setLoadingAudioKey(null);
           setPlayingKey(null);
           setInfoNotice(
-            "Voice playback is temporarily unavailable — chat and speech feedback still work normally."
+            resolvedMode === "translate"
+              ? formatTranslateBilingual(
+                  "སྒྲ་གཏོང་གནས་སྐབས་བེད་སྤྱོད་མི་ཐུབ། ཡི་གེའི་སྐད་སྒྱུར་རྒྱུན་ལྡན་ལྟར་བེད་སྤྱོད་ཐུབ།",
+                  "Voice playback is temporarily unavailable — text translation still works normally.",
+                  translatePartnerLang === "en_zh",
+                  "语音播放暂时不可用 — 文字翻译仍可正常使用。"
+                )
+              : "Voice playback is temporarily unavailable — chat and speech feedback still work normally."
           );
         }
       }
     },
-    [getToken, playingKey, mode, dialect, getVoiceForMode, playAudioPayload, stopPlayback]
+    [getToken, playingKey, mode, dialect, translatePartnerLang, getVoiceForMode, playAudioPayload, stopPlayback]
   );
 
   const handleSpeakLiveLine = useCallback(
     (utteranceId: string, text: string, langCode: string) => {
-      liveTranscriber.pauseListening("Paused mic to play audio — tap Resume when ready.");
+      liveTranscriber.pauseListening(
+        formatTranslateBilingual(
+          "སྒྲ་གཏོང་ཆེད་སྐད་ལེན་མཚམས་བཞག་ཡོད། གྲ་སྒྲིག་ཚར་དུས་མུ་མཐུད་མནན་རོགས།",
+          "Paused mic to play audio — tap Resume when ready.",
+          translatePartnerLang === "en_zh",
+          "已暂停麦克风以播放语音 — 准备好后请点击继续。"
+        )
+      );
       const mappedLang: "bo" | PartnerLang =
         langCode === "bo" ? "bo" : isPartnerLang(langCode) ? langCode : "en";
       speakTibetan(utteranceId, text, {
@@ -2260,7 +2329,7 @@ export default function AiTutorPage() {
       });
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [liveTranscriber.pauseListening, speakTibetan]
+    [liveTranscriber.pauseListening, speakTibetan, translatePartnerLang]
   );
 
   // ============================================================================
@@ -2683,8 +2752,13 @@ export default function AiTutorPage() {
         if (res.status === 429 || data?.code === "quota_exceeded") {
           setIsTranslating(false);
           setErrorBanner(
-            data?.error ||
-              "You have reached your daily AI Tutor usage limit. Please try again after 00:00 UTC."
+            formatTranslateBilingual(
+              "དེ་རིང་གི་བེད་སྤྱོད་ཚད་གཞི་རྫོགས་སོང་། སང་ཉིན་བསྐྱར་དུ་ཚོད་ལྟ་གནང་རོགས།",
+              data?.error ||
+                "You have reached your daily AI Tutor usage limit. Please try again after 00:00 UTC.",
+              isEnZhReq,
+              "今日使用额度已达上限，请明天再试。"
+            )
           );
           return;
         }
@@ -2697,11 +2771,21 @@ export default function AiTutorPage() {
           if (data?.debug?.reason === "silent_mic") {
             setSettingsOpen(true);
             setErrorBanner(
-              "No voice was detected. Open Tutor settings to select your active microphone."
+              formatTranslateBilingual(
+                "སྐད་སྒྲ་གང་ཡང་ཐོས་མ་སོང་། སྒྲིག་འགོད་ནང་སྐད་ལེན་འདེམས་རོགས།",
+                "No voice was detected. Open settings to select your active microphone.",
+                isEnZhReq,
+                "未检测到声音，请在设置中选择麦克风。"
+              )
             );
           } else {
             setErrorBanner(
-              "No speech detected. Please speak clearly for 1–3 seconds and try again."
+              formatTranslateBilingual(
+                "སྐད་ཆ་གསལ་པོ་ཐོས་མ་སོང་། སྐར་ཆ་ ༡–༣ རིང་གསལ་པོར་གསུངས་ནས་བསྐྱར་དུ་ཚོད་ལྟ་གནང་རོགས།",
+                "No speech detected. Please speak clearly for 1–3 seconds and try again.",
+                isEnZhReq,
+                "未检测到语音，请清晰说话 1–3 秒后重试。"
+              )
             );
           }
           return;
@@ -2838,7 +2922,12 @@ export default function AiTutorPage() {
       } catch (err: unknown) {
         setIsTranslating(false);
         setErrorBanner(
-          err instanceof Error ? err.message : "Translation failed. Please try again."
+          formatTranslateBilingual(
+            "སྐད་སྒྱུར་བྱེད་ཐུབ་མ་སོང་། བསྐྱར་དུ་ཚོད་ལྟ་གནང་རོགས།",
+            err instanceof Error ? err.message : "Translation failed. Please try again.",
+            translatePartnerLang === "en_zh",
+            "翻译失败，请重试。"
+          )
         );
       }
     },
@@ -3273,7 +3362,16 @@ export default function AiTutorPage() {
     stopPlayback();
 
     if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
-      setErrorBanner("Microphone access is not supported on this browser. Please type below.");
+      setErrorBanner(
+        mode === "translate" || Boolean(translateDir)
+          ? formatTranslateBilingual(
+              "བཤེར་ཆས་འདིའི་ནང་སྐད་ལེན་བེད་སྤྱོད་བྱེད་མི་ཐུབ།",
+              "Microphone access is not supported on this browser.",
+              translatePartnerLang === "en_zh",
+              "当前浏览器不支持麦克风访问。"
+            )
+          : "Microphone access is not supported on this browser. Please type below."
+      );
       return;
     }
 
@@ -3392,11 +3490,30 @@ export default function AiTutorPage() {
     } catch (err: unknown) {
       cleanupRecorder();
       const errName = err instanceof Error ? err.name : "";
-      setErrorBanner(
-        errName === "NotAllowedError"
-          ? "Microphone permission was denied. Enable mic access or type below."
-          : "Could not start recording. Open Tutor settings to pick a valid microphone."
-      );
+      const isTrRec = mode === "translate" || Boolean(translateDir);
+      if (isTrRec) {
+        setErrorBanner(
+          errName === "NotAllowedError"
+            ? formatTranslateBilingual(
+                "སྐད་ལེན་ཆོག་མཆན་མ་ཐོབ། བཤེར་ཆས་སྒྲིག་འགོད་ནང་སྐད་ལེན་ཆོག་མཆན་ཕྱེ་རོགས།",
+                "Microphone permission was denied. Enable mic access in browser settings.",
+                translatePartnerLang === "en_zh",
+                "麦克风权限被拒绝，请在浏览器设置中开启麦克风。"
+              )
+            : formatTranslateBilingual(
+                "སྐད་ལེན་འགོ་འཛུགས་ཐུབ་མ་སོང་། སྒྲིག་འགོད་ནང་སྐད་ལེན་བདམས་ནས་ཚོད་ལྟ་གནང་རོགས།",
+                "Could not start recording. Open settings to pick a valid microphone.",
+                translatePartnerLang === "en_zh",
+                "无法开始录音，请在设置中选择有效麦克风。"
+              )
+        );
+      } else {
+        setErrorBanner(
+          errName === "NotAllowedError"
+            ? "Microphone permission was denied. Enable mic access or type below."
+            : "Could not start recording. Open Tutor settings to pick a valid microphone."
+        );
+      }
     }
   };
 
@@ -3752,7 +3869,7 @@ export default function AiTutorPage() {
                   {isEnZhMode ? (
                     <span>English</span>
                   ) : (
-                    <span lang="bo" className="font-tibetan text-[15px] leading-none font-normal">
+                    <span lang="bo" className="font-tibetan text-[15px] leading-[1.4] font-normal">
                       བོད་སྐད།
                     </span>
                   )}
@@ -3925,7 +4042,9 @@ export default function AiTutorPage() {
         <div className="shrink-0 px-3 sm:px-6 pt-2 space-y-1.5">
           {infoNotice && (
             <div className="max-w-4xl mx-auto px-4 py-2 rounded-2xl bg-brand-light border border-brand/30 text-ink text-xs font-medium flex items-center justify-between gap-2">
-              <span>{infoNotice}</span>
+              <div className="min-w-0 flex-1">
+                {renderMultilineBilingualNotice(infoNotice)}
+              </div>
               <button
                 type="button"
                 onClick={() => setInfoNotice(null)}
@@ -3937,9 +4056,11 @@ export default function AiTutorPage() {
           )}
           {errorBanner && (
             <div className="max-w-4xl mx-auto px-4 py-2.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 min-w-0">
-                <AlertCircle size={15} className="shrink-0" />
-                <span className="break-words">{errorBanner}</span>
+              <div className="flex items-start gap-2 min-w-0 flex-1">
+                <AlertCircle size={15} className="shrink-0 mt-0.5" />
+                <div className="min-w-0 flex-1">
+                  {renderMultilineBilingualNotice(errorBanner)}
+                </div>
               </div>
               <button
                 type="button"

@@ -114,36 +114,57 @@ export function WebDashboard({
             {showAiTutor && (
               <Link
                 href="/dashboard/ai-tutor?mode=translate"
-                className="group bg-ink hover:bg-ink-light text-white border border-ink hover:border-brand rounded-2xl px-4 py-3 shadow-2xs transition-all inline-flex items-center gap-3"
+                className="group bg-ink hover:bg-ink-light text-white border border-ink hover:border-brand rounded-2xl px-4 py-3 shadow-2xs transition-all block"
               >
-                <div className="w-10 h-10 rounded-xl bg-brand text-ink flex items-center justify-center shrink-0">
-                  <Radio size={18} />
+                {/* Layer 1: Header Row */}
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-9 h-9 rounded-xl bg-brand text-ink flex items-center justify-center shrink-0">
+                      <Radio size={17} />
+                    </div>
+                    <div className="flex items-center gap-2 leading-tight">
+                      <span
+                        lang="bo"
+                        className="font-tibetan text-lg text-brand leading-[1.5] font-normal"
+                      >
+                        སྐད་སྒྱུར།
+                      </span>
+                      <span className="font-serif text-base font-medium text-white">
+                        AI Translator
+                      </span>
+                    </div>
+                  </div>
+                  <ArrowRight
+                    size={15}
+                    className="text-brand transition-transform group-hover:translate-x-0.5 shrink-0"
+                  />
                 </div>
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2 leading-tight">
-                    <span className="font-serif text-sm font-medium text-white">
-                      AI Translator
-                    </span>
+
+                {/* Layer 2: Two Rounded-Square Bilingual Mode Tiles */}
+                <div className="grid grid-cols-2 gap-2 mt-2.5">
+                  <div className="bg-brand text-ink rounded-xl px-3.5 py-2 flex flex-col items-center justify-center text-center">
                     <span
                       lang="bo"
-                      className="font-tibetan text-[15px] text-brand leading-[1.4] font-normal"
+                      className="font-tibetan text-[16px] leading-[1.55] font-normal text-ink"
                     >
-                      སྐད་སྒྱུར།
+                      ཐད་ཀའི་ཡི་གེ
                     </span>
-                  </div>
-                  <div className="flex items-center gap-1.5 mt-1">
-                    <span className="px-2 py-0.5 rounded-full bg-brand text-ink text-[10px] font-bold leading-tight">
+                    <span className="text-[11px] font-bold text-ink leading-tight mt-0.5">
                       Live Text
                     </span>
-                    <span className="px-2 py-0.5 rounded-full bg-white/12 border border-white/20 text-white/90 text-[10px] font-semibold leading-tight">
-                      + Voice + AI
+                  </div>
+                  <div className="bg-white/10 border border-white/20 text-white rounded-xl px-3.5 py-2 flex flex-col items-center justify-center text-center">
+                    <span
+                      lang="bo"
+                      className="font-tibetan text-[16px] leading-[1.55] font-normal text-brand"
+                    >
+                      སྐད་ཐོག་རིག་ནུས།
+                    </span>
+                    <span className="text-[11px] font-bold text-white leading-tight mt-0.5">
+                      Voice + AI
                     </span>
                   </div>
                 </div>
-                <ArrowRight
-                  size={15}
-                  className="text-brand transition-transform group-hover:translate-x-0.5 shrink-0"
-                />
               </Link>
             )}
 

@@ -114,17 +114,18 @@ export function MobileHome({
       {!isChecking && isDevUnlocked && (
         <Link
           href="/dashboard/ai-tutor?mode=translate"
-          className="mb-4 bg-ink text-white rounded-[1.5rem] px-4 py-3.5 border border-ink shadow-sm active:scale-[0.98] transition-transform flex items-center justify-between gap-3 relative overflow-hidden"
+          className="mb-4 bg-ink text-white rounded-[1.5rem] px-4 py-3.5 border border-ink shadow-sm active:scale-[0.98] transition-transform block relative overflow-hidden"
         >
-          <div className="flex items-center gap-3 min-w-0 flex-1">
-            <div className="w-11 h-11 rounded-2xl bg-brand text-ink flex items-center justify-center shrink-0 shadow-xs">
-              <Radio size={20} />
-            </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
+          {/* Layer 1: Header Row */}
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-2xl bg-brand text-ink flex items-center justify-center shrink-0 shadow-xs">
+                <Radio size={19} />
+              </div>
+              <div className="flex items-center gap-2 flex-wrap min-w-0">
                 <span
                   lang="bo"
-                  className="font-tibetan text-[21px] text-white leading-[1.4]"
+                  className="font-tibetan text-[21px] text-white leading-[1.5] font-normal"
                 >
                   སྐད་སྒྱུར།
                 </span>
@@ -135,20 +136,35 @@ export function MobileHome({
                   Dev
                 </span>
               </div>
-              <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
-                <span className="px-2 py-0.5 rounded-full bg-brand text-ink text-[10px] font-bold leading-tight">
-                  Live Text
-                </span>
-                <span className="px-2 py-0.5 rounded-full bg-white/12 border border-white/20 text-white/90 text-[10px] font-semibold leading-tight">
-                  + Voice + AI
-                </span>
-              </div>
-              <div className="text-[11px] text-white/75 mt-1 truncate">
-                Live bilingual transcriber · optional Voice + AI
-              </div>
+            </div>
+            <ChevronRight size={18} className="text-brand shrink-0" />
+          </div>
+
+          {/* Layer 2: Two Rounded-Square Bilingual Mode Tiles */}
+          <div className="grid grid-cols-2 gap-2.5 mt-3">
+            <div className="rounded-2xl bg-brand text-ink px-3 py-2.5 flex flex-col items-center justify-center text-center shadow-2xs">
+              <span
+                lang="bo"
+                className="font-tibetan text-[17px] leading-[1.6] font-normal text-ink"
+              >
+                ཐད་ཀའི་ཡི་གེ
+              </span>
+              <span className="text-xs font-bold text-ink leading-tight mt-0.5">
+                Live Text
+              </span>
+            </div>
+            <div className="rounded-2xl bg-white/10 border border-white/20 text-white px-3 py-2.5 flex flex-col items-center justify-center text-center">
+              <span
+                lang="bo"
+                className="font-tibetan text-[17px] leading-[1.6] font-normal text-brand"
+              >
+                སྐད་ཐོག་རིག་ནུས།
+              </span>
+              <span className="text-xs font-bold text-white leading-tight mt-0.5">
+                Voice + AI
+              </span>
             </div>
           </div>
-          <ChevronRight size={18} className="text-brand shrink-0" />
         </Link>
       )}
 
