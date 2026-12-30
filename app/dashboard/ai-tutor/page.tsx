@@ -92,14 +92,14 @@ const DIRECT_PAIRS_META: Record<
     langA: "en",
     langB: "zh",
     leftPillNative: "English",
-    optionLabel: "中文 · Fast EN ↔ 中文",
+    optionLabel: "⚡ English – 中文 Chinese",
   },
   en_ne: {
     id: "en_ne",
     langA: "en",
     langB: "ne",
     leftPillNative: "English",
-    optionLabel: "नेपाली · Fast EN ↔ नेपाली",
+    optionLabel: "⚡ English – नेपाली Nepali",
   },
   ne_zh: {
     id: "ne_zh",
@@ -107,7 +107,7 @@ const DIRECT_PAIRS_META: Record<
     langB: "zh",
     leftPillNative: "नेपाली",
     leftPillSub: "NE",
-    optionLabel: "中文 · Fast नेपाली ↔ 中文 (NE ↔ ZH)",
+    optionLabel: "⚡ नेपाली Nepali – 中文 Chinese",
   },
 };
 
@@ -3828,32 +3828,32 @@ export default function AiTutorPage() {
         <UrlModeSync onModeParam={handleUrlModeParam} />
       </Suspense>
       {/* ====================================================================
-          1. TOP HEADER BAR (TITLE + HISTORY + SAVED + LEVEL PILL + SETTINGS)
+          1. TOP HEADER BAR (UNIFIED SINGLE ROW FOR TRANSLATOR, 2-ROW FOR TUTOR)
       ==================================================================== */}
-      <div className="shrink-0 relative z-20 px-3 sm:px-6 pb-2.5 border-b border-border-subtle">
-        <div className="max-w-4xl mx-auto flex items-center justify-between gap-1.5 sm:gap-2">
-          {/* Left: Mobile Back button + Tibetan/English Title + Ready status dot */}
-          <div className="flex items-center gap-2 shrink-0 min-w-0">
-            {isNative && (
-              <Link
-                href="/dashboard"
-                aria-label="Back to Dashboard"
-                title="Back to Dashboard"
-                className="w-8 h-8 rounded-full bg-surface border border-border-subtle hover:border-ink text-ink flex items-center justify-center shrink-0 transition-colors shadow-2xs"
-              >
-                <ArrowLeft size={16} />
-              </Link>
-            )}
-            <div className="flex flex-col justify-center shrink-0">
-              <span
-                lang="bo"
-                className="font-tibetan text-[13px] sm:text-base text-brand-dark leading-[1.8] whitespace-nowrap"
-              >
-                {mode === "translate" ? "སྐད་སྒྱུར།" : "རིག་ནུས་དགེ་རྒན།"}
-              </span>
-              <div className="flex items-center gap-1.5 sm:gap-2">
-                <h1 className="font-serif font-semibold text-base sm:text-2xl text-ink leading-tight whitespace-nowrap shrink-0">
-                  {mode === "translate" ? "AI Translator" : "AI Tutor"}
+      {mode === "translate" ? (
+        <div className="shrink-0 relative z-20 px-2 sm:px-5 py-2 border-b border-border-subtle">
+          <div className="max-w-5xl mx-auto flex items-center justify-between gap-1 sm:gap-2 min-w-0">
+            {/* Left: Mobile Back button + Desktop-only compact title */}
+            <div className="flex items-center gap-1.5 shrink-0 min-w-0">
+              {isNative && (
+                <Link
+                  href="/dashboard"
+                  aria-label="Back to Dashboard"
+                  title="Back to Dashboard"
+                  className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-surface border border-border-subtle hover:border-ink text-ink flex items-center justify-center shrink-0 transition-colors shadow-2xs"
+                >
+                  <ArrowLeft size={15} />
+                </Link>
+              )}
+              <div className="hidden lg:flex items-center gap-1.5 shrink-0">
+                <span
+                  lang="bo"
+                  className="font-tibetan text-base text-brand-dark leading-[1.6] whitespace-nowrap"
+                >
+                  སྐད་སྒྱུར།
+                </span>
+                <h1 className="font-serif font-semibold text-lg text-ink leading-tight whitespace-nowrap">
+                  AI Translator
                 </h1>
                 {healthReady === true && (
                   <span
@@ -3875,191 +3875,76 @@ export default function AiTutorPage() {
                 )}
               </div>
             </div>
-          </div>
 
-          {/* Right: History + (Tutor-only: Saved + Level) + New Chat + Settings Gear */}
-          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
-            {/* History Drawer Button */}
-            <button
-              type="button"
-              onClick={() => {
-                refreshConversations();
-                setHistoryDrawerOpen(true);
-              }}
-              title="Past conversations"
-              className="inline-flex items-center gap-1 sm:gap-1.5 bg-surface border border-border-subtle hover:border-brand rounded-full px-1.5 sm:px-3 py-1 sm:py-1.5 min-h-[32px] text-xs font-semibold text-ink shadow-2xs transition-colors cursor-pointer"
-            >
-              <History size={13} className="text-brand-dark shrink-0" />
-              <span className="hidden sm:inline">History</span>
-              {modeConversations.length > 0 && (
-                <span className="bg-paper border border-border-subtle text-ink-muted font-bold text-[10px] rounded-full px-1.5 py-0.5 leading-none">
-                  {modeConversations.length}
-                </span>
-              )}
-            </button>
-
-            {mode === "tutor" && (
-              <>
-                {/* Saved Words Drawer Button (Tutor only) */}
+            {/* Center: Mode Switcher (Live Text | Voice + AI) + Explicit Pair Selector */}
+            <div className="flex items-center justify-center gap-1 sm:gap-1.5 min-w-0 flex-1">
+              <div className="inline-flex items-center bg-surface border border-border-subtle rounded-full p-0.5 shadow-2xs shrink-0">
                 <button
                   type="button"
-                  onClick={() => setSavedDrawerOpen(true)}
-                  title="View your saved vocabulary"
-                  className="inline-flex items-center gap-1 sm:gap-1.5 bg-surface border border-border-subtle hover:border-brand rounded-full px-1.5 sm:px-3 py-1 sm:py-1.5 min-h-[32px] text-xs font-semibold text-ink shadow-2xs transition-colors cursor-pointer"
-                >
-                  <Bookmark size={13} className="text-brand-dark shrink-0" />
-                  <span className="hidden sm:inline">Saved</span>
-                  <span className="bg-brand-light text-brand-dark font-bold text-[10px] rounded-full px-1.5 py-0.5 leading-none">
-                    {savedWordItems.length}
-                  </span>
-                </button>
-
-                {/* Level Selector Pill (Tutor only) */}
-                <div className="relative inline-flex items-center gap-0.5 sm:gap-1.5 bg-surface border border-border-subtle hover:border-brand rounded-full pl-1 pr-1 sm:pr-2 py-1 min-h-[32px] shadow-2xs transition-colors">
-                  <span className="bg-brand text-ink font-bold text-[11px] rounded-full px-1.5 sm:px-2 py-0.5 leading-none pointer-events-none">
-                    {currentLevel.badge}
-                  </span>
-                  <ChevronDown size={13} className="text-ink-muted sm:hidden pointer-events-none" />
-                  <select
-                    value={level}
-                    onChange={(e) => handleLevelChange(e.target.value as LevelId)}
-                    aria-label="Select Tibetan proficiency level"
-                    className="absolute inset-0 w-full h-full opacity-0 sm:static sm:w-auto sm:h-auto sm:opacity-100 bg-transparent text-xs sm:text-sm font-semibold text-ink focus:outline-none cursor-pointer sm:pr-0.5"
-                  >
-                    {LEVELS.map((lv) => (
-                      <option key={lv.id} value={lv.id}>
-                        {lv.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </>
-            )}
-
-            {/* New Chat Button (starts fresh conversation while keeping previous in History) */}
-            {hasActiveConversation && (
-              <button
-                type="button"
-                onClick={() => handleStartNewChat()}
-                title={`New ${currentMode.label} conversation (current chat stays saved in History)`}
-                className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-surface border border-border-subtle hover:border-ink text-ink-light hover:text-ink flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
-              >
-                <Plus size={15} />
-              </button>
-            )}
-
-            {/* Settings Drawer Trigger */}
-            <button
-              type="button"
-              onClick={() => {
-                refreshMicrophones();
-                setSettingsOpen((v) => !v);
-              }}
-              title={mode === "translate" ? "Translator settings & voices" : "Tutor settings & voices"}
-              aria-label={mode === "translate" ? "Translator settings & voices" : "Tutor settings & voices"}
-              className={`w-8 h-8 sm:w-9 sm:h-9 rounded-full border flex items-center justify-center transition-colors shadow-2xs cursor-pointer ${
-                settingsOpen
-                  ? "bg-ink text-white border-ink"
-                  : "bg-surface border-border-subtle text-ink hover:border-ink"
-              }`}
-            >
-              <Settings size={16} />
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Compact Language Pair Bar (Translate) OR Mode Description Strip (Tutor) */}
-      <div className="shrink-0 px-3 sm:px-6 pt-2 pb-1">
-        {mode === "translate" ? (
-          <div className="max-w-4xl mx-auto flex flex-col items-center gap-2">
-            {/* Row 1: Centered 2-Pill Translator Sub-Mode Switcher (Live Text first, Voice + AI second) */}
-            <div className="inline-grid grid-cols-2 sm:inline-flex items-center gap-1 bg-surface border border-border-subtle rounded-full p-1 shadow-2xs max-w-full">
-              <button
-                type="button"
-                onClick={() => handleTranslatorSubModeChange("live")}
-                className={`inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 min-h-[40px] sm:min-h-[34px] rounded-full text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
-                  translatorSubMode === "live"
-                    ? "bg-brand text-ink shadow-2xs"
-                    : "text-ink-muted hover:text-ink"
-                }`}
-              >
-                <Radio
-                  size={13}
-                  className={`shrink-0 ${
-                    liveTranscriber.status === "listening" ? "animate-pulse text-emerald-700" : ""
+                  onClick={() => handleTranslatorSubModeChange("live")}
+                  className={`inline-flex items-center gap-1 px-2 sm:px-3 min-h-[34px] rounded-full text-[11px] sm:text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                    translatorSubMode === "live"
+                      ? "bg-brand text-ink shadow-2xs"
+                      : "text-ink-muted hover:text-ink"
                   }`}
-                />
-                {activeDirectPair === "en_zh" ? (
-                  <span>实时字幕 · Live Text</span>
-                ) : activeDirectPair === "en_ne" ? (
-                  <span>प्रत्यक्ष पाठ · Live Text</span>
-                ) : activeDirectPair === "ne_zh" ? (
-                  <span className="flex flex-col items-center leading-tight">
-                    <span>प्रत्यक्ष · 实时</span>
-                    <span className="text-[9px] opacity-75 font-semibold">Live Text</span>
-                  </span>
-                ) : (
-                  <>
-                    <span lang="bo" className="font-tibetan text-[13px] font-normal leading-[1.5]">
-                      ཐད་ཀའི་ཡི་གེ
-                    </span>
-                    <span>· Live Text</span>
-                  </>
-                )}
-                {liveTranscriber.status === "listening" && (
-                  <span className="w-2 h-2 rounded-full bg-emerald-600 animate-pulse shrink-0" />
-                )}
-              </button>
-              <button
-                type="button"
-                onClick={() => handleTranslatorSubModeChange("voice")}
-                className={`inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 min-h-[40px] sm:min-h-[34px] rounded-full text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
-                  translatorSubMode === "voice"
-                    ? "bg-ink text-white shadow-2xs"
-                    : "text-ink-muted hover:text-ink"
-                }`}
-              >
-                <Volume2 size={13} className="shrink-0" />
-                {activeDirectPair === "en_zh" ? (
-                  <span>智能语音 · Voice + AI</span>
-                ) : activeDirectPair === "en_ne" ? (
-                  <span>आवाज + AI · Voice + AI</span>
-                ) : activeDirectPair === "ne_zh" ? (
-                  <span className="flex flex-col items-center leading-tight">
-                    <span>आवाज · 语音</span>
-                    <span className="text-[9px] opacity-75 font-semibold">Voice + AI</span>
-                  </span>
-                ) : (
-                  <>
-                    <span lang="bo" className="font-tibetan text-[13px] font-normal leading-[1.5]">
-                      སྐད་ཐོག
-                    </span>
-                    <span>· Voice + AI</span>
-                  </>
-                )}
-              </button>
-            </div>
-
-            {/* Row 2: Centered Language Pair Selector Bar */}
-            <div className="flex flex-wrap items-center justify-center gap-1.5 w-full">
-              <div className="inline-flex items-center gap-1 bg-surface border border-border-subtle rounded-full p-1 shadow-2xs min-w-0 max-w-full">
-                <span className="px-2.5 py-1 rounded-full bg-paper text-ink text-xs font-bold inline-flex items-center gap-1 shrink-0">
-                  {activeDirectMeta ? (
-                    <>
-                      <span>{activeDirectMeta.leftPillNative}</span>
-                      {activeDirectMeta.leftPillSub && (
-                        <span className="text-[10px] font-semibold text-ink-muted">
-                          ({activeDirectMeta.leftPillSub})
-                        </span>
-                      )}
-                    </>
-                  ) : (
-                    <span lang="bo" className="font-tibetan text-[15px] leading-[1.4] font-normal">
-                      བོད་སྐད།
-                    </span>
+                >
+                  <Radio
+                    size={12}
+                    className={`shrink-0 ${
+                      liveTranscriber.status === "listening" ? "animate-pulse text-emerald-700" : ""
+                    }`}
+                  />
+                  <span className="sm:hidden">Live</span>
+                  <span className="hidden sm:inline">Live Text</span>
+                  {liveTranscriber.status === "listening" && (
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse shrink-0" />
                   )}
-                </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleTranslatorSubModeChange("voice")}
+                  className={`inline-flex items-center gap-1 px-2 sm:px-3 min-h-[34px] rounded-full text-[11px] sm:text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                    translatorSubMode === "voice"
+                      ? "bg-ink text-white shadow-2xs"
+                      : "text-ink-muted hover:text-ink"
+                  }`}
+                >
+                  <Volume2 size={12} className="shrink-0" />
+                  <span className="sm:hidden">Voice</span>
+                  <span className="hidden sm:inline">Voice + AI</span>
+                </button>
+              </div>
+
+              <div className="inline-flex items-center bg-surface border border-border-subtle rounded-full p-0.5 shadow-2xs min-w-0 max-w-full">
+                <select
+                  value={translatePartnerLang}
+                  onChange={(e) => {
+                    const nextLang = e.target.value;
+                    if (isPartnerLangPref(nextLang)) {
+                      setTranslatePartnerLang(nextLang);
+                      setActiveGloss(null);
+                    }
+                  }}
+                  aria-label="Choose translation language pair"
+                  className="bg-transparent hover:bg-paper rounded-full pl-2 pr-1 py-1 text-[11px] sm:text-xs font-bold text-ink focus:outline-none cursor-pointer min-w-0 max-w-[125px] sm:max-w-[235px] truncate"
+                >
+                  <option value="auto">✨ Auto · བོད་སྐད། Tibetan – All 8</option>
+                  {PARTNER_LANG_ORDER.map((pl) => {
+                    const cfg = PARTNER_LANGS[pl];
+                    const partnerLabel =
+                      cfg.native !== cfg.name ? `${cfg.native} ${cfg.name}` : cfg.name;
+                    return (
+                      <option key={pl} value={pl}>
+                        བོད་སྐད། Tibetan – {partnerLabel}
+                      </option>
+                    );
+                  })}
+                  <optgroup label="Direct (Ultra-Fast)">
+                    <option value="en_zh">{DIRECT_PAIRS_META.en_zh.optionLabel}</option>
+                    <option value="en_ne">{DIRECT_PAIRS_META.en_ne.optionLabel}</option>
+                    <option value="ne_zh">{DIRECT_PAIRS_META.ne_zh.optionLabel}</option>
+                  </optgroup>
+                </select>
                 <button
                   type="button"
                   onClick={() =>
@@ -4080,118 +3965,264 @@ export default function AiTutorPage() {
                       ? "Cycle direction: Auto ↔ / नेपाली → 中文 / 中文 → नेपाली"
                       : "Cycle direction: Auto ↔ / Tibetan → Partner / Partner → Tibetan"
                   }
-                  className="px-2 py-1 rounded-full bg-brand-light hover:bg-brand text-ink text-[11px] font-bold transition-colors cursor-pointer inline-flex items-center gap-1 shrink-0"
+                  aria-label="Cycle translation direction"
+                  className="px-1.5 sm:px-2 min-h-[28px] rounded-full bg-brand-light hover:bg-brand text-ink text-[11px] font-bold transition-colors cursor-pointer inline-flex items-center justify-center shrink-0"
                 >
-                  <span>
-                    {translateDirectionMode === "bo_to_partner" ||
-                    translateDirectionMode === "bo_to_en"
-                      ? "→"
-                      : translateDirectionMode === "partner_to_bo" ||
-                        translateDirectionMode === "en_to_bo"
-                      ? "←"
-                      : "⇄"}
-                  </span>
-                  <span className="hidden sm:inline text-[10px]">
-                    {translateDirectionMode === "auto" ? "Auto" : ""}
-                  </span>
+                  {translateDirectionMode === "bo_to_partner" ||
+                  translateDirectionMode === "bo_to_en"
+                    ? "→"
+                    : translateDirectionMode === "partner_to_bo" ||
+                      translateDirectionMode === "en_to_bo"
+                    ? "←"
+                    : "⇄"}
                 </button>
-                <select
-                  value={translatePartnerLang}
-                  onChange={(e) => {
-                    const nextLang = e.target.value;
-                    if (isPartnerLangPref(nextLang)) {
-                      setTranslatePartnerLang(nextLang);
-                      setActiveGloss(null);
-                    }
-                  }}
-                  aria-label="Choose partner translation language"
-                  className="bg-transparent hover:bg-paper rounded-full pl-2 pr-2 py-1 text-xs font-bold text-ink focus:outline-none cursor-pointer min-w-0 max-w-[155px] sm:max-w-none"
-                >
-                  <optgroup label="Tibetan Pairs">
-                    <option value="auto">✨ Auto (All 8)</option>
-                    {PARTNER_LANG_ORDER.map((pl) => {
-                      const cfg = PARTNER_LANGS[pl];
-                      return (
-                        <option key={pl} value={pl}>
-                          {cfg.native}
-                          {cfg.native !== cfg.name ? ` · ${cfg.name}` : ""}
-                        </option>
-                      );
-                    })}
-                  </optgroup>
-                  <optgroup label="Direct (Ultra-Fast)">
-                    <option value="en_zh">{DIRECT_PAIRS_META.en_zh.optionLabel}</option>
-                    <option value="en_ne">{DIRECT_PAIRS_META.en_ne.optionLabel}</option>
-                    <option value="ne_zh">{DIRECT_PAIRS_META.ne_zh.optionLabel}</option>
-                  </optgroup>
-                </select>
-                {translatePartnerLang === "auto" && (
-                  <span
-                    className="px-2 py-0.5 rounded-full bg-brand-light text-brand-dark text-[10px] font-bold shrink-0"
-                    title="Currently detected partner language for Tibetan replies"
-                  >
-                    → {activePartnerCfg.native}
-                  </span>
-                )}
               </div>
+            </div>
 
+            {/* Right: Auto-speak (Voice only) + History + New Session + Settings */}
+            <div className="flex items-center gap-1 shrink-0">
               {translatorSubMode === "voice" && (
                 <button
                   type="button"
                   onClick={() => setTranslateAutoSpeak((v) => !v)}
                   title={translateAutoSpeak ? "Turn auto-speak off" : "Turn auto-speak on"}
-                  className={`inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[36px] rounded-full border text-[11px] font-bold transition-colors cursor-pointer shrink-0 ${
+                  aria-label={translateAutoSpeak ? "Turn auto-speak off" : "Turn auto-speak on"}
+                  className={`w-7 h-7 sm:w-auto sm:h-8 sm:px-2.5 rounded-full border inline-flex items-center justify-center gap-1 text-[11px] font-bold transition-colors cursor-pointer shrink-0 ${
                     translateAutoSpeak
                       ? "bg-brand-light border-brand/40 text-ink"
                       : "bg-surface border-border-subtle text-ink-muted"
                   }`}
                 >
-                  {translateAutoSpeak ? <Volume2 size={12} /> : <VolumeX size={12} />}
-                  <span>{translateAutoSpeak ? "Auto-speak" : "Muted"}</span>
+                  {translateAutoSpeak ? <Volume2 size={13} /> : <VolumeX size={13} />}
+                  <span className="hidden md:inline">
+                    {translateAutoSpeak ? "Auto-speak" : "Muted"}
+                  </span>
                 </button>
               )}
-            </div>
-          </div>
-        ) : (
-          <div className="max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
-            <div>
-              <strong className="text-ink">{currentMode.label}:</strong>{" "}
-              {currentMode.tierDescriptions[currentLevel.tierIndex]}.{" "}
-              {isRecommendedMode && (
-                <span className="text-brand-dark font-bold ml-1">
-                  ● Recommended for you
-                </span>
-              )}
-            </div>
 
-            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  refreshConversations();
+                  setHistoryDrawerOpen(true);
+                }}
+                title="Past conversations"
+                aria-label="Past conversations"
+                className="w-7 h-7 sm:w-auto sm:h-8 sm:px-2.5 rounded-full bg-surface border border-border-subtle hover:border-brand inline-flex items-center justify-center gap-1 text-xs font-semibold text-ink shadow-2xs transition-colors cursor-pointer shrink-0"
+              >
+                <History size={13} className="text-brand-dark shrink-0" />
+                <span className="hidden md:inline">History</span>
+                {modeConversations.length > 0 && (
+                  <span className="hidden md:inline-block bg-paper border border-border-subtle text-ink-muted font-bold text-[10px] rounded-full px-1.5 py-0.5 leading-none">
+                    {modeConversations.length}
+                  </span>
+                )}
+              </button>
+
+              {hasActiveConversation && (
+                <button
+                  type="button"
+                  onClick={() => handleStartNewChat()}
+                  title="New Translator session (current session stays saved in History)"
+                  aria-label="New Translator session"
+                  className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-surface border border-border-subtle hover:border-ink text-ink-light hover:text-ink flex items-center justify-center transition-colors shadow-2xs cursor-pointer shrink-0"
+                >
+                  <Plus size={14} />
+                </button>
+              )}
+
               <button
                 type="button"
                 onClick={() => {
                   refreshMicrophones();
-                  setSettingsOpen(true);
+                  setSettingsOpen((v) => !v);
                 }}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface border border-border-subtle hover:border-brand text-[11px] font-bold text-ink transition-colors cursor-pointer"
-                title="Change Tutor voices"
+                title="Translator settings & voices"
+                aria-label="Translator settings & voices"
+                className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full border flex items-center justify-center transition-colors shadow-2xs cursor-pointer shrink-0 ${
+                  settingsOpen
+                    ? "bg-ink text-white border-ink"
+                    : "bg-surface border-border-subtle text-ink hover:border-ink"
+                }`}
               >
-                <Settings size={11} className="text-brand-dark" />
-                <span>
-                  Voice:{" "}
-                  {englishVoiceName || (voiceGender === "male" ? "Charon" : "Kore")}
-                </span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setCustomReadOpen((v) => !v)}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface border border-border-subtle hover:border-brand text-[11px] font-bold text-ink cursor-pointer"
-              >
-                <FileText size={12} />
-                {customReadOpen ? "Close custom text" : "Paste Tibetan text"}
+                <Settings size={14} />
               </button>
             </div>
           </div>
-        )}
-      </div>
+        </div>
+      ) : (
+        <>
+          <div className="shrink-0 relative z-20 px-3 sm:px-6 pb-2.5 border-b border-border-subtle">
+            <div className="max-w-4xl mx-auto flex items-center justify-between gap-1.5 sm:gap-2">
+              {/* Left: Mobile Back button + Tibetan/English Title + Ready status dot */}
+              <div className="flex items-center gap-2 shrink-0 min-w-0">
+                {isNative && (
+                  <Link
+                    href="/dashboard"
+                    aria-label="Back to Dashboard"
+                    title="Back to Dashboard"
+                    className="w-8 h-8 rounded-full bg-surface border border-border-subtle hover:border-ink text-ink flex items-center justify-center shrink-0 transition-colors shadow-2xs"
+                  >
+                    <ArrowLeft size={16} />
+                  </Link>
+                )}
+                <div className="flex flex-col justify-center shrink-0">
+                  <span
+                    lang="bo"
+                    className="font-tibetan text-[13px] sm:text-base text-brand-dark leading-[1.8] whitespace-nowrap"
+                  >
+                    རིག་ནུས་དགེ་རྒན།
+                  </span>
+                  <div className="flex items-center gap-1.5 sm:gap-2">
+                    <h1 className="font-serif font-semibold text-base sm:text-2xl text-ink leading-tight whitespace-nowrap shrink-0">
+                      AI Tutor
+                    </h1>
+                    {healthReady === true && (
+                      <span
+                        className={`w-2 h-2 rounded-full shrink-0 ${
+                          ttsReady === false ? "bg-amber-400" : "bg-emerald-500"
+                        }`}
+                        title={
+                          ttsReady === false
+                            ? "Ready (Voice synthesis key not configured)"
+                            : "AI & Voice Ready"
+                        }
+                      />
+                    )}
+                    {healthReady === false && (
+                      <span
+                        className="w-2 h-2 rounded-full bg-amber-500 shrink-0"
+                        title="AI Unavailable"
+                      />
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Right: History + Saved + Level + New Chat + Settings Gear */}
+              <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    refreshConversations();
+                    setHistoryDrawerOpen(true);
+                  }}
+                  title="Past conversations"
+                  className="inline-flex items-center gap-1 sm:gap-1.5 bg-surface border border-border-subtle hover:border-brand rounded-full px-1.5 sm:px-3 py-1 sm:py-1.5 min-h-[32px] text-xs font-semibold text-ink shadow-2xs transition-colors cursor-pointer"
+                >
+                  <History size={13} className="text-brand-dark shrink-0" />
+                  <span className="hidden sm:inline">History</span>
+                  {modeConversations.length > 0 && (
+                    <span className="bg-paper border border-border-subtle text-ink-muted font-bold text-[10px] rounded-full px-1.5 py-0.5 leading-none">
+                      {modeConversations.length}
+                    </span>
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setSavedDrawerOpen(true)}
+                  title="View your saved vocabulary"
+                  className="inline-flex items-center gap-1 sm:gap-1.5 bg-surface border border-border-subtle hover:border-brand rounded-full px-1.5 sm:px-3 py-1 sm:py-1.5 min-h-[32px] text-xs font-semibold text-ink shadow-2xs transition-colors cursor-pointer"
+                >
+                  <Bookmark size={13} className="text-brand-dark shrink-0" />
+                  <span className="hidden sm:inline">Saved</span>
+                  <span className="bg-brand-light text-brand-dark font-bold text-[10px] rounded-full px-1.5 py-0.5 leading-none">
+                    {savedWordItems.length}
+                  </span>
+                </button>
+
+                <div className="relative inline-flex items-center gap-0.5 sm:gap-1.5 bg-surface border border-border-subtle hover:border-brand rounded-full pl-1 pr-1 sm:pr-2 py-1 min-h-[32px] shadow-2xs transition-colors">
+                  <span className="bg-brand text-ink font-bold text-[11px] rounded-full px-1.5 sm:px-2 py-0.5 leading-none pointer-events-none">
+                    {currentLevel.badge}
+                  </span>
+                  <ChevronDown size={13} className="text-ink-muted sm:hidden pointer-events-none" />
+                  <select
+                    value={level}
+                    onChange={(e) => handleLevelChange(e.target.value as LevelId)}
+                    aria-label="Select Tibetan proficiency level"
+                    className="absolute inset-0 w-full h-full opacity-0 sm:static sm:w-auto sm:h-auto sm:opacity-100 bg-transparent text-xs sm:text-sm font-semibold text-ink focus:outline-none cursor-pointer sm:pr-0.5"
+                  >
+                    {LEVELS.map((lv) => (
+                      <option key={lv.id} value={lv.id}>
+                        {lv.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {hasActiveConversation && (
+                  <button
+                    type="button"
+                    onClick={() => handleStartNewChat()}
+                    title={`New ${currentMode.label} conversation (current chat stays saved in History)`}
+                    className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-surface border border-border-subtle hover:border-ink text-ink-light hover:text-ink flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
+                  >
+                    <Plus size={15} />
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    refreshMicrophones();
+                    setSettingsOpen((v) => !v);
+                  }}
+                  title="Tutor settings & voices"
+                  aria-label="Tutor settings & voices"
+                  className={`w-8 h-8 sm:w-9 sm:h-9 rounded-full border flex items-center justify-center transition-colors shadow-2xs cursor-pointer ${
+                    settingsOpen
+                      ? "bg-ink text-white border-ink"
+                      : "bg-surface border-border-subtle text-ink hover:border-ink"
+                  }`}
+                >
+                  <Settings size={16} />
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div className="shrink-0 px-3 sm:px-6 pt-2 pb-1">
+            <div className="max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
+              <div>
+                <strong className="text-ink">{currentMode.label}:</strong>{" "}
+                {currentMode.tierDescriptions[currentLevel.tierIndex]}.{" "}
+                {isRecommendedMode && (
+                  <span className="text-brand-dark font-bold ml-1">
+                    ● Recommended for you
+                  </span>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    refreshMicrophones();
+                    setSettingsOpen(true);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface border border-border-subtle hover:border-brand text-[11px] font-bold text-ink transition-colors cursor-pointer"
+                  title="Change Tutor voices"
+                >
+                  <Settings size={11} className="text-brand-dark" />
+                  <span>
+                    Voice:{" "}
+                    {englishVoiceName || (voiceGender === "male" ? "Charon" : "Kore")}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCustomReadOpen((v) => !v)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface border border-border-subtle hover:border-brand text-[11px] font-bold text-ink cursor-pointer"
+                >
+                  <FileText size={12} />
+                  {customReadOpen ? "Close custom text" : "Paste Tibetan text"}
+                </button>
+              </div>
+            </div>
+          </div>
+        </>
+      )}
 
       {/* Custom Reading Passage Input Drawer (Tutor Mode) */}
       {mode === "tutor" && customReadOpen && (
