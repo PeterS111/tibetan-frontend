@@ -92,14 +92,14 @@ const DIRECT_PAIRS_META: Record<
     langA: "en",
     langB: "zh",
     leftPillNative: "English",
-    optionLabel: "⚡ English – 中文 Chinese",
+    optionLabel: "⚡ English – 中文",
   },
   en_ne: {
     id: "en_ne",
     langA: "en",
     langB: "ne",
     leftPillNative: "English",
-    optionLabel: "⚡ English – नेपाली Nepali",
+    optionLabel: "⚡ English – नेपाली",
   },
   ne_zh: {
     id: "ne_zh",
@@ -107,7 +107,7 @@ const DIRECT_PAIRS_META: Record<
     langB: "zh",
     leftPillNative: "नेपाली",
     leftPillSub: "NE",
-    optionLabel: "⚡ नेपाली Nepali – 中文 Chinese",
+    optionLabel: "⚡ नेपाली – 中文",
   },
 };
 
@@ -3928,14 +3928,12 @@ export default function AiTutorPage() {
                   aria-label="Choose translation language pair"
                   className="bg-transparent hover:bg-paper rounded-full pl-2 pr-1 py-1 text-[11px] sm:text-xs font-bold text-ink focus:outline-none cursor-pointer min-w-0 max-w-[125px] sm:max-w-[235px] truncate"
                 >
-                  <option value="auto">✨ Auto · བོད་སྐད། Tibetan – All 8</option>
+                  <option value="auto">✨ བོད་སྐད། – Auto (8)</option>
                   {PARTNER_LANG_ORDER.map((pl) => {
                     const cfg = PARTNER_LANGS[pl];
-                    const partnerLabel =
-                      cfg.native !== cfg.name ? `${cfg.native} ${cfg.name}` : cfg.name;
                     return (
                       <option key={pl} value={pl}>
-                        བོད་སྐད། Tibetan – {partnerLabel}
+                        བོད་སྐད། – {cfg.native}
                       </option>
                     );
                   })}
