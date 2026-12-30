@@ -19,6 +19,7 @@ import type { DirectPairId, LiveTranscriberController } from "@/hooks/useLiveTra
 interface LiveCopyStrings {
   title: string;
   subtitle: string;
+  tapHint: string;
   start: string;
   starting: string;
   pause: string;
@@ -32,6 +33,7 @@ const LIVE_COPY_BY_LANG: Partial<Record<string, LiveCopyStrings>> = {
     title: "Live Bilingual Captions",
     subtitle:
       "Tap Start Listening once and speak naturally back and forth — pure live speech transcription & translation on screen (no AI voice commands).",
+    tapHint: "Tap any text box to hear it spoken aloud.",
     start: "Start Listening",
     starting: "Starting…",
     pause: "Pause",
@@ -43,6 +45,7 @@ const LIVE_COPY_BY_LANG: Partial<Record<string, LiveCopyStrings>> = {
     title: "实时双语字幕",
     subtitle:
       "点击一次“开始监听”即可自然对话 — 屏幕实时显示纯粹的语音转写与双语翻译（不接受 AI 语音指令）。",
+    tapHint: "点击任意文字框即可播放对应语音。",
     start: "开始监听",
     starting: "正在启动…",
     pause: "暂停",
@@ -54,6 +57,7 @@ const LIVE_COPY_BY_LANG: Partial<Record<string, LiveCopyStrings>> = {
     title: "प्रत्यक्ष द्विभाषी क्याप्सन",
     subtitle:
       "एक पटक 'सुन्न सुरु' थिचेर स्वाभाविक रूपमा कुराकानी गर्नुहोस् — बोलेको कुरा जस्ताको तस्तै स्क्रिनमा लेखिन्छ र अनुवाद हुन्छ (यसमा AI निर्देशन चल्दैन)।",
+    tapHint: "कुनै पनि लेखिएको बाकसमा थिचेर त्यसको आवाज सुन्न सक्नुहुन्छ।",
     start: "सुन्न सुरु",
     starting: "सुरु हुँदैछ…",
     pause: "रोक्नुहोस्",
@@ -65,6 +69,7 @@ const LIVE_COPY_BY_LANG: Partial<Record<string, LiveCopyStrings>> = {
     title: "Sous-titres bilingues en direct",
     subtitle:
       "Appuyez une fois sur Démarrer et parlez naturellement — transcription et traduction en direct à l'écran (sans commandes vocales IA).",
+    tapHint: "Appuyez sur n'importe quel bloc de texte pour l'écouter.",
     start: "Démarrer",
     starting: "Démarrage…",
     pause: "Pause",
@@ -76,6 +81,7 @@ const LIVE_COPY_BY_LANG: Partial<Record<string, LiveCopyStrings>> = {
     title: "Subtítulos bilingües en vivo",
     subtitle:
       "Pulsa Iniciar una sola vez y hablad con naturalidad — transcripción y traducción en vivo en pantalla (sin comandos de voz a la IA).",
+    tapHint: "Pulsa en cualquier cuadro de texto para escuchar el audio.",
     start: "Iniciar",
     starting: "Iniciando…",
     pause: "Pausar",
@@ -87,6 +93,7 @@ const LIVE_COPY_BY_LANG: Partial<Record<string, LiveCopyStrings>> = {
     title: "Napisy na żywo",
     subtitle:
       "Naciśnij raz Rozpocznij i rozmawiajcie swobodnie — czysty zapis mowy i tłumaczenie na żywo na ekranie (bez poleceń głosowych do AI).",
+    tapHint: "Stuknij dowolne pole tekstowe, aby odsłuchać nagranie.",
     start: "Rozpocznij",
     starting: "Uruchamianie…",
     pause: "Wstrzymaj",
@@ -98,6 +105,7 @@ const LIVE_COPY_BY_LANG: Partial<Record<string, LiveCopyStrings>> = {
     title: "Live-Untertitel",
     subtitle:
       "Einmal auf Start tippen und natürlich miteinander sprechen — reine Live-Transkription & Übersetzung auf dem Bildschirm (keine KI-Sprachbefehle).",
+    tapHint: "Tippe auf ein beliebiges Textfeld, um die Sprachausgabe zu hören.",
     start: "Starten",
     starting: "Startet…",
     pause: "Pause",
@@ -109,6 +117,7 @@ const LIVE_COPY_BY_LANG: Partial<Record<string, LiveCopyStrings>> = {
     title: "Живые субтитры",
     subtitle:
       "Нажмите «Начать» один раз и общайтесь свободно — чистая живая транскрипция и перевод речи на экране (без голосовых команд ИИ).",
+    tapHint: "Нажмите на любой текстовый блок, чтобы прослушать озвучку.",
     start: "Начать",
     starting: "Запуск…",
     pause: "Пауза",
@@ -400,10 +409,10 @@ export default function LiveTranscriberPanel({
                       lang="zh"
                       className="text-sm sm:text-base text-ink-light mb-2 max-w-md leading-relaxed"
                     >
-                      点击一次“开始监听”即可自然对话 — 屏幕实时显示纯粹的中英语音转写与翻译（不接受 AI 语音指令）。
+                      点击一次“开始监听”即可自然对话 — 屏幕实时显示纯粹的中英语音转写与翻译（不接受 AI 语音指令）。点击任意文字框即可播放对应语音。
                     </p>
                     <p className="text-xs sm:text-sm text-ink-muted max-w-md leading-relaxed">
-                      Tap Start once and speak naturally — pure live bilingual speech transcription &amp; translation on screen (no AI voice commands).
+                      Tap Start once and speak naturally — pure live bilingual speech transcription &amp; translation on screen (no AI voice commands). Tap any text box to hear it spoken aloud.
                     </p>
                   </>
                 ) : directPair === "en_ne" ? (
@@ -421,10 +430,10 @@ export default function LiveTranscriberPanel({
                       lang="ne"
                       className="text-sm sm:text-base text-ink-light mb-2 max-w-md leading-relaxed"
                     >
-                      एक पटक &apos;सुन्न सुरु&apos; थिचेर स्वाभाविक रूपमा कुराकानी गर्नुहोस् — स्क्रिनमा प्रत्यक्ष नेपाली र अंग्रेजी बोलीको शुद्ध रूपान्तरण र अनुवाद देखिन्छ (AI आवाज निर्देशन बिना)।
+                      एक पटक &apos;सुन्न सुरु&apos; थिचेर स्वाभाविक रूपमा कुराकानी गर्नुहोस् — स्क्रिनमा प्रत्यक्ष नेपाली र अंग्रेजी बोलीको शुद्ध रूपान्तरण र अनुवाद देखिन्छ (AI आवाज निर्देशन बिना)। कुनै पनि लेखिएको बाकसमा थिचेर त्यसको आवाज सुन्न सक्नुहुन्छ।
                     </p>
                     <p className="text-xs sm:text-sm text-ink-muted max-w-md leading-relaxed">
-                      Tap Start once and speak naturally — pure live Nepali &amp; English speech transcription &amp; translation on screen (no AI voice commands).
+                      Tap Start once and speak naturally — pure live Nepali &amp; English speech transcription &amp; translation on screen (no AI voice commands). Tap any text box to hear it spoken aloud.
                     </p>
                   </>
                 ) : directPair === "ne_zh" ? (
@@ -448,16 +457,16 @@ export default function LiveTranscriberPanel({
                       lang="ne"
                       className="text-sm sm:text-base text-ink-light mb-1.5 max-w-md leading-relaxed"
                     >
-                      एक पटक &apos;सुन्न सुरु&apos; थिचेर स्वाभाविक रूपमा कुराकानी गर्नुहोस् — स्क्रिनमा प्रत्यक्ष नेपाली र चिनियाँ बोलीको शुद्ध रूपान्तरण र अनुवाद देखिन्छ।
+                      एक पटक &apos;सुन्न सुरु&apos; थिचेर स्वाभाविक रूपमा कुराकानी गर्नुहोस् — स्क्रिनमा प्रत्यक्ष नेपाली र चिनियाँ बोलीको शुद्ध रूपान्तरण र अनुवाद देखिन्छ। कुनै पनि लेखिएको बाकसमा थिचेर आवाज सुन्न सक्नुहुन्छ।
                     </p>
                     <p
                       lang="zh"
                       className="text-sm sm:text-base text-ink-light mb-1.5 max-w-md leading-relaxed"
                     >
-                      点击一次“开始监听”即可自然对话 — 屏幕实时显示纯粹的尼泊尔语与中文语音转写与翻译。
+                      点击一次“开始监听”即可自然对话 — 屏幕实时显示纯粹的尼泊尔语与中文语音转写与翻译。点击任意文字框即可播放对应语音。
                     </p>
                     <p className="text-[11px] sm:text-xs text-ink-muted max-w-md leading-relaxed">
-                      Tap Start once and speak naturally — pure live Nepali &amp; Chinese transcription and translation on screen (no AI voice commands).
+                      Tap Start once and speak naturally — pure live Nepali &amp; Chinese transcription and translation on screen (no AI voice commands). Tap any text box to hear it spoken aloud.
                     </p>
                   </>
                 ) : (
@@ -475,10 +484,10 @@ export default function LiveTranscriberPanel({
                       lang="bo"
                       className="font-tibetan text-base sm:text-lg text-ink-light leading-[1.9] max-w-md mb-2"
                     >
-                      ཉན་འགོ་ཚུགས་ཐེངས་གཅིག་མནན་ནས་རང་བཞིན་གྱིས་སྐད་ཆ་ཤོད་དང་། སྐད་ཆ་ཇི་བཞིན་ཡི་གེར་ཕབ་སྟེ་ཐད་ཀར་སྐད་སྒྱུར་བྱེད་ཀྱི་ཡོད།
+                      ཉན་འགོ་ཚུགས་ཐེངས་གཅིག་མནན་ནས་རང་བཞིན་གྱིས་སྐད་ཆ་ཤོད་དང་། སྐད་ཆ་ཇི་བཞིན་ཡི་གེར་ཕབ་སྟེ་ཐད་ཀར་སྐད་སྒྱུར་བྱེད་ཀྱི་ཡོད། ཡི་གེའི་སྒྲོམ་གང་རུང་ལ་མནན་ན་དེའི་སྒྲ་ཐོས་ཐུབ།
                     </p>
                     <p className="text-xs sm:text-sm text-ink-muted max-w-md leading-relaxed">
-                      {copy.subtitle}
+                      {copy.subtitle} {copy.tapHint}
                     </p>
                   </>
                 )}
