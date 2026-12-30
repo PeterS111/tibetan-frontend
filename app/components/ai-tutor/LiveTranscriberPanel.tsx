@@ -527,6 +527,17 @@ export default function LiveTranscriberPanel({
                   const isPlayingTgt = playingKey === tgtPlayTag;
                   const isLoadingTgt = loadingAudioKey === tgtPlayTag;
 
+                  const isWarmLang = (lang: string): boolean => {
+                    if (directPair === "en_zh" || directPair === "en_ne") return lang === "en";
+                    if (directPair === "ne_zh") return lang === "ne";
+                    return lang === "bo";
+                  };
+                  const isSrcWarm = isWarmLang(srcLangForPlay);
+                  const isTgtWarm =
+                    tgtLangForPlay && tgtLangForPlay !== srcLangForPlay
+                      ? isWarmLang(tgtLangForPlay)
+                      : !isSrcWarm;
+
                   return (
                     <div key={u.seq} className="space-y-1.5">
                       {/* Box 1: Spoken Language Fragment (tap anywhere to play/stop) */}
@@ -550,12 +561,18 @@ export default function LiveTranscriberPanel({
                         }
                         className={`w-full text-left rounded-[16px] px-4 py-2.5 sm:px-5 sm:py-3 border shadow-2xs transition-all cursor-pointer disabled:cursor-default ${
                           isPlayingSrc || isLoadingSrc
-                            ? "bg-brand-light/75 border-brand ring-1 ring-brand/40"
+                            ? isSrcWarm
+                              ? "bg-brand-light border-brand ring-2 ring-brand/45"
+                              : "bg-[#E4EFFA] border-ink/50 ring-2 ring-ink/20"
                             : isStreaming && !u.targetText
-                            ? "bg-surface border-brand/70"
+                            ? isSrcWarm
+                              ? "bg-brand-light/70 border-brand/70"
+                              : "bg-[#F2F7FC] border-border-strong"
                             : isError
                             ? "bg-rose-50/40 border-rose-200"
-                            : "bg-surface/85 border-border-subtle hover:border-brand/60 active:scale-[0.995]"
+                            : isSrcWarm
+                            ? "bg-brand-light/65 border-brand/35 hover:border-brand active:scale-[0.995]"
+                            : "bg-[#F2F7FC] border-border-subtle hover:border-border-strong active:scale-[0.995]"
                         }`}
                       >
                         {isSourceTib ? (
@@ -612,12 +629,18 @@ export default function LiveTranscriberPanel({
                           }
                           className={`w-full text-left rounded-[16px] px-4 py-3 sm:px-5 sm:py-3.5 border shadow-sm transition-all cursor-pointer disabled:cursor-default ${
                             isPlayingTgt || isLoadingTgt
-                              ? "bg-brand-light border-brand ring-1 ring-brand/50"
+                              ? isTgtWarm
+                                ? "bg-brand-light border-brand ring-2 ring-brand/45"
+                                : "bg-[#E4EFFA] border-ink/50 ring-2 ring-ink/20"
                               : isStreaming && Boolean(u.targetText)
-                              ? "bg-surface border-brand/70"
+                              ? isTgtWarm
+                                ? "bg-brand-light/70 border-brand/70"
+                                : "bg-[#F2F7FC] border-border-strong"
                               : isError
                               ? "bg-rose-50/40 border-rose-200"
-                              : "bg-surface border-border-strong/60 hover:border-brand active:scale-[0.995]"
+                              : isTgtWarm
+                              ? "bg-brand-light/65 border-brand/35 hover:border-brand active:scale-[0.995]"
+                              : "bg-[#F2F7FC] border-border-subtle hover:border-border-strong active:scale-[0.995]"
                           }`}
                         >
                           {isTargetTib ? (
