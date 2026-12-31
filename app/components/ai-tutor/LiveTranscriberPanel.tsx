@@ -131,6 +131,18 @@ const LIVE_COPY_BY_LANG: Partial<Record<string, LiveCopyStrings>> = {
     stop: "Стоп",
     paused: "Пауза",
   },
+  ko: {
+    title: "실시간 양방향 자막",
+    subtitle:
+      "‘듣기 시작’을 한 번만 누르고 자연스럽게 대화하세요 — 말한 내용이 그대로 화면에 실시간 기록되고 번역됩니다 (AI 음성 명령 없음).",
+    tapHint: "텍스트 상자를 탭하면 음성을 들을 수 있습니다.",
+    start: "듣기 시작",
+    starting: "시작 중…",
+    pause: "일시정지",
+    resume: "계속",
+    stop: "중지",
+    paused: "일시정지됨",
+  },
 };
 
 interface PartnerLangMetaLite {
@@ -169,6 +181,9 @@ function resolveLiveLineLang(
     if (/[\u0900-\u097F]/.test(text)) return "ne";
     if (/[\u4E00-\u9FFF]/.test(text)) return "zh";
     return hintLang === "zh" ? "zh" : "ne";
+  }
+  if (/[\uAC00-\uD7AF\u1100-\u11FF\u3130-\u318F]/.test(text)) {
+    return "ko";
   }
   return hintLang && hintLang !== "bo" ? hintLang : fallbackPartnerId;
 }
@@ -458,7 +473,7 @@ export default function LiveTranscriberPanel({
         ? "中文 → नेपाली (ZH → NE)"
         : "Auto · नेपाली ↔ 中文 (NE ↔ ZH)"
       : partnerLangPref === "auto"
-      ? `Auto (All 8) · Active: ${activePartnerCfg.native}`
+      ? `Auto (All 9) · Active: ${activePartnerCfg.native}`
       : directionMode === "bo_to_en" || directionMode === "bo_to_partner"
       ? `Tibetan → ${activePartnerCfg.native}`
       : directionMode === "en_to_bo" || directionMode === "partner_to_bo"

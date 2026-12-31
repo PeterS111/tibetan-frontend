@@ -172,7 +172,7 @@ export function WebDashboard({
                     </span>
                   </div>
                   <p className="text-xs sm:text-sm text-white/75 mt-1 max-w-xl leading-relaxed">
-                    Continuous live bilingual captions or interactive Voice + AI across 8 Tibetan pairs &amp; 3 ultra-fast direct pairs.
+                    Continuous live bilingual captions or interactive Voice + AI across 9 Tibetan pairs &amp; 3 ultra-fast direct pairs.
                   </p>
                 </div>
               </div>

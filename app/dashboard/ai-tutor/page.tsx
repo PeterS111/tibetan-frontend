@@ -69,7 +69,7 @@ type ModeId = "translate" | "tutor";
 type DialectId = "lhasa_colloquial" | "lhasa_honorific" | "amdo" | "kham";
 type SpeedId = "slow" | "normal" | "natural";
 type InputKind = "tibetan" | "phonetic" | "english";
-type PartnerLang = "en" | "zh" | "ne" | "fr" | "es" | "pl" | "de" | "ru";
+type PartnerLang = "en" | "zh" | "ne" | "fr" | "es" | "pl" | "de" | "ru" | "ko";
 type PartnerLangPref = PartnerLang | "auto" | DirectPairId;
 type ChineseScript = "simplified" | "traditional";
 type TranslateRecordDir = "auto" | "bo_to_partner" | "partner_to_bo" | "bo_to_en" | "en_to_bo";
@@ -110,7 +110,7 @@ const DIRECT_PAIRS_META: Record<
   },
 };
 
-const PARTNER_LANG_ORDER: PartnerLang[] = ["en", "zh", "ne", "fr", "es", "pl", "de", "ru"];
+const PARTNER_LANG_ORDER: PartnerLang[] = ["en", "zh", "ne", "fr", "es", "pl", "de", "ru", "ko"];
 
 interface PartnerLangConfig {
   id: PartnerLang;
@@ -288,6 +288,26 @@ const PARTNER_LANGS: Record<PartnerLang, PartnerLangConfig> = {
       { tibetan: "བཀྲ་ཤིས་བདེ་ལེགས། ཁྱེད་རང་སྐུ་གཟུགས་བདེ་པོ་ཡིན་པས།", phonetic: "Tashi delek! Khyerang ku-zuk de-po yin-pe?", english: "Здравствуйте! Как вы поживаете?" },
       { tibetan: "དེ་རིང་ཁ་ལག་ཞིམ་པོ་བྱུང་བར་ཐུགས་རྗེ་ཆེ།", phonetic: "De-ring kha-lak zhim-po jung-war thuk-je-che.", english: "Большое спасибо за вкусную еду сегодня." },
       { tibetan: "འདིའི་རིན་གོང་ག་ཚོད་རེད།", phonetic: "Di-i rin-gong ga-tshö re?", english: "Сколько это стоит?" },
+    ],
+  },
+  ko: {
+    id: "ko",
+    name: "Korean",
+    native: "한국어",
+    tibetan: "ཀོ་རི་ཡའི་སྐད།",
+    speakLabel: "말하기",
+    listeningLabel: "듣는 중",
+    translatingLabel: "번역 중...",
+    placeholder: "བོད་ཡིག་གམ་ཀོ་རི་ཡའི་ཡི་གེ་འབྲི... · 티베트어 또는 한국어…",
+    playLabel: "한국어",
+    heroTitle: "AI Translator · 티베트어 ↔ 한국어",
+    voiceTitle: "음성 + AI 번역기",
+    heroTibetan: "བོད་སྐད་དམ་ཀོ་རི་ཡའི་སྐད་ཤོད་དང་། རིག་ནུས་ཀྱིས་སྐད་སྒྱུར་དང་ངག་ཐོག་བཀའ་མངགས། དྲི་བར་ལན་འདེབས་བཅས་བྱེད་ཐུབ།",
+    heroSubtitle: "티베트어 또는 한국어로 말씀하세요 — AI가 번역하고 음성 명령(예: ‘정중하게 말해줘’)을 따르거나 질문에 답합니다.",
+    starterCards: [
+      { tibetan: "བཀྲ་ཤིས་བདེ་ལེགས། ཁྱེད་རང་སྐུ་གཟུགས་བདེ་པོ་ཡིན་པས།", phonetic: "Tashi delek! Khyerang ku-zuk de-po yin-pe?", english: "안녕하세요! 잘 지내셨나요?" },
+      { tibetan: "དེ་རིང་ཁ་ལག་ཞིམ་པོ་བྱུང་བར་ཐུགས་རྗེ་ཆེ།", phonetic: "De-ring kha-lak zhim-po jung-war thuk-je-che.", english: "오늘 맛있는 음식 정말 감사합니다." },
+      { tibetan: "འདིའི་རིན་གོང་ག་ཚོད་རེད།", phonetic: "Di-i rin-gong ga-tshö re?", english: "이것은 얼마인가요?" },
     ],
   },
 };
@@ -580,6 +600,11 @@ const DEFAULT_PARTNER_VOICES: Record<PartnerLang, EnglishVoiceOption[]> = {
   ru: [
     { id: "ru-RU-DmitryNeural", label: "Dmitry — Clear & Natural (Male)", gender: "male" },
     { id: "ru-RU-SvetlanaNeural", label: "Svetlana — Warm & Clear (Female)", gender: "female" },
+  ],
+  ko: [
+    { id: "ko-KR-InJoonNeural", label: "InJoon — Clear & Friendly (Male)", gender: "male" },
+    { id: "ko-KR-HyunsuMultilingualNeural", label: "Hyunsu — Smooth Multilingual (Male)", gender: "male" },
+    { id: "ko-KR-SunHiNeural", label: "SunHi — Warm & Clear (Female)", gender: "female" },
   ],
 };
 
@@ -3691,7 +3716,7 @@ export default function AiTutorPage() {
                   aria-label="Choose translation language pair"
                   className="bg-transparent hover:bg-paper rounded-full pl-2 pr-1 py-1 text-[11px] sm:text-xs font-bold text-ink focus:outline-none cursor-pointer min-w-0 max-w-[125px] sm:max-w-[235px] truncate"
                 >
-                  <option value="auto">✨ བོད་སྐད། – Auto (8)</option>
+                  <option value="auto">✨ བོད་སྐད། – Auto (9)</option>
                   {PARTNER_LANG_ORDER.map((pl) => {
                     const cfg = PARTNER_LANGS[pl];
                     return (
@@ -4175,7 +4200,7 @@ export default function AiTutorPage() {
                       className="font-tibetan text-base sm:text-lg text-ink-light leading-[1.9] max-w-md mb-2"
                     >
                       {translatePartnerLang === "auto"
-                        ? "བོད་སྐད་དམ་སྐད་ཡིག་བརྒྱད་པོ་གང་རུང་ཤོད་དང་། རིག་ནུས་ཀྱིས་སྐད་སྒྱུར་དང་ངག་ཐོག་བཀའ་མངགས། དྲི་བར་ལན་འདེབས་བཅས་བྱེད་ཐུབ།"
+                        ? "བོད་སྐད་དམ་སྐད་ཡིག་དགུ་པོ་གང་རུང་ཤོད་དང་། རིག་ནུས་ཀྱིས་སྐད་སྒྱུར་དང་ངག་ཐོག་བཀའ་མངགས། དྲི་བར་ལན་འདེབས་བཅས་བྱེད་ཐུབ།"
                         : activePartnerCfg.heroTibetan}
                     </div>
                     <p className="text-xs sm:text-sm text-ink-muted max-w-md leading-relaxed">
@@ -5487,7 +5512,7 @@ export default function AiTutorPage() {
                           ? "Speak · 中文 → नेपाली (ZH → NE)"
                           : "Speak · Auto · नेपाली ↔ 中文 (NE ↔ ZH)"
                         : translatePartnerLang === "auto"
-                        ? `Auto (All 8) · Active: ${activePartnerCfg.native}`
+                        ? `Auto (All 9) · Active: ${activePartnerCfg.native}`
                         : translateDirectionMode === "bo_to_en" ||
                           translateDirectionMode === "bo_to_partner"
                         ? `Tibetan → ${activePartnerCfg.native}`
