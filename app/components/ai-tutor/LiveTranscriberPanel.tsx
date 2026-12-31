@@ -238,10 +238,115 @@ export default function LiveTranscriberPanel({
     ts: number;
     hadSelection: boolean;
   } | null>(null);
+  const activeSelectTargetRef = useRef<HTMLElement | null>(null);
+  const isClampingSelectionRef = useRef<boolean>(false);
   const [showJumpToLive, setShowJumpToLive] = useState<boolean>(false);
   const [copied, setCopied] = useState<boolean>(false);
 
+  const clearSelectScope = () => {
+    if (activeSelectTargetRef.current) {
+      activeSelectTargetRef.current.classList.remove("live-caption-active-target");
+      activeSelectTargetRef.current = null;
+    }
+    if (typeof document !== "undefined") {
+      document.body.classList.remove("live-caption-scoping");
+    }
+  };
+
+  const activateSelectTarget = (boxEl: HTMLElement) => {
+    if (typeof document === "undefined") return;
+    const textEl = boxEl.querySelector<HTMLElement>("[data-caption-text]") || boxEl;
+    if (activeSelectTargetRef.current && activeSelectTargetRef.current !== textEl) {
+      activeSelectTargetRef.current.classList.remove("live-caption-active-target");
+    }
+    textEl.classList.add("live-caption-active-target");
+    activeSelectTargetRef.current = textEl;
+    document.body.classList.add("live-caption-scoping");
+  };
+
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+
+    const handleSelectionChange = () => {
+      if (isClampingSelectionRef.current) return;
+      const target = activeSelectTargetRef.current;
+      if (!target || !target.isConnected) return;
+      const sel = window.getSelection();
+      if (!sel || sel.rangeCount === 0 || sel.isCollapsed) return;
+      const range = sel.getRangeAt(0);
+      const startInside = target.contains(range.startContainer);
+      const endInside = target.contains(range.endContainer);
+      if (startInside && endInside) return;
+
+      if (range.intersectsNode(target) || (!startInside && !endInside)) {
+        const clamped = document.createRange();
+        if (!startInside && !endInside) {
+          clamped.selectNodeContents(target);
+        } else if (!startInside && endInside) {
+          clamped.setStart(target, 0);
+          clamped.setEnd(range.endContainer, range.endOffset);
+        } else {
+          clamped.setStart(range.startContainer, range.startOffset);
+          clamped.setEnd(target, target.childNodes.length);
+        }
+        isClampingSelectionRef.current = true;
+        try {
+          sel.removeAllRanges();
+          sel.addRange(clamped);
+        } finally {
+          requestAnimationFrame(() => {
+            isClampingSelectionRef.current = false;
+          });
+        }
+      }
+    };
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a") {
+        const activeTag = document.activeElement?.tagName;
+        if (activeTag === "INPUT" || activeTag === "TEXTAREA") return;
+        const target = activeSelectTargetRef.current;
+        if (target && target.isConnected) {
+          e.preventDefault();
+          const range = document.createRange();
+          range.selectNodeContents(target);
+          const sel = window.getSelection();
+          if (sel) {
+            isClampingSelectionRef.current = true;
+            try {
+              sel.removeAllRanges();
+              sel.addRange(range);
+            } finally {
+              requestAnimationFrame(() => {
+                isClampingSelectionRef.current = false;
+              });
+            }
+          }
+        }
+      }
+    };
+
+    const handleDocPointerDown = (e: PointerEvent) => {
+      const node = e.target as HTMLElement | null;
+      if (!node || !node.closest(".live-caption-selectable")) {
+        clearSelectScope();
+      }
+    };
+
+    document.addEventListener("selectionchange", handleSelectionChange);
+    document.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("pointerdown", handleDocPointerDown);
+
+    return () => {
+      document.removeEventListener("selectionchange", handleSelectionChange);
+      document.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("pointerdown", handleDocPointerDown);
+      clearSelectScope();
+    };
+  }, []);
+
   const handleBoxPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    activateSelectTarget(e.currentTarget);
     const hasSel =
       typeof window !== "undefined" && Boolean(window.getSelection()?.toString().trim());
     pointerDownInfoRef.current = {
@@ -606,6 +711,8 @@ export default function LiveTranscriberPanel({
                         tabIndex={srcDisabled ? -1 : 0}
                         aria-disabled={srcDisabled}
                         onPointerDown={handleBoxPointerDown}
+                        onTouchStart={(e) => activateSelectTarget(e.currentTarget)}
+                        onContextMenu={(e) => activateSelectTarget(e.currentTarget)}
                         onClick={(e) =>
                           handleBoxTapSpeak(e, srcDisabled, srcKey, u.sourceText, srcLangForPlay)
                         }
@@ -655,6 +762,7 @@ export default function LiveTranscriberPanel({
                         {isSourceTib ? (
                           <div
                             lang="bo"
+                            data-caption-text="true"
                             className="font-tibetan text-[22px] sm:text-[25px] leading-[1.9] text-ink/85 break-words selection:bg-ink-light selection:text-white"
                           >
                             {u.sourceText || (isStreaming ? "…" : "")}
@@ -669,7 +777,10 @@ export default function LiveTranscriberPanel({
                             )}
                           </div>
                         ) : (
-                          <div className="text-[15px] sm:text-lg text-ink/85 leading-snug break-words selection:bg-ink-light selection:text-white">
+                          <div
+                            data-caption-text="true"
+                            className="text-[15px] sm:text-lg text-ink/85 leading-snug break-words selection:bg-ink-light selection:text-white"
+                          >
                             {u.sourceText || (isStreaming ? "…" : "")}
                             {isStreaming && !u.targetText && (
                               <span className="inline-block w-1.5 h-4 bg-brand ml-1 align-middle animate-pulse rounded-xs" />
@@ -691,6 +802,8 @@ export default function LiveTranscriberPanel({
                           tabIndex={tgtDisabled ? -1 : 0}
                           aria-disabled={tgtDisabled}
                           onPointerDown={handleBoxPointerDown}
+                          onTouchStart={(e) => activateSelectTarget(e.currentTarget)}
+                          onContextMenu={(e) => activateSelectTarget(e.currentTarget)}
                           onClick={(e) =>
                             handleBoxTapSpeak(e, tgtDisabled, tgtKey, u.targetText, tgtLangForPlay)
                           }
@@ -740,6 +853,7 @@ export default function LiveTranscriberPanel({
                           {isTargetTib ? (
                             <div
                               lang="bo"
+                              data-caption-text="true"
                               className="font-tibetan text-[25px] sm:text-[30px] leading-[1.9] text-ink break-words selection:bg-ink-light selection:text-white"
                             >
                               {u.targetText || (isStreaming ? "…" : "")}
@@ -754,7 +868,10 @@ export default function LiveTranscriberPanel({
                               )}
                             </div>
                           ) : (
-                            <div className="text-lg sm:text-xl font-semibold text-ink leading-snug break-words selection:bg-ink-light selection:text-white">
+                            <div
+                              data-caption-text="true"
+                              className="text-lg sm:text-xl font-semibold text-ink leading-snug break-words selection:bg-ink-light selection:text-white"
+                            >
                               {u.targetText || (isStreaming ? "…" : "")}
                               {isStreaming && Boolean(u.targetText) && (
                                 <span className="inline-block w-1.5 h-5 bg-brand ml-1 align-middle animate-pulse rounded-xs" />

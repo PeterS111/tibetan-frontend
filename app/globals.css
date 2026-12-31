@@ -133,6 +133,17 @@
   background-color: #1B4571 !important;
   color: #FFFFFF !important;
 }
+body.live-caption-scoping,
+body.live-caption-scoping * {
+  user-select: none !important;
+  -webkit-user-select: none !important;
+}
+body.live-caption-scoping .live-caption-active-target,
+body.live-caption-scoping .live-caption-active-target * {
+  user-select: text !important;
+  -webkit-user-select: text !important;
+  -webkit-touch-callout: default !important;
+}
 
 @media print {
   @page {
