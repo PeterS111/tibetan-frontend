@@ -541,7 +541,7 @@ export default function LiveTranscriberPanel({
                 )}
               </div>
             ) : (
-              <div className="space-y-3.5 pb-4">
+              <div className="space-y-3 pb-4">
                 {live.utterances.map((u) => {
                   const isSourceTib =
                     /[\u0F00-\u0FFF]/.test(u.sourceText) ||
@@ -590,7 +590,16 @@ export default function LiveTranscriberPanel({
                   const tgtDisabled = isStreaming || !u.targetText || isLoadingTgt;
 
                   return (
-                    <div key={u.seq} className="space-y-1.5">
+                    <article
+                      key={u.seq}
+                      className={`rounded-[20px] border p-2 sm:p-2.5 space-y-1.5 transition-colors ${
+                        isStreaming
+                          ? "bg-surface/85 border-brand/75 shadow-sm"
+                          : isError
+                          ? "bg-rose-50/40 border-rose-200"
+                          : "bg-surface/75 border-border-strong/65 shadow-2xs"
+                      }`}
+                    >
                       {/* Box 1: Spoken Language Fragment (select/copy natively OR tap to play/stop) */}
                       <div
                         role="button"
@@ -625,7 +634,7 @@ export default function LiveTranscriberPanel({
                           userSelect: "text",
                           WebkitTouchCallout: "default",
                         }}
-                        className={`w-full text-left rounded-[16px] px-4 py-2.5 sm:px-5 sm:py-3 border shadow-2xs select-text transition-colors ${
+                        className={`live-caption-selectable w-full text-left rounded-[13px] px-4 py-2.5 sm:px-5 sm:py-3 border shadow-2xs select-text selection:bg-ink-light selection:text-white transition-colors ${
                           srcDisabled ? "cursor-text" : "cursor-pointer"
                         } ${
                           isPlayingSrc || isLoadingSrc
@@ -646,7 +655,7 @@ export default function LiveTranscriberPanel({
                         {isSourceTib ? (
                           <div
                             lang="bo"
-                            className="font-tibetan text-[22px] sm:text-[25px] leading-[1.9] text-ink/85 break-words"
+                            className="font-tibetan text-[22px] sm:text-[25px] leading-[1.9] text-ink/85 break-words selection:bg-ink-light selection:text-white"
                           >
                             {u.sourceText || (isStreaming ? "…" : "")}
                             {isStreaming && !u.targetText && (
@@ -660,7 +669,7 @@ export default function LiveTranscriberPanel({
                             )}
                           </div>
                         ) : (
-                          <div className="text-[15px] sm:text-lg text-ink/85 leading-snug break-words">
+                          <div className="text-[15px] sm:text-lg text-ink/85 leading-snug break-words selection:bg-ink-light selection:text-white">
                             {u.sourceText || (isStreaming ? "…" : "")}
                             {isStreaming && !u.targetText && (
                               <span className="inline-block w-1.5 h-4 bg-brand ml-1 align-middle animate-pulse rounded-xs" />
@@ -710,7 +719,7 @@ export default function LiveTranscriberPanel({
                             userSelect: "text",
                             WebkitTouchCallout: "default",
                           }}
-                          className={`w-full text-left rounded-[16px] px-4 py-3 sm:px-5 sm:py-3.5 border shadow-sm select-text transition-colors ${
+                          className={`live-caption-selectable w-full text-left rounded-[13px] px-4 py-3 sm:px-5 sm:py-3.5 border shadow-sm select-text selection:bg-ink-light selection:text-white transition-colors ${
                             tgtDisabled ? "cursor-text" : "cursor-pointer"
                           } ${
                             isPlayingTgt || isLoadingTgt
@@ -731,7 +740,7 @@ export default function LiveTranscriberPanel({
                           {isTargetTib ? (
                             <div
                               lang="bo"
-                              className="font-tibetan text-[25px] sm:text-[30px] leading-[1.9] text-ink break-words"
+                              className="font-tibetan text-[25px] sm:text-[30px] leading-[1.9] text-ink break-words selection:bg-ink-light selection:text-white"
                             >
                               {u.targetText || (isStreaming ? "…" : "")}
                               {isStreaming && Boolean(u.targetText) && (
@@ -745,7 +754,7 @@ export default function LiveTranscriberPanel({
                               )}
                             </div>
                           ) : (
-                            <div className="text-lg sm:text-xl font-semibold text-ink leading-snug break-words">
+                            <div className="text-lg sm:text-xl font-semibold text-ink leading-snug break-words selection:bg-ink-light selection:text-white">
                               {u.targetText || (isStreaming ? "…" : "")}
                               {isStreaming && Boolean(u.targetText) && (
                                 <span className="inline-block w-1.5 h-5 bg-brand ml-1 align-middle animate-pulse rounded-xs" />
@@ -766,7 +775,7 @@ export default function LiveTranscriberPanel({
                           <BilingualNoticeText text={u.errorMsg} />
                         </div>
                       )}
-                    </div>
+                    </article>
                   );
                 })}
                 <div ref={bottomEndRef} aria-hidden="true" className="h-px" />
