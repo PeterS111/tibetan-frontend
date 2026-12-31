@@ -12,8 +12,6 @@ import {
   Sparkles,
   Play,
   Award,
-  ArrowLeftRight,
-  Mic,
   Radio,
 } from "lucide-react";
 import { useDevBypass } from "@/hooks/useDevBypass";
@@ -32,7 +30,7 @@ import {
 } from "@/app/lib/hubProgress";
 import { CULTURAL_LIST_PROGRESS_EVENT } from "@/app/lib/culturalProgress";
 
-const AI_TUTOR_CHIPS = ["Chat with Gen-la", "Role-Play Scenes", "Read & Drills", "Grammar Q&A"];
+const AI_TUTOR_CHIPS = ["Voice & Text Chat", "Tap-to-Gloss", "Pronunciation Feedback"];
 
 interface WebDashboardProps {
   modules: any[];
@@ -111,63 +109,6 @@ export function WebDashboard({
           </div>
 
           <div className="flex flex-wrap items-center gap-3 self-start md:self-auto shrink-0">
-            {showAiTutor && (
-              <Link
-                href="/dashboard/ai-tutor?mode=translate"
-                className="group bg-ink hover:bg-ink-light text-white border border-ink hover:border-brand rounded-2xl px-4 py-3 shadow-2xs transition-all block"
-              >
-                {/* Layer 1: Header Row */}
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="w-9 h-9 rounded-xl bg-brand text-ink flex items-center justify-center shrink-0">
-                      <Radio size={17} />
-                    </div>
-                    <div className="flex items-center gap-2 leading-tight">
-                      <span
-                        lang="bo"
-                        className="font-tibetan text-lg text-brand leading-[1.5] font-normal"
-                      >
-                        སྐད་སྒྱུར།
-                      </span>
-                      <span className="font-serif text-base font-medium text-white">
-                        AI Translator
-                      </span>
-                    </div>
-                  </div>
-                  <ArrowRight
-                    size={15}
-                    className="text-brand transition-transform group-hover:translate-x-0.5 shrink-0"
-                  />
-                </div>
-
-                {/* Layer 2: Two Rounded-Square Bilingual Mode Tiles */}
-                <div className="grid grid-cols-2 gap-2 mt-2.5">
-                  <div className="bg-brand text-ink rounded-xl px-3.5 py-2 flex flex-col items-center justify-center text-center">
-                    <span
-                      lang="bo"
-                      className="font-tibetan text-[16px] leading-[1.55] font-normal text-ink"
-                    >
-                      ཐད་ཀའི་ཡི་གེ
-                    </span>
-                    <span className="text-[11px] font-bold text-ink leading-tight mt-0.5">
-                      Live Text
-                    </span>
-                  </div>
-                  <div className="bg-white/10 border border-white/20 text-white rounded-xl px-3.5 py-2 flex flex-col items-center justify-center text-center">
-                    <span
-                      lang="bo"
-                      className="font-tibetan text-[16px] leading-[1.55] font-normal text-brand"
-                    >
-                      སྐད་ཐོག་རིག་ནུས།
-                    </span>
-                    <span className="text-[11px] font-bold text-white leading-tight mt-0.5">
-                      Voice + AI
-                    </span>
-                  </div>
-                </div>
-              </Link>
-            )}
-
             {hasB1Certificate && (
               <Link
                 href="/dashboard/certificates"
@@ -206,6 +147,69 @@ export function WebDashboard({
 
         {/* Live Site Announcements (dismissible per id:updated_at) */}
         <AnnouncementBanner variant="dashboard-desktop" />
+
+        {/* 1b. Full-Width Desktop AI Translator Banner — Strictly Developer Access Only */}
+        {showAiTutor && (
+          <div className="mb-8 bg-ink text-white border border-ink hover:border-brand/70 rounded-2xl px-6 py-5 shadow-sm transition-all relative overflow-hidden">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5 relative z-10">
+              <div className="flex items-start sm:items-center gap-4 min-w-0">
+                <div className="w-11 h-11 rounded-xl bg-brand text-ink flex items-center justify-center shrink-0 shadow-xs">
+                  <Radio size={20} />
+                </div>
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                    <span
+                      lang="bo"
+                      className="font-tibetan text-2xl text-brand leading-[1.6] font-normal"
+                    >
+                      སྐད་སྒྱུར།
+                    </span>
+                    <h2 className="font-serif font-normal text-2xl text-white leading-tight">
+                      AI Translator
+                    </h2>
+                    <span className="px-2 py-0.5 rounded-full bg-white/10 border border-white/15 text-[9px] font-bold uppercase tracking-widest text-brand">
+                      Dev Only
+                    </span>
+                  </div>
+                  <p className="text-xs sm:text-sm text-white/75 mt-1 max-w-xl leading-relaxed">
+                    Continuous live bilingual captions or interactive Voice + AI across 8 Tibetan pairs &amp; 3 ultra-fast direct pairs.
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 shrink-0 sm:min-w-[300px]">
+                <Link
+                  href="/dashboard/ai-tutor?mode=translate&sub=live"
+                  className="group/tile bg-brand hover:bg-brand-dark text-ink rounded-xl px-4 py-2.5 flex flex-col items-center justify-center text-center transition-colors shadow-2xs"
+                >
+                  <span
+                    lang="bo"
+                    className="font-tibetan text-[17px] leading-[1.55] font-normal text-ink"
+                  >
+                    ཐད་ཀའི་ཡི་གེ
+                  </span>
+                  <span className="text-xs font-bold text-ink leading-tight mt-0.5 inline-flex items-center gap-1">
+                    Live Text <ArrowRight size={12} className="transition-transform group-hover/tile:translate-x-0.5" />
+                  </span>
+                </Link>
+                <Link
+                  href="/dashboard/ai-tutor?mode=translate&sub=voice"
+                  className="group/tile bg-white/10 hover:bg-white/20 border border-white/20 text-white rounded-xl px-4 py-2.5 flex flex-col items-center justify-center text-center transition-colors"
+                >
+                  <span
+                    lang="bo"
+                    className="font-tibetan text-[17px] leading-[1.55] font-normal text-brand"
+                  >
+                    སྐད་ཐོག་རིག་ནུས།
+                  </span>
+                  <span className="text-xs font-bold text-white leading-tight mt-0.5 inline-flex items-center gap-1">
+                    Voice + AI <ArrowRight size={12} className="text-brand transition-transform group-hover/tile:translate-x-0.5" />
+                  </span>
+                </Link>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* 2. Four-Card Welcome Hub Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5 mb-8">
@@ -517,10 +521,10 @@ export function WebDashboard({
                 </div>
 
                 <p className="mt-2.5 max-w-2xl text-xs sm:text-sm text-white/80 leading-relaxed">
-                  Practice with{" "}
-                  <span className="text-white font-semibold">Gen-la</span> — open
-                  conversation, role-play scenes, reading and pronunciation
-                  feedback, or grammar &amp; culture Q&amp;A.
+                  Practice spoken and written Tibetan with{" "}
+                  <span className="text-white font-semibold">Gen-la</span> — bilingual
+                  voice &amp; text conversation, tap-to-gloss vocabulary, and pronunciation
+                  feedback.
                 </p>
               </div>
 
@@ -528,7 +532,7 @@ export function WebDashboard({
                 <div>
                   <div className="flex items-baseline justify-between gap-2 mb-3">
                     <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/70">
-                      Modes
+                      Features
                     </span>
                     <span className="font-serif italic text-sm text-brand">
                       Gen-la

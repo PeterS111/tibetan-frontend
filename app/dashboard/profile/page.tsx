@@ -156,7 +156,7 @@ export default function ProfilePage() {
         type: "success",
         msg: nextPreview
           ? "Student Preview active — viewing Loplao with standard course locks and student navigation."
-          : "Developer Mode active — all lessons, sections, and AI Tutor are unlocked.",
+          : "Developer Mode active — all lessons, sections, AI Translator, and AI Tutor are unlocked.",
       });
     } else {
       setDevFeedback({
@@ -200,7 +200,7 @@ export default function ProfilePage() {
               <span>
                 {isPreviewingStudent
                   ? "Student Preview Active — Standard course locks enabled"
-                  : "Developer Access Active — All lessons & AI Tutor unlocked"}
+                  : "Developer Access Active — All lessons, AI Translator & AI Tutor unlocked"}
               </span>
             </div>
             <p className="text-[11px] text-ink-light mt-1">
@@ -568,7 +568,7 @@ export default function ProfilePage() {
                 <p className="font-bold text-sm mb-1">Permanently delete your account?</p>
                 <p>
                   This immediately erases your Loplao profile, lesson progress, learned words,
-                  certificates, and AI Tutor chats. This action cannot be undone.
+                  certificates, and AI Translator / AI Tutor chats. This action cannot be undone.
                 </p>
               </div>
             </div>

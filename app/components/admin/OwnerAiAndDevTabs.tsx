@@ -1112,7 +1112,7 @@ export function OwnerAiUsageTab({
                 {(!data || data.daily_by_user.length === 0) && (
                   <tr>
                     <td colSpan={6} className="px-4 py-10 text-center text-ink-muted">
-                      No AI Tutor usage recorded yet for this window. Start chatting in AI Tutor and hit Refresh.
+                      No AI usage recorded yet for this window. Start a session in AI Translator or AI Tutor and hit Refresh.
                     </td>
                   </tr>
                 )}
@@ -1426,7 +1426,7 @@ export function OwnerDevAllowlistTab({
 
       setNewEmail("");
       setNewNote("");
-      setSuccessMsg(`${clean} now has automatic Developer Access (AI Tutor & unlocked lessons).`);
+      setSuccessMsg(`${clean} now has automatic Developer Access (AI Translator, AI Tutor & unlocked lessons).`);
       await loadAllowlist();
     } catch (err: unknown) {
       setErrorMsg(err instanceof Error ? err.message : "Could not add email.");
@@ -1495,7 +1495,7 @@ export function OwnerDevAllowlistTab({
           </strong>
           <span>
             {clerkSecretConfigured
-              ? "Approved emails below automatically unlock AI Tutor and all lessons upon signing in — and NEVER grant access to this Owner Vault."
+              ? "Approved emails below automatically unlock AI Translator, AI Tutor, and all lessons upon signing in — and NEVER grant access to this Owner Vault."
               : "Add CLERK_SECRET_KEY to Render Environment Variables so the backend verifies Clerk emails directly."}
           </span>
         </div>

@@ -1158,7 +1158,7 @@ export default function AdminPaymentsPage() {
             Payments &amp; Orders
           </h1>
           <p className="text-sm text-ink-light">
-            Manage Payments &amp; Orders, AI Tutor token costs, pre-approved Developer emails, and site Announcements in one secure vault.
+            Manage Payments &amp; Orders, AI Translator &amp; Tutor token costs, pre-approved Developer emails, and site Announcements in one secure vault.
           </p>
           {activeClerkEmail && (
             <div className="mt-2.5 inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface border border-border-subtle text-xs text-ink-light">

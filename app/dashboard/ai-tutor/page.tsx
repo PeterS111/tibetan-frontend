@@ -66,7 +66,6 @@ import {
 // ============================================================================
 type LevelId = "beginner1" | "beginner2" | "pre_intermediate" | "intermediate";
 type ModeId = "translate" | "tutor";
-type TutorSubtab = "chat" | "scenes" | "read" | "ask";
 type DialectId = "lhasa_colloquial" | "lhasa_honorific" | "amdo" | "kham";
 type SpeedId = "slow" | "normal" | "natural";
 type InputKind = "tibetan" | "phonetic" | "english";
@@ -683,25 +682,25 @@ const MODES: ModeConfig[] = [
     id: "translate",
     label: "Translate",
     tierDescriptions: [
-      "བོད་དབྱིན་སྐད་སྒྱུར་དང་རིག་ནུས་སྐད་ཆ། · Bilingual voice AI — translate, instruct, or chat",
-      "བོད་དབྱིན་སྐད་སྒྱུར་དང་རིག་ནུས་སྐད་ཆ། · Bilingual voice AI — translate, instruct, or chat",
-      "བོད་དབྱིན་སྐད་སྒྱུར་དང་རིག་ནུས་སྐད་ཆ། · Bilingual voice AI — translate, instruct, or chat",
+      "བོད་སྐད་དང་སྐད་ཡིག་གཞན་གྱི་སྐད་སྒྱུར། · Bilingual live captions & Voice + AI translator",
+      "བོད་སྐད་དང་སྐད་ཡིག་གཞན་གྱི་སྐད་སྒྱུར། · Bilingual live captions & Voice + AI translator",
+      "བོད་སྐད་དང་སྐད་ཡིག་གཞན་གྱི་སྐད་སྒྱུར། · Bilingual live captions & Voice + AI translator",
     ],
     greetingTib: "སྐད་སྒྱུར།",
-    greetingPho: "AI Translator · Bilingual Voice AI",
+    greetingPho: "AI Translator · Live Text & Voice + AI",
     cardsLabel: "Try translating",
-    hint: "བོད་སྐད་དམ་དབྱིན་སྐད་ཤོད་དང་རང་འགུལ་གྱིས་སྒྱུར་ཡོང་། · Speak Tibetan or English — auto-detects language",
+    hint: "Speak naturally — auto-detects language across your active pair",
   },
   {
     id: "tutor",
     label: "Tutor",
     tierDescriptions: [
-      "དགེ་རྒན་དང་སློབ་སྦྱོང་། · Speak or type — chat, role-play, read & ask Gen-la",
-      "དགེ་རྒན་དང་སློབ་སྦྱོང་། · Mostly Tibetan chat, scenes, reading & Q&A",
-      "དགེ་རྒན་དང་སློབ་སྦྱོང་། · Natural Tibetan chat, pecha reading & Dharma Q&A",
+      "དགེ་རྒན་དང་སློབ་སྦྱོང་། · Speak or type in Tibetan or English — practice conversation with Gen-la",
+      "དགེ་རྒན་དང་སློབ་སྦྱོང་། · Mostly Tibetan voice & text conversation with Gen-la",
+      "དགེ་རྒན་དང་སློབ་སྦྱོང་། · Natural Tibetan conversation & Dharma study with Gen-la",
     ],
     greetingTib: "དགེ་རྒན།",
-    greetingPho: "Chat, read, practice & ask Gen-la",
+    greetingPho: "Voice & text practice with Gen-la",
     cardsLabel: "Try with Gen-la",
     hint: "Speak or type Tibetan or English · Tap underlined words for meaning · Tap Repeat after me for pronunciation scoring",
   },
@@ -734,267 +733,59 @@ const INPUT_KIND_CYCLE: { id: InputKind; label: string; shortLabel: string; plac
   { id: "english", label: "English", shortLabel: "En", placeholder: "Tap mic, or type English…" },
 ];
 
-const CONVERSE_SCENE_CARDS: [StarterCard[], StarterCard[], StarterCard[]] = [
+const TUTOR_CHAT_STARTER_CARDS: [StarterCard[], StarterCard[], StarterCard[]] = [
   [
     {
-      tibetan: "ཚོང་ཁང་ནང་།",
-      phonetic: "Tsong-khang nang",
-      english: "At the shop: buy tea",
+      tibetan: "བཀྲ་ཤིས་བདེ་ལེགས། ང་བོད་སྐད་སྦྱོང་གི་ཡོད།",
+      phonetic: "Tashi delek! Nga Bö-ke jong-gi yö.",
+      english: "Hello! I am learning Tibetan.",
     },
     {
-      tibetan: "ཇ་ཁང་ནང་།",
-      phonetic: "Ja-khang nang",
-      english: "At the teahouse: order food",
-    },
-    {
-      tibetan: "གྲོགས་པོ་དང་ཐུག་པ།",
-      phonetic: "Drok-po dang thuk-pa",
-      english: "Meeting a friend",
-    },
-  ],
-  [
-    {
-      tibetan: "ཁྱིམ་ལ་མགྲོན་པོ་ཕེབས་པ།",
-      phonetic: "Khyim la drön-po pheb-pa",
-      english: "Welcome a guest to your home",
-    },
-    {
-      tibetan: "སྨན་ཁང་ནང་།",
-      phonetic: "Men-khang nang",
-      english: "At the clinic",
-    },
-    {
-      tibetan: "ལམ་ཁ་འདྲི་བ།",
-      phonetic: "Lam-kha dri-wa",
-      english: "Asking directions in town",
-    },
-  ],
-  [
-    {
-      tibetan: "དགོན་པར་ཕེབས་པ།",
-      phonetic: "Gön-par pheb-pa",
-      english: "Visiting a monastery (honorific)",
-    },
-    {
-      tibetan: "ཚོང་ར་ནང་རིན་གོང་གཏམ་པ།",
-      phonetic: "Tsong-ra nang rin-gong tam-pa",
-      english: "Bargaining at the market",
-    },
-    {
-      tibetan: "ཞུ་ཡིག་འབྲི་བ།",
-      phonetic: "Zhu-yik dri-wa",
-      english: "Making a formal request",
-    },
-  ],
-];
-
-const READ_DRILL_CARDS: [StarterCard[], StarterCard[], StarterCard[]] = [
-  [
-    {
-      tibetan: "ཀ་ཁ་ག་ང་།",
-      phonetic: "ka · kha · ga · nga",
-      english: "First four letters",
-    },
-    {
-      tibetan: "ཀ་བ། ཁ་བ།",
-      phonetic: "ka-wa · kha-wa",
-      english: "Unaspirated k vs. aspirated kh (pillar · snow)",
-    },
-    {
-      tibetan: "གཅིག་གཉིས་གསུམ།",
-      phonetic: "chik · nyi · sum",
-      english: "Numbers 1 to 3",
-    },
-  ],
-  [
-    {
-      tibetan: "བཀྲ་ཤིས་བདེ་ལེགས། ཁྱེད་རང་སྐུ་གཟུགས་བདེ་པོ་ཡིན་པས།",
-      phonetic: "Tashi delek. Khyerang ku-zuk de-po yin-pe?",
-      english: "Full greetings",
-    },
-    {
-      tibetan: "ང་ལོ་ཉི་ཤུ་ཡིན།",
-      phonetic: "Nga lo nyi-shu yin.",
-      english: "Introduce yourself",
+      tibetan: "ཁྱེད་རང་སྐུ་གཟུགས་བདེ་པོ་ཡིན་པས།",
+      phonetic: "Khyerang ku-zuk de-po yin-pe?",
+      english: "How are you?",
     },
     {
       tibetan: "དེ་རིང་གཟའ་ག་རེ་རེད།",
       phonetic: "De-ring za ga-re re?",
-      english: "Ask the day",
+      english: "What day is today?",
     },
   ],
   [
     {
-      tibetan: "ཚིག་གྲུབ་ཀྱི་སྒྲ་གདངས།",
-      phonetic: "Tsik-drup kyi dra-dang",
-      english: "Tone drill: minimal pairs",
+      tibetan: "དེ་རིང་གནམ་གཤིས་ག་འདྲས་འདུག",
+      phonetic: "De-ring nam-shi ga-dre dug?",
+      english: "How is the weather today?",
     },
     {
-      tibetan: "ཁྱེད་རང་གིས་བོད་སྐད་ཡག་པོ་གསུང་གི་འདུག",
-      phonetic: "Khyerang-gi Bö-ke yak-po sung-gi dug.",
-      english: "Read a natural sentence aloud",
+      tibetan: "ཁྱེད་རང་ཉིན་ལྟར་ཁ་ལག་ག་རེ་བཟོ་གི་ཡོད།",
+      phonetic: "Khyerang nyin-tar kha-lak ga-re zo-gi yö?",
+      english: "What do you usually cook?",
     },
     {
-      tibetan: "སྒྲ་གདངས་དང་ཚིག་འགྲོས།",
-      phonetic: "Dra-dang dang tsik-drö",
-      english: "Rhythm and cadence",
+      tibetan: "གཟའ་མཇུག་ལ་ཁྱེད་རང་ག་རེ་གནང་གི་ཡོད།",
+      phonetic: "Za-juk la khyerang ga-re nang-gi yö?",
+      english: "What do you do on weekends?",
+    },
+  ],
+  [
+    {
+      tibetan: "ཁྱེད་རང་གི་འཚོ་བའི་སྐོར་ལ་གསུང་རོགས་གནང་།",
+      phonetic: "Khyerang-gi tso-we kor la sung-rok nang.",
+      english: "Tell me about your life.",
+    },
+    {
+      tibetan: "ཁྱེད་རང་གི་བསམ་ཚུལ་ག་རེ་ཡིན།",
+      phonetic: "Khyerang-gi sam-tsül ga-re yin?",
+      english: "Share your opinion on a topic.",
+    },
+    {
+      tibetan: "དེང་སང་བོད་ཀྱི་རིག་གཞུང་སྐོར་ལ་གླེང་མོལ་ཞུ།",
+      phonetic: "Deng-sang Bö-kyi rik-zhung kor la leng-möl zhu.",
+      english: "Discuss modern Tibetan culture.",
     },
   ],
 ];
-
-const TRANSLATE_STARTER_CARDS: StarterCard[] = [
-  {
-    tibetan: "བཀྲ་ཤིས་བདེ་ལེགས། སང་ཉིན་ཐུག་ཡོང་།",
-    phonetic: "Tashi delek. Sang-nyin thuk yong.",
-    english: "Hello! See you tomorrow.",
-  },
-  {
-    tibetan: "འདི་ཡི་རིན་གོང་ག་ཚོད་རེད།",
-    phonetic: "Di yi rin-gong ga-tsö re?",
-    english: "How much does this cost?",
-  },
-  {
-    tibetan: "",
-    phonetic: "EN → བོད་སྐད།",
-    english: "Could you please speak a little slower?",
-  },
-];
-
-const TUTOR_STARTER_CARDS: Record<TutorSubtab, [StarterCard[], StarterCard[], StarterCard[]]> = {
-  chat: [
-    [
-      {
-        tibetan: "བཀྲ་ཤིས་བདེ་ལེགས། ང་བོད་སྐད་སྦྱོང་གི་ཡོད།",
-        phonetic: "Tashi delek! Nga Bö-ke jong-gi yö.",
-        english: "Hello! I am learning Tibetan.",
-      },
-      {
-        tibetan: "ཁྱེད་རང་སྐུ་གཟུགས་བདེ་པོ་ཡིན་པས།",
-        phonetic: "Khyerang ku-zuk de-po yin-pe?",
-        english: "How are you?",
-      },
-      {
-        tibetan: "དེ་རིང་གཟའ་ག་རེ་རེད།",
-        phonetic: "De-ring za ga-re re?",
-        english: "What day is today?",
-      },
-    ],
-    [
-      {
-        tibetan: "དེ་རིང་གནམ་གཤིས་ག་འདྲས་འདུག",
-        phonetic: "De-ring nam-shi ga-dre dug?",
-        english: "How is the weather today?",
-      },
-      {
-        tibetan: "ཁྱེད་རང་ཉིན་ལྟར་ཁ་ལག་ག་རེ་བཟོ་གི་ཡོད།",
-        phonetic: "Khyerang nyin-tar kha-lak ga-re zo-gi yö?",
-        english: "What do you usually cook?",
-      },
-      {
-        tibetan: "གཟའ་མཇུག་ལ་ཁྱེད་རང་ག་རེ་གནང་གི་ཡོད།",
-        phonetic: "Za-juk la khyerang ga-re nang-gi yö?",
-        english: "What do you do on weekends?",
-      },
-    ],
-    [
-      {
-        tibetan: "ཁྱེད་རང་གི་འཚོ་བའི་སྐོར་ལ་གསུང་རོགས་གནང་།",
-        phonetic: "Khyerang-gi tso-we kor la sung-rok nang.",
-        english: "Tell me about your life.",
-      },
-      {
-        tibetan: "ཁྱེད་རང་གི་བསམ་ཚུལ་ག་རེ་ཡིན།",
-        phonetic: "Khyerang-gi sam-tsül ga-re yin?",
-        english: "Share your opinion on a topic.",
-      },
-      {
-        tibetan: "དེང་སང་བོད་ཀྱི་རིག་གཞུང་སྐོར་ལ་གླེང་མོལ་ཞུ།",
-        phonetic: "Deng-sang Bö-kyi rik-zhung kor la leng-möl zhu.",
-        english: "Discuss modern Tibetan culture.",
-      },
-    ],
-  ],
-  scenes: CONVERSE_SCENE_CARDS,
-  read: [
-    [
-      {
-        tibetan: "ཀ་བ། ཁ་བ།",
-        phonetic: "ka-wa · kha-wa",
-        english: "Drill: unaspirated k vs. aspirated kh (pillar · snow)",
-      },
-      {
-        tibetan: "ཀ་ཁ་ག་ང་།",
-        phonetic: "ka · kha · ga · nga",
-        english: "Read & pronounce: first four letters",
-      },
-      {
-        tibetan: "ང་བོད་སྐད་སྦྱོང་གི་ཡོད།",
-        phonetic: "Nga Bö-ke jong-gi yö",
-        english: "A one-line reading text",
-      },
-    ],
-    [
-      {
-        tibetan: "གྲོགས་པོ་གཉིས་ཀྱི་གླེང་མོལ།",
-        phonetic: "Drok-po nyi kyi leng-möl",
-        english: "A short dialogue",
-      },
-      {
-        tibetan: "གཏམ་རྒྱུད།",
-        phonetic: "Tam-gyü",
-        english: "A short story",
-      },
-      {
-        tibetan: "ཉིན་རེའི་གསར་འགྱུར།",
-        phonetic: "Nyin-re sar-gyur",
-        english: "Simple news",
-      },
-    ],
-    [
-      {
-        tibetan: "སྨོན་ལམ།",
-        phonetic: "Mön-lam",
-        english: "A prayer with tap-to-gloss",
-      },
-      {
-        tibetan: "གསར་འགྱུར་རིང་པོ།",
-        phonetic: "Sar-gyur ring-po",
-        english: "A news article",
-      },
-      {
-        tibetan: "དཔེ་ཆ།",
-        phonetic: "Pe-cha",
-        english: "A classical passage",
-      },
-    ],
-  ],
-  ask: [
-    [
-      { tibetan: "", phonetic: "", english: 'What does "tashi delek" literally mean?' },
-      { tibetan: "", phonetic: "", english: "Why does Tibetan put the verb at the end?" },
-      { tibetan: "", phonetic: "", english: "What is the Losar festival?" },
-    ],
-    [
-      { tibetan: "", phonetic: "", english: "When do I use honorific words?" },
-      { tibetan: "", phonetic: "", english: "Explain the difference between གི་ཡོད and གི་འདུག" },
-      { tibetan: "", phonetic: "", english: "Tell me about Tibetan New Year" },
-    ],
-    [
-      { tibetan: "", phonetic: "", english: "Explain the ergative particle གིས" },
-      { tibetan: "", phonetic: "", english: "Compare Lhasa and Amdo verbs" },
-      { tibetan: "", phonetic: "", english: "What is the structure of a sādhana?" },
-    ],
-  ],
-};
-
-const STARTER_CARDS: Record<ModeId, [StarterCard[], StarterCard[], StarterCard[]]> = {
-  translate: [
-    TRANSLATE_STARTER_CARDS,
-    TRANSLATE_STARTER_CARDS,
-    TRANSLATE_STARTER_CARDS,
-  ],
-  tutor: TUTOR_STARTER_CARDS.chat,
-};
 
 const SESSION_THREADS_KEY = "loplao_ai_tutor_v5_threads";
 const SESSION_CONV_IDS_KEY = "loplao_ai_tutor_v5_conv_ids";
@@ -1142,13 +933,16 @@ function renderInteractiveTibetan(
 function UrlModeSync({
   onModeParam,
 }: {
-  onModeParam: (targetMode: ModeId) => void;
+  onModeParam: (targetMode: ModeId, targetSub?: "live" | "voice" | null) => void;
 }) {
   const searchParams = useSearchParams();
   const modeParam = searchParams.get("mode");
+  const subParam = searchParams.get("sub");
   useEffect(() => {
-    onModeParam(modeParam === "translate" ? "translate" : "tutor");
-  }, [modeParam, onModeParam]);
+    const normalizedSub =
+      subParam === "voice" ? "voice" : subParam === "live" ? "live" : null;
+    onModeParam(modeParam === "translate" ? "translate" : "tutor", normalizedSub);
+  }, [modeParam, subParam, onModeParam]);
   return null;
 }
 
@@ -1236,9 +1030,13 @@ export default function AiTutorPage() {
   const [translateAutoSpeak, setTranslateAutoSpeak] = useState<boolean>(true);
   const [autoSendVoice, setAutoSendVoice] = useState<boolean>(true);
 
-  // Sub-tab inside Tutor + Translate dock state
-  const [tutorSubtab, setTutorSubtab] = useState<TutorSubtab>("chat");
-  const [translatorSubMode, setTranslatorSubMode] = useState<"voice" | "live">("live");
+  // Translate dock state
+  const [translatorSubMode, setTranslatorSubMode] = useState<"voice" | "live">(() =>
+    typeof window !== "undefined" &&
+    new URLSearchParams(window.location.search).get("sub") === "voice"
+      ? "voice"
+      : "live"
+  );
   const [translateKeyboardOpen, setTranslateKeyboardOpen] = useState<boolean>(false);
   const [translateDirectionMode, setTranslateDirectionMode] =
     useState<TranslateRecordDir>("auto");
@@ -3247,7 +3045,7 @@ export default function AiTutorPage() {
         formData.append("assistant_message_id", plannedAssistantId);
         formData.append("level", level);
         formData.append("mode", targetMode);
-        formData.append("submode", tutorSubtab === "ask" ? "ask" : "");
+        formData.append("submode", "");
         formData.append("dialect", dialect);
         formData.append(
           "settings",
@@ -3312,9 +3110,7 @@ export default function AiTutorPage() {
         const assistantId = reply.id || plannedAssistantId;
         const userTranscript = (data.user_transcript || "").trim();
         const replyStyle: "tibetan" | "explanation" =
-          reply.reply_style === "explanation" || tutorSubtab === "ask"
-            ? "explanation"
-            : "tibetan";
+          reply.reply_style === "explanation" ? "explanation" : "tibetan";
 
         const userMsg: ChatMessage = {
           id: data.lead_id || leadMsgId,
@@ -3415,7 +3211,6 @@ export default function AiTutorPage() {
       mode,
       getToken,
       level,
-      tutorSubtab,
       dialect,
       showGloss,
       showPhonetics,
@@ -3695,11 +3490,14 @@ export default function AiTutorPage() {
   };
 
   const handleUrlModeParam = useCallback(
-    (targetMode: ModeId) => {
+    (targetMode: ModeId, targetSub?: "live" | "voice" | null) => {
       urlModeOverrideRef.current = targetMode;
       liveTranscriber.stopListening();
       stopPlayback();
       setMode(targetMode);
+      if (targetMode === "translate" && (targetSub === "voice" || targetSub === "live")) {
+        setTranslatorSubMode(targetSub);
+      }
       setActiveGloss(null);
       setErrorBanner(null);
       setCustomReadOpen(false);
@@ -3736,7 +3534,7 @@ export default function AiTutorPage() {
   const starterCards =
     mode === "translate"
       ? activePartnerCfg.starterCards
-      : TUTOR_STARTER_CARDS[tutorSubtab][currentLevel.tierIndex];
+      : TUTOR_CHAT_STARTER_CARDS[currentLevel.tierIndex];
   const activeInputKindObj =
     INPUT_KIND_CYCLE.find((k) => k.id === inputKind) || INPUT_KIND_CYCLE[0];
   const learnerFirstName = user?.firstName || "Scholar";
@@ -3777,41 +3575,6 @@ export default function AiTutorPage() {
       return;
     }
     if (autoPlayTts) unlockPersistentAudio();
-    if (tutorSubtab === "ask") {
-      sendTurn(card.english, "english", { submode: "ask" });
-      return;
-    }
-    if (tutorSubtab === "scenes") {
-      sendTurn(
-        `Start a ${currentLevel.label} role-play scene: ${card.tibetan} (${card.english}). Open in character with the first line.`,
-        "english",
-        {
-          submode: "scene",
-          contextBanner: {
-            tibetan: card.tibetan,
-            english: `Scene · ${card.english}`,
-          },
-        }
-      );
-      return;
-    }
-    if (tutorSubtab === "read") {
-      const isDrill = /drill|pronounce/i.test(card.english);
-      sendTurn(
-        isDrill
-          ? `Give me a focused ${currentLevel.label} pronunciation practice phrase for: ${card.tibetan} (${card.english}), with a short tip on what sound to watch.`
-          : `Provide a ${currentLevel.label} Tibetan reading passage for: ${card.tibetan} (${card.english}). Include every word in words[] for tap-to-gloss.`,
-        "english",
-        {
-          submode: isDrill ? "pronounce" : "read",
-          contextBanner: {
-            tibetan: card.tibetan,
-            english: `${isDrill ? "Pronunciation" : "Reading"} · ${card.english}`,
-          },
-        }
-      );
-      return;
-    }
     sendTurn(card.tibetan || card.english, card.tibetan ? "tibetan" : "english", {
       phonetic: card.phonetic,
       english: card.english,
@@ -4439,52 +4202,20 @@ export default function AiTutorPage() {
                 </div>
               </div>
 
-              {/* Unified Sub-Tab Pills for Tutor */}
-              <div className="inline-flex flex-wrap items-center gap-1 bg-surface border border-border-subtle rounded-full p-1 mb-4">
-                {(
-                  [
-                    { id: "chat", label: "Chat" },
-                    { id: "scenes", label: "Scenes" },
-                    { id: "read", label: "Read & Drills" },
-                    { id: "ask", label: "Questions" },
-                  ] as const
-                ).map((st) => (
-                  <button
-                    key={st.id}
-                    type="button"
-                    onClick={() => setTutorSubtab(st.id)}
-                    className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors cursor-pointer ${
-                      tutorSubtab === st.id
-                        ? "bg-ink text-white"
-                        : "text-ink-muted hover:text-ink"
-                    }`}
-                  >
-                    {st.label}
-                  </button>
-                ))}
-              </div>
-
               {/* Starter Cards Grid (Tutor) */}
               <div className="text-[11px] font-bold uppercase tracking-widest text-ink-muted mb-2.5">
-                {tutorSubtab === "scenes"
-                  ? "Choose a scene"
-                  : tutorSubtab === "read"
-                  ? "Pick a drill or passage"
-                  : tutorSubtab === "ask"
-                  ? "Popular questions"
-                  : currentMode.cardsLabel}
+                {currentMode.cardsLabel}
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
                 {starterCards.map((card, idx) => {
-                  const cardPlayKey = `starter_${mode}_${tutorSubtab}_${level}_${idx}`;
+                  const cardPlayKey = `starter_${mode}_${level}_${idx}`;
                   const isCardPlaying = playingKey === `${cardPlayKey}:bo:norm`;
                   const isCardLoading = loadingAudioKey === `${cardPlayKey}:bo:norm`;
-                  const isQuestionCard = tutorSubtab === "ask";
 
                   return (
                     <div
-                      key={`${mode}_${tutorSubtab}_${level}_${idx}`}
+                      key={`${mode}_${level}_${idx}`}
                       onClick={() => handleStarterClick(card)}
                       role="button"
                       tabIndex={0}
@@ -4494,11 +4225,9 @@ export default function AiTutorPage() {
                           handleStarterClick(card);
                         }
                       }}
-                      className={`group bg-surface border border-border-subtle hover:border-brand rounded-[18px] p-4 shadow-sm hover:-translate-y-0.5 transition-all flex flex-col gap-1.5 min-h-[132px] cursor-pointer text-left ${
-                        isQuestionCard ? "justify-center" : ""
-                      }`}
+                      className="group bg-surface border border-border-subtle hover:border-brand rounded-[18px] p-4 shadow-sm hover:-translate-y-0.5 transition-all flex flex-col gap-1.5 min-h-[132px] cursor-pointer text-left"
                     >
-                      {!isQuestionCard && card.tibetan && (
+                      {card.tibetan && (
                         <button
                           type="button"
                           onClick={(e) => {
@@ -4537,14 +4266,8 @@ export default function AiTutorPage() {
                         </div>
                       )}
 
-                      {(isQuestionCard || showGloss) && (
-                        <div
-                          className={
-                            isQuestionCard
-                              ? "text-[15px] font-medium text-ink leading-snug"
-                              : "text-xs sm:text-[13px] text-ink-muted mt-auto pt-1"
-                          }
-                        >
+                      {showGloss && (
+                        <div className="text-xs sm:text-[13px] text-ink-muted mt-auto pt-1">
                           {card.english}
                         </div>
                       )}
@@ -6015,8 +5738,9 @@ export default function AiTutorPage() {
                     No saved conversations yet
                   </p>
                   <p className="text-xs text-ink-muted max-w-xs mx-auto leading-relaxed">
-                    Every conversation with Gen-la is automatically saved here so you can resume
-                    anytime across devices.
+                    {mode === "translate"
+                      ? "Every translation session is automatically saved here so you can resume anytime across devices."
+                      : "Every conversation with Gen-la is automatically saved here so you can resume anytime across devices."}
                   </p>
                 </div>
               ) : (

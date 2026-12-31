@@ -14,8 +14,6 @@ import {
   Award,
   ShoppingBag,
   Heart,
-  ArrowLeftRight,
-  Mic,
   Radio,
 } from "lucide-react";
 import { useDevBypass } from "@/hooks/useDevBypass";
@@ -437,7 +435,7 @@ export function MobileHome({
                 སློབ་སྟོན་པ།
               </div>
               <div className="text-[11px] text-white/75 truncate">
-                Chat, Scenes, Read &amp; Ask with Gen-la
+                Voice &amp; Text practice with Gen-la
               </div>
             </div>
           </div>
