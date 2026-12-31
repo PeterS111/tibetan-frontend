@@ -1,6 +1,12 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import {
+  useState,
+  useRef,
+  useEffect,
+  type PointerEvent as ReactPointerEvent,
+  type MouseEvent as ReactMouseEvent,
+} from "react";
 import {
   Mic,
   Pause,
@@ -226,8 +232,50 @@ export default function LiveTranscriberPanel({
   const lastScrollTopRef = useRef<number>(0);
   const programmaticScrollUntilRef = useRef<number>(0);
   const prevUtteranceCountRef = useRef<number>(0);
+  const pointerDownInfoRef = useRef<{
+    x: number;
+    y: number;
+    ts: number;
+    hadSelection: boolean;
+  } | null>(null);
   const [showJumpToLive, setShowJumpToLive] = useState<boolean>(false);
   const [copied, setCopied] = useState<boolean>(false);
+
+  const handleBoxPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const hasSel =
+      typeof window !== "undefined" && Boolean(window.getSelection()?.toString().trim());
+    pointerDownInfoRef.current = {
+      x: e.clientX,
+      y: e.clientY,
+      ts: Date.now(),
+      hadSelection: hasSel,
+    };
+  };
+
+  const handleBoxTapSpeak = (
+    e: ReactMouseEvent<HTMLDivElement>,
+    disabled: boolean,
+    key: string,
+    text: string,
+    langCode: string
+  ) => {
+    if (disabled) return;
+    // Never trigger audio if user highlighted/selected text or dismissed an existing selection
+    const currentSel =
+      typeof window !== "undefined" ? window.getSelection()?.toString().trim() || "" : "";
+    if (currentSel) return;
+
+    const down = pointerDownInfoRef.current;
+    pointerDownInfoRef.current = null;
+    if (down) {
+      if (down.hadSelection) return;
+      const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
+      const heldMs = Date.now() - down.ts;
+      if (moved > 8 || heldMs > 380) return;
+    }
+
+    onSpeakLine(key, text, langCode);
+  };
 
   const scrollToLatest = (behavior: ScrollBehavior = "smooth") => {
     const el = scrollRef.current;
@@ -538,19 +586,32 @@ export default function LiveTranscriberPanel({
                       ? isWarmLang(tgtLangForPlay)
                       : !isSrcWarm;
 
+                  const srcDisabled = isStreaming || !u.sourceText || isLoadingSrc;
+                  const tgtDisabled = isStreaming || !u.targetText || isLoadingTgt;
+
                   return (
                     <div key={u.seq} className="space-y-1.5">
-                      {/* Box 1: Spoken Language Fragment (tap anywhere to play/stop) */}
-                      <button
-                        type="button"
-                        disabled={isStreaming || !u.sourceText || isLoadingSrc}
-                        onClick={() => onSpeakLine(srcKey, u.sourceText, srcLangForPlay)}
+                      {/* Box 1: Spoken Language Fragment (select/copy natively OR tap to play/stop) */}
+                      <div
+                        role="button"
+                        tabIndex={srcDisabled ? -1 : 0}
+                        aria-disabled={srcDisabled}
+                        onPointerDown={handleBoxPointerDown}
+                        onClick={(e) =>
+                          handleBoxTapSpeak(e, srcDisabled, srcKey, u.sourceText, srcLangForPlay)
+                        }
+                        onKeyDown={(e) => {
+                          if ((e.key === "Enter" || e.key === " ") && !srcDisabled) {
+                            e.preventDefault();
+                            onSpeakLine(srcKey, u.sourceText, srcLangForPlay);
+                          }
+                        }}
                         title={
                           isPlayingSrc
                             ? "Stop audio"
                             : isSourceTib
-                            ? "Tap to play Tibetan"
-                            : "Tap to play original speech"
+                            ? "Tap to play Tibetan · drag/hold to copy"
+                            : "Tap to play original speech · drag/hold to copy"
                         }
                         aria-label={
                           isPlayingSrc
@@ -559,7 +620,14 @@ export default function LiveTranscriberPanel({
                             ? "Tap to play Tibetan"
                             : "Tap to play original speech"
                         }
-                        className={`w-full text-left rounded-[16px] px-4 py-2.5 sm:px-5 sm:py-3 border shadow-2xs transition-all cursor-pointer disabled:cursor-default ${
+                        style={{
+                          WebkitUserSelect: "text",
+                          userSelect: "text",
+                          WebkitTouchCallout: "default",
+                        }}
+                        className={`w-full text-left rounded-[16px] px-4 py-2.5 sm:px-5 sm:py-3 border shadow-2xs select-text transition-colors ${
+                          srcDisabled ? "cursor-text" : "cursor-pointer"
+                        } ${
                           isPlayingSrc || isLoadingSrc
                             ? isSrcWarm
                               ? "bg-brand-light border-brand ring-2 ring-brand/45"
@@ -571,8 +639,8 @@ export default function LiveTranscriberPanel({
                             : isError
                             ? "bg-rose-50/40 border-rose-200"
                             : isSrcWarm
-                            ? "bg-brand-light/65 border-brand/35 hover:border-brand active:scale-[0.995]"
-                            : "bg-[#F2F7FC] border-border-subtle hover:border-border-strong active:scale-[0.995]"
+                            ? "bg-brand-light/65 border-brand/35 hover:border-brand"
+                            : "bg-[#F2F7FC] border-border-subtle hover:border-border-strong"
                         }`}
                       >
                         {isSourceTib ? (
@@ -605,20 +673,30 @@ export default function LiveTranscriberPanel({
                             )}
                           </div>
                         )}
-                      </button>
+                      </div>
 
-                      {/* Box 2: Translated Language Fragment (separate pill, tap anywhere to play/stop) */}
+                      {/* Box 2: Translated Language Fragment (separate pill, select/copy natively OR tap to play/stop) */}
                       {(Boolean(u.targetText) || (isStreaming && Boolean(u.sourceText))) && (
-                        <button
-                          type="button"
-                          disabled={isStreaming || !u.targetText || isLoadingTgt}
-                          onClick={() => onSpeakLine(tgtKey, u.targetText, tgtLangForPlay)}
+                        <div
+                          role="button"
+                          tabIndex={tgtDisabled ? -1 : 0}
+                          aria-disabled={tgtDisabled}
+                          onPointerDown={handleBoxPointerDown}
+                          onClick={(e) =>
+                            handleBoxTapSpeak(e, tgtDisabled, tgtKey, u.targetText, tgtLangForPlay)
+                          }
+                          onKeyDown={(e) => {
+                            if ((e.key === "Enter" || e.key === " ") && !tgtDisabled) {
+                              e.preventDefault();
+                              onSpeakLine(tgtKey, u.targetText, tgtLangForPlay);
+                            }
+                          }}
                           title={
                             isPlayingTgt
                               ? "Stop audio"
                               : isTargetTib
-                              ? "Tap to play Tibetan"
-                              : "Tap to play translation"
+                              ? "Tap to play Tibetan · drag/hold to copy"
+                              : "Tap to play translation · drag/hold to copy"
                           }
                           aria-label={
                             isPlayingTgt
@@ -627,7 +705,14 @@ export default function LiveTranscriberPanel({
                               ? "Tap to play Tibetan"
                               : "Tap to play translation"
                           }
-                          className={`w-full text-left rounded-[16px] px-4 py-3 sm:px-5 sm:py-3.5 border shadow-sm transition-all cursor-pointer disabled:cursor-default ${
+                          style={{
+                            WebkitUserSelect: "text",
+                            userSelect: "text",
+                            WebkitTouchCallout: "default",
+                          }}
+                          className={`w-full text-left rounded-[16px] px-4 py-3 sm:px-5 sm:py-3.5 border shadow-sm select-text transition-colors ${
+                            tgtDisabled ? "cursor-text" : "cursor-pointer"
+                          } ${
                             isPlayingTgt || isLoadingTgt
                               ? isTgtWarm
                                 ? "bg-brand-light border-brand ring-2 ring-brand/45"
@@ -639,8 +724,8 @@ export default function LiveTranscriberPanel({
                               : isError
                               ? "bg-rose-50/40 border-rose-200"
                               : isTgtWarm
-                              ? "bg-brand-light/65 border-brand/35 hover:border-brand active:scale-[0.995]"
-                              : "bg-[#F2F7FC] border-border-subtle hover:border-border-strong active:scale-[0.995]"
+                              ? "bg-brand-light/65 border-brand/35 hover:border-brand"
+                              : "bg-[#F2F7FC] border-border-subtle hover:border-border-strong"
                           }`}
                         >
                           {isTargetTib ? (
@@ -673,7 +758,7 @@ export default function LiveTranscriberPanel({
                               )}
                             </div>
                           )}
-                        </button>
+                        </div>
                       )}
 
                       {isError && u.errorMsg && (
