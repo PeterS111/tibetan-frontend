@@ -268,7 +268,7 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="h-screen overflow-hidden flex bg-paper text-ink font-sans">
-      <aside className="w-64 h-screen sticky top-0 border-r border-border-subtle bg-paper hidden md:flex flex-col shrink-0 z-30">
+      <aside className="w-64 h-screen sticky top-0 border-r border-border-subtle bg-paper hidden md:flex flex-col shrink-0 z-30 select-none">
         <Link
           href="/"
           className="flex items-center gap-3 px-6 py-8 hover:opacity-80 transition-opacity shrink-0"

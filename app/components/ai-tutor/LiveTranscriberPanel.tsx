@@ -227,7 +227,6 @@ export default function LiveTranscriberPanel({
   onSpeakLine,
 }: LiveTranscriberPanelProps) {
   const scrollRef = useRef<HTMLDivElement | null>(null);
-  const captionsListRef = useRef<HTMLDivElement | null>(null);
   const bottomEndRef = useRef<HTMLDivElement | null>(null);
   const userScrolledUpRef = useRef<boolean>(false);
   const lastScrollTopRef = useRef<number>(0);
@@ -239,35 +238,10 @@ export default function LiveTranscriberPanel({
     ts: number;
     hadSelection: boolean;
   } | null>(null);
-  const activeSelectBoxRef = useRef<HTMLElement | null>(null);
-  const activeSelectTargetRef = useRef<HTMLElement | null>(null);
-  const isClampingSelectionRef = useRef<boolean>(false);
+  const activeSelectKeyRef = useRef<string | null>(null);
+  const [activeSelectKey, setActiveSelectKey] = useState<string | null>(null);
   const [showJumpToLive, setShowJumpToLive] = useState<boolean>(false);
   const [copied, setCopied] = useState<boolean>(false);
-
-  const clearSelectScope = () => {
-    if (activeSelectBoxRef.current) {
-      activeSelectBoxRef.current.classList.remove("live-caption-active-box");
-      activeSelectBoxRef.current = null;
-    }
-    activeSelectTargetRef.current = null;
-    if (captionsListRef.current) {
-      captionsListRef.current.classList.remove("live-scoping");
-    }
-  };
-
-  const activateSelectTarget = (boxEl: HTMLElement) => {
-    const textEl = boxEl.querySelector<HTMLElement>("[data-caption-text]") || boxEl;
-    if (activeSelectBoxRef.current && activeSelectBoxRef.current !== boxEl) {
-      activeSelectBoxRef.current.classList.remove("live-caption-active-box");
-    }
-    boxEl.classList.add("live-caption-active-box");
-    activeSelectBoxRef.current = boxEl;
-    activeSelectTargetRef.current = textEl;
-    if (captionsListRef.current) {
-      captionsListRef.current.classList.add("live-scoping");
-    }
-  };
 
   const selectExactTextInside = (el: HTMLElement): Range => {
     const range = document.createRange();
@@ -295,41 +269,23 @@ export default function LiveTranscriberPanel({
   useEffect(() => {
     if (typeof document === "undefined") return;
 
-    const handleSelectionChange = () => {
-      if (isClampingSelectionRef.current) return;
-      const target = activeSelectTargetRef.current;
-      if (!target || !target.isConnected) return;
+    const syncActiveSelection = () => {
       const sel = window.getSelection();
-      if (!sel || sel.rangeCount === 0 || sel.isCollapsed) return;
-      const range = sel.getRangeAt(0);
-      const startInside = target.contains(range.startContainer);
-      const endInside = target.contains(range.endContainer);
-      if (startInside && endInside) return;
-
-      if (range.intersectsNode(target) || (!startInside && !endInside)) {
-        const clamped =
-          !startInside && !endInside
-            ? selectExactTextInside(target)
-            : (() => {
-                const r = document.createRange();
-                if (!startInside && endInside) {
-                  r.setStart(target, 0);
-                  r.setEnd(range.endContainer, range.endOffset);
-                } else {
-                  r.setStart(range.startContainer, range.startOffset);
-                  r.setEnd(target, target.childNodes.length);
-                }
-                return r;
-              })();
-        isClampingSelectionRef.current = true;
-        try {
-          sel.removeAllRanges();
-          sel.addRange(clamped);
-        } finally {
-          requestAnimationFrame(() => {
-            isClampingSelectionRef.current = false;
-          });
+      if (!sel || sel.rangeCount === 0 || sel.isCollapsed || !sel.toString()) {
+        if (activeSelectKeyRef.current !== null) {
+          activeSelectKeyRef.current = null;
+          setActiveSelectKey(null);
         }
+        return;
+      }
+      const anchorNode = sel.anchorNode;
+      const anchorEl =
+        anchorNode instanceof Element ? anchorNode : anchorNode?.parentElement || null;
+      const boxEl = anchorEl?.closest<HTMLElement>("[data-box-key]");
+      const nextKey = boxEl?.dataset.boxKey || null;
+      if (nextKey && nextKey !== activeSelectKeyRef.current) {
+        activeSelectKeyRef.current = nextKey;
+        setActiveSelectKey(nextKey);
       }
     };
 
@@ -337,80 +293,35 @@ export default function LiveTranscriberPanel({
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a") {
         const activeTag = document.activeElement?.tagName;
         if (activeTag === "INPUT" || activeTag === "TEXTAREA") return;
-        const target = activeSelectTargetRef.current;
-        if (target && target.isConnected) {
-          e.preventDefault();
-          const range = selectExactTextInside(target);
-          const sel = window.getSelection();
-          if (sel) {
-            isClampingSelectionRef.current = true;
-            try {
-              sel.removeAllRanges();
-              sel.addRange(range);
-            } finally {
-              requestAnimationFrame(() => {
-                isClampingSelectionRef.current = false;
-              });
-            }
-          }
-        }
-      }
-    };
-
-    const handleCopy = (e: ClipboardEvent) => {
-      const target = activeSelectTargetRef.current;
-      const sel = window.getSelection();
-      const rawSelected = sel ? sel.toString() : "";
-      const cleanSelected = rawSelected.trim();
-      if (!target && !cleanSelected) return;
-
-      let textToCopy = cleanSelected;
-      if (target && sel && sel.rangeCount > 0) {
-        const range = sel.getRangeAt(0);
-        if (target.contains(range.startContainer) && target.contains(range.endContainer)) {
-          textToCopy = rawSelected.trim();
-        } else if (range.intersectsNode(target)) {
-          textToCopy = (target.innerText || target.textContent || "").trim();
-        } else {
-          return;
-        }
-      } else if (target && !cleanSelected) {
-        return;
-      }
-
-      if (!textToCopy) return;
-      if (e.clipboardData) {
-        e.clipboardData.setData("text/plain", textToCopy);
+        const key = activeSelectKeyRef.current;
+        const focusedBox =
+          document.activeElement instanceof HTMLElement
+            ? document.activeElement.closest<HTMLElement>("[data-box-key]")
+            : null;
+        const boxEl =
+          (key ? document.querySelector<HTMLElement>(`[data-box-key="${key}"]`) : null) ||
+          focusedBox;
+        if (!boxEl) return;
+        const textEl = boxEl.querySelector<HTMLElement>("[data-caption-text]") || boxEl;
         e.preventDefault();
-      }
-      if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
-        navigator.clipboard.writeText(textToCopy).catch(() => {});
-      }
-    };
-
-    const handleDocPointerDown = (e: PointerEvent) => {
-      const node = e.target as HTMLElement | null;
-      if (!node || !node.closest(".live-caption-selectable")) {
-        clearSelectScope();
+        const range = selectExactTextInside(textEl);
+        const sel = window.getSelection();
+        if (sel) {
+          sel.removeAllRanges();
+          sel.addRange(range);
+        }
       }
     };
 
-    document.addEventListener("selectionchange", handleSelectionChange);
+    document.addEventListener("selectionchange", syncActiveSelection);
     document.addEventListener("keydown", handleKeyDown);
-    document.addEventListener("copy", handleCopy);
-    document.addEventListener("pointerdown", handleDocPointerDown);
-
     return () => {
-      document.removeEventListener("selectionchange", handleSelectionChange);
+      document.removeEventListener("selectionchange", syncActiveSelection);
       document.removeEventListener("keydown", handleKeyDown);
-      document.removeEventListener("copy", handleCopy);
-      document.removeEventListener("pointerdown", handleDocPointerDown);
-      clearSelectScope();
     };
   }, []);
 
   const handleBoxPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
-    activateSelectTarget(e.currentTarget);
     const hasSel =
       typeof window !== "undefined" && Boolean(window.getSelection()?.toString().trim());
     pointerDownInfoRef.current = {
@@ -564,7 +475,7 @@ export default function LiveTranscriberPanel({
     <div className="flex-1 min-h-0 flex flex-col">
       {/* Notices & Errors */}
       {(live.statusNotice || live.errorBanner) && (
-        <div className="shrink-0 px-3 sm:px-6 pt-2 space-y-1.5">
+        <div className="shrink-0 select-none px-3 sm:px-6 pt-2 space-y-1.5">
           {live.statusNotice && (
             <div className="max-w-4xl mx-auto px-4 py-2 rounded-2xl bg-brand-light border border-brand/30 text-ink text-xs font-medium flex items-center justify-between gap-2">
               <div className="min-w-0 flex-1">
@@ -610,7 +521,7 @@ export default function LiveTranscriberPanel({
         >
           <div className="max-w-4xl mx-auto">
             {live.utterances.length === 0 ? (
-              <div className="min-h-[42vh] flex flex-col items-center justify-center text-center px-4 py-8">
+              <div className="min-h-[42vh] select-none flex flex-col items-center justify-center text-center px-4 py-8">
                 {directPair === "en_zh" ? (
                   <>
                     <div
@@ -710,7 +621,7 @@ export default function LiveTranscriberPanel({
                 )}
               </div>
             ) : (
-              <div ref={captionsListRef} className="live-captions-list space-y-3 pb-4">
+              <div className="live-captions-list space-y-3 pb-4">
                 {live.utterances.map((u) => {
                   const isSourceTib =
                     /[\u0F00-\u0FFF]/.test(u.sourceText) ||
@@ -757,6 +668,14 @@ export default function LiveTranscriberPanel({
 
                   const srcDisabled = isStreaming || !u.sourceText || isLoadingSrc;
                   const tgtDisabled = isStreaming || !u.targetText || isLoadingTgt;
+                  const srcSelectCls =
+                    activeSelectKey !== null && activeSelectKey !== srcKey
+                      ? "live-caption-unselectable"
+                      : "live-caption-selectable select-text selection:bg-ink-light selection:text-white";
+                  const tgtSelectCls =
+                    activeSelectKey !== null && activeSelectKey !== tgtKey
+                      ? "live-caption-unselectable"
+                      : "live-caption-selectable select-text selection:bg-ink-light selection:text-white";
 
                   return (
                     <article
@@ -769,14 +688,12 @@ export default function LiveTranscriberPanel({
                           : "bg-surface/75 border-border-strong/65 shadow-2xs"
                       }`}
                     >
-                      {/* Box 1: Spoken Language Fragment (select/copy natively OR tap to play/stop) */}
+                      {/* Box 1: Spoken Language Fragment (100% native select/copy OR tap to play/stop) */}
                       <div
-                        role="button"
                         tabIndex={srcDisabled ? -1 : 0}
                         aria-disabled={srcDisabled}
+                        data-box-key={srcKey}
                         onPointerDown={handleBoxPointerDown}
-                        onTouchStart={(e) => activateSelectTarget(e.currentTarget)}
-                        onContextMenu={(e) => activateSelectTarget(e.currentTarget)}
                         onClick={(e) =>
                           handleBoxTapSpeak(e, srcDisabled, srcKey, u.sourceText, srcLangForPlay)
                         }
@@ -800,12 +717,7 @@ export default function LiveTranscriberPanel({
                             ? "Tap to play Tibetan"
                             : "Tap to play original speech"
                         }
-                        style={{
-                          WebkitUserSelect: "text",
-                          userSelect: "text",
-                          WebkitTouchCallout: "default",
-                        }}
-                        className={`live-caption-selectable w-full text-left rounded-[13px] px-4 py-2.5 sm:px-5 sm:py-3 border shadow-2xs select-text selection:bg-ink-light selection:text-white transition-colors ${
+                        className={`${srcSelectCls} w-full text-left rounded-[13px] px-4 py-2.5 sm:px-5 sm:py-3 border shadow-2xs transition-colors ${
                           srcDisabled ? "cursor-text" : "cursor-pointer"
                         } ${
                           isPlayingSrc || isLoadingSrc
@@ -859,15 +771,13 @@ export default function LiveTranscriberPanel({
                         )}
                       </div>
 
-                      {/* Box 2: Translated Language Fragment (separate pill, select/copy natively OR tap to play/stop) */}
+                      {/* Box 2: Translated Language Fragment (separate pill, 100% native select/copy OR tap to play/stop) */}
                       {(Boolean(u.targetText) || (isStreaming && Boolean(u.sourceText))) && (
                         <div
-                          role="button"
                           tabIndex={tgtDisabled ? -1 : 0}
                           aria-disabled={tgtDisabled}
+                          data-box-key={tgtKey}
                           onPointerDown={handleBoxPointerDown}
-                          onTouchStart={(e) => activateSelectTarget(e.currentTarget)}
-                          onContextMenu={(e) => activateSelectTarget(e.currentTarget)}
                           onClick={(e) =>
                             handleBoxTapSpeak(e, tgtDisabled, tgtKey, u.targetText, tgtLangForPlay)
                           }
@@ -891,12 +801,7 @@ export default function LiveTranscriberPanel({
                               ? "Tap to play Tibetan"
                               : "Tap to play translation"
                           }
-                          style={{
-                            WebkitUserSelect: "text",
-                            userSelect: "text",
-                            WebkitTouchCallout: "default",
-                          }}
-                          className={`live-caption-selectable w-full text-left rounded-[13px] px-4 py-3 sm:px-5 sm:py-3.5 border shadow-sm select-text selection:bg-ink-light selection:text-white transition-colors ${
+                          className={`${tgtSelectCls} w-full text-left rounded-[13px] px-4 py-3 sm:px-5 sm:py-3.5 border shadow-sm transition-colors ${
                             tgtDisabled ? "cursor-text" : "cursor-pointer"
                           } ${
                             isPlayingTgt || isLoadingTgt

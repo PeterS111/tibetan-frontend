@@ -133,8 +133,8 @@
   background-color: #1B4571 !important;
   color: #FFFFFF !important;
 }
-.live-captions-list.live-scoping .live-caption-selectable:not(.live-caption-active-box),
-.live-captions-list.live-scoping .live-caption-selectable:not(.live-caption-active-box) * {
+.live-caption-unselectable,
+.live-caption-unselectable * {
   user-select: none !important;
   -webkit-user-select: none !important;
 }
