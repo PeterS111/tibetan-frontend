@@ -3831,7 +3831,7 @@ export default function AiTutorPage() {
           1. TOP HEADER BAR (UNIFIED SINGLE ROW FOR TRANSLATOR, 2-ROW FOR TUTOR)
       ==================================================================== */}
       {mode === "translate" ? (
-        <div className="shrink-0 relative z-20 px-2 sm:px-5 py-2 border-b border-border-subtle">
+        <div className="shrink-0 select-none relative z-20 px-2 sm:px-5 py-2 border-b border-border-subtle">
           <div className="max-w-5xl mx-auto flex items-center justify-between gap-1 sm:gap-2 min-w-0">
             {/* Left: Mobile Back button + Desktop-only compact title */}
             <div className="flex items-center gap-1.5 shrink-0 min-w-0">

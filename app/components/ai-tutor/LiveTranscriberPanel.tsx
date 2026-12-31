@@ -227,6 +227,7 @@ export default function LiveTranscriberPanel({
   onSpeakLine,
 }: LiveTranscriberPanelProps) {
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const captionsListRef = useRef<HTMLDivElement | null>(null);
   const bottomEndRef = useRef<HTMLDivElement | null>(null);
   const userScrolledUpRef = useRef<boolean>(false);
   const lastScrollTopRef = useRef<number>(0);
@@ -238,30 +239,57 @@ export default function LiveTranscriberPanel({
     ts: number;
     hadSelection: boolean;
   } | null>(null);
+  const activeSelectBoxRef = useRef<HTMLElement | null>(null);
   const activeSelectTargetRef = useRef<HTMLElement | null>(null);
   const isClampingSelectionRef = useRef<boolean>(false);
   const [showJumpToLive, setShowJumpToLive] = useState<boolean>(false);
   const [copied, setCopied] = useState<boolean>(false);
 
   const clearSelectScope = () => {
-    if (activeSelectTargetRef.current) {
-      activeSelectTargetRef.current.classList.remove("live-caption-active-target");
-      activeSelectTargetRef.current = null;
+    if (activeSelectBoxRef.current) {
+      activeSelectBoxRef.current.classList.remove("live-caption-active-box");
+      activeSelectBoxRef.current = null;
     }
-    if (typeof document !== "undefined") {
-      document.body.classList.remove("live-caption-scoping");
+    activeSelectTargetRef.current = null;
+    if (captionsListRef.current) {
+      captionsListRef.current.classList.remove("live-scoping");
     }
   };
 
   const activateSelectTarget = (boxEl: HTMLElement) => {
-    if (typeof document === "undefined") return;
     const textEl = boxEl.querySelector<HTMLElement>("[data-caption-text]") || boxEl;
-    if (activeSelectTargetRef.current && activeSelectTargetRef.current !== textEl) {
-      activeSelectTargetRef.current.classList.remove("live-caption-active-target");
+    if (activeSelectBoxRef.current && activeSelectBoxRef.current !== boxEl) {
+      activeSelectBoxRef.current.classList.remove("live-caption-active-box");
     }
-    textEl.classList.add("live-caption-active-target");
+    boxEl.classList.add("live-caption-active-box");
+    activeSelectBoxRef.current = boxEl;
     activeSelectTargetRef.current = textEl;
-    document.body.classList.add("live-caption-scoping");
+    if (captionsListRef.current) {
+      captionsListRef.current.classList.add("live-scoping");
+    }
+  };
+
+  const selectExactTextInside = (el: HTMLElement): Range => {
+    const range = document.createRange();
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    let firstText: Text | null = null;
+    let lastText: Text | null = null;
+    let node = walker.nextNode();
+    while (node) {
+      const txt = node as Text;
+      if (txt.data && txt.data.length > 0) {
+        if (!firstText) firstText = txt;
+        lastText = txt;
+      }
+      node = walker.nextNode();
+    }
+    if (firstText && lastText) {
+      range.setStart(firstText, 0);
+      range.setEnd(lastText, lastText.length);
+    } else {
+      range.selectNodeContents(el);
+    }
+    return range;
   };
 
   useEffect(() => {
@@ -279,16 +307,20 @@ export default function LiveTranscriberPanel({
       if (startInside && endInside) return;
 
       if (range.intersectsNode(target) || (!startInside && !endInside)) {
-        const clamped = document.createRange();
-        if (!startInside && !endInside) {
-          clamped.selectNodeContents(target);
-        } else if (!startInside && endInside) {
-          clamped.setStart(target, 0);
-          clamped.setEnd(range.endContainer, range.endOffset);
-        } else {
-          clamped.setStart(range.startContainer, range.startOffset);
-          clamped.setEnd(target, target.childNodes.length);
-        }
+        const clamped =
+          !startInside && !endInside
+            ? selectExactTextInside(target)
+            : (() => {
+                const r = document.createRange();
+                if (!startInside && endInside) {
+                  r.setStart(target, 0);
+                  r.setEnd(range.endContainer, range.endOffset);
+                } else {
+                  r.setStart(range.startContainer, range.startOffset);
+                  r.setEnd(target, target.childNodes.length);
+                }
+                return r;
+              })();
         isClampingSelectionRef.current = true;
         try {
           sel.removeAllRanges();
@@ -308,8 +340,7 @@ export default function LiveTranscriberPanel({
         const target = activeSelectTargetRef.current;
         if (target && target.isConnected) {
           e.preventDefault();
-          const range = document.createRange();
-          range.selectNodeContents(target);
+          const range = selectExactTextInside(target);
           const sel = window.getSelection();
           if (sel) {
             isClampingSelectionRef.current = true;
@@ -326,6 +357,37 @@ export default function LiveTranscriberPanel({
       }
     };
 
+    const handleCopy = (e: ClipboardEvent) => {
+      const target = activeSelectTargetRef.current;
+      const sel = window.getSelection();
+      const rawSelected = sel ? sel.toString() : "";
+      const cleanSelected = rawSelected.trim();
+      if (!target && !cleanSelected) return;
+
+      let textToCopy = cleanSelected;
+      if (target && sel && sel.rangeCount > 0) {
+        const range = sel.getRangeAt(0);
+        if (target.contains(range.startContainer) && target.contains(range.endContainer)) {
+          textToCopy = rawSelected.trim();
+        } else if (range.intersectsNode(target)) {
+          textToCopy = (target.innerText || target.textContent || "").trim();
+        } else {
+          return;
+        }
+      } else if (target && !cleanSelected) {
+        return;
+      }
+
+      if (!textToCopy) return;
+      if (e.clipboardData) {
+        e.clipboardData.setData("text/plain", textToCopy);
+        e.preventDefault();
+      }
+      if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(textToCopy).catch(() => {});
+      }
+    };
+
     const handleDocPointerDown = (e: PointerEvent) => {
       const node = e.target as HTMLElement | null;
       if (!node || !node.closest(".live-caption-selectable")) {
@@ -335,11 +397,13 @@ export default function LiveTranscriberPanel({
 
     document.addEventListener("selectionchange", handleSelectionChange);
     document.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("copy", handleCopy);
     document.addEventListener("pointerdown", handleDocPointerDown);
 
     return () => {
       document.removeEventListener("selectionchange", handleSelectionChange);
       document.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("copy", handleCopy);
       document.removeEventListener("pointerdown", handleDocPointerDown);
       clearSelectScope();
     };
@@ -646,7 +710,7 @@ export default function LiveTranscriberPanel({
                 )}
               </div>
             ) : (
-              <div className="space-y-3 pb-4">
+              <div ref={captionsListRef} className="live-captions-list space-y-3 pb-4">
                 {live.utterances.map((u) => {
                   const isSourceTib =
                     /[\u0F00-\u0FFF]/.test(u.sourceText) ||
@@ -930,7 +994,7 @@ export default function LiveTranscriberPanel({
       </div>
 
       {/* Bottom Hands-Free Control Dock */}
-      <footer className="shrink-0 px-3 sm:px-6 pt-2 pb-3 md:pb-2.5 bg-paper border-t border-border-subtle/70">
+      <footer className="shrink-0 select-none px-3 sm:px-6 pt-2 pb-3 md:pb-2.5 bg-paper border-t border-border-subtle/70">
         <div className="max-w-4xl mx-auto space-y-2">
           {/* Status & Utility Row (idle saved-count & Copy/Clear are desktop-only) */}
           {(live.status !== "idle" || live.utterances.length > 0) && (
